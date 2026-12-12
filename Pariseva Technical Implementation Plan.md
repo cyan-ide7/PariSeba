@@ -22,7 +22,7 @@ Update this table at the end of every step. Times are indicative for one develop
 | Step | Outcome you can demo | Time | Status |
 | --- | --- | --- | --- |
 | 0 | Empty but working project: all apps start, database connects, tests run | 1 week | Done (`step-0-done`) |
-| 1 | People can sign up and log in, and admins can log in | 2 weeks | Not started |
+| 1 | People can sign up and log in, and admins can log in | 2 weeks | Done (`step-1-done`) |
 | 2 | Admin sets up service areas and the catalog, customers can browse | 2 weeks | Not started |
 | 3 | Providers upload documents, admin approves them | 2 weeks | Not started |
 | 4 | A customer can place a booking | 2 weeks | Not started |
@@ -112,10 +112,10 @@ API: POST /v1/auth/otp/request, /otp/verify, /refresh, /logout. GET and PATCH /v
 
 Done when:
 
-- [ ] a customer and a provider can sign up and log in on a phone
-- [ ] an admin can log in and only sees what their role allows
-- [ ] OTP limit and token refresh are covered by tests
-- [ ] admin actions appear in the audit log
+- [x] a customer and a provider can sign up and log in on a phone
+- [x] an admin can log in and only sees what their role allows
+- [x] OTP limit and token refresh are covered by tests
+- [x] admin actions appear in the audit log
 
 ### Step 2: Service areas and catalog
 

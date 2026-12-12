@@ -1,25 +1,78 @@
-import { createApiClient, formatHealthStatus, HealthResponse } from '@pariseva/shared';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  AdminLoginResponse,
+  ApiClientError,
+  createApiClient,
+  HealthResponse,
+  ParisevaApiClient,
+} from '@pariseva/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AdminSession,
+  clearAuthSession,
+  isTokenExpiringSoon,
+  loadAuthSession,
+  saveAuthSession,
+} from './auth';
+import { HealthIndicator } from './components/HealthIndicator';
+import {
+  AdminNavId,
+  canAccessNavItem,
+  formatRoleLabel,
+  getNavItemById,
+  getVisibleNavItems,
+} from './navigation';
+import { AdminUsersPage } from './pages/AdminUsersPage';
+import { AuditLogsPage } from './pages/AuditLogsPage';
+import { LoginPage } from './pages/LoginPage';
+import { OverviewPage } from './pages/OverviewPage';
+import { PlaceholderPage } from './pages/PlaceholderPage';
 
 const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
 export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [healthLoading, setHealthLoading] = useState(true);
+
+  const [session, setSession] = useState<AdminSession | null>(() => loadAuthSession());
+  const sessionRef = useRef<AdminSession | null>(session);
+  const refreshPromiseRef = useRef<Promise<AdminSession> | null>(null);
+
+  const [activeNav, setActiveNav] = useState<AdminNavId>('overview');
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const updateSession = useCallback((nextSession: AdminSession | null) => {
+    sessionRef.current = nextSession;
+    setSession(nextSession);
+    if (nextSession) {
+      saveAuthSession(nextSession);
+    } else {
+      clearAuthSession();
+    }
+  }, []);
+
+  const expireSession = useCallback(
+    (message = 'Your session has expired. Please sign in again.') => {
+      updateSession(null);
+      setActiveNav('overview');
+      setSessionNotice(message);
+    },
+    [updateSession],
+  );
 
   const checkHealth = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+    setHealthLoading(true);
+    setHealthError(null);
     try {
       const client = createApiClient(apiUrl);
       const data = await client.getHealth();
       setHealth(data);
     } catch (err) {
       setHealth(null);
-      setError(err instanceof Error ? err.message : 'Unable to reach backend');
+      setHealthError(err instanceof Error ? err.message : 'Unable to reach backend');
     } finally {
-      setLoading(false);
+      setHealthLoading(false);
     }
   }, [apiUrl]);
 
@@ -27,38 +80,270 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
     void checkHealth();
   }, [checkHealth]);
 
-  const statusLabel = formatHealthStatus(health, error);
-  const boxClass = error
-    ? 'status-box error'
-    : health?.status === 'ok'
-      ? 'status-box ok'
-      : 'status-box';
+  const makeAuthedClient = useCallback(
+    (accessToken: string): ParisevaApiClient =>
+      createApiClient(apiUrl, {
+        getHeaders: () => ({
+          Authorization: `Bearer ${accessToken}`,
+        }),
+      }),
+    [apiUrl],
+  );
+
+  const refreshSession = useCallback(async (): Promise<AdminSession> => {
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current;
+    }
+
+    const promise = (async () => {
+      const current = sessionRef.current;
+      if (!current) {
+        throw new Error('No active session');
+      }
+      const client = createApiClient(apiUrl);
+      const tokens = await client.refreshTokens({ refreshToken: current.refreshToken });
+      const updated: AdminSession = {
+        ...current,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      };
+      updateSession(updated);
+      return updated;
+    })().finally(() => {
+      refreshPromiseRef.current = null;
+    });
+
+    refreshPromiseRef.current = promise;
+    return promise;
+  }, [apiUrl, updateSession]);
+
+  const runAuthenticated = useCallback(
+    async <T,>(operation: (client: ParisevaApiClient) => Promise<T>): Promise<T> => {
+      let current = sessionRef.current;
+      if (!current) {
+        throw new Error('Not authenticated');
+      }
+
+      if (isTokenExpiringSoon(current.accessToken)) {
+        try {
+          current = await refreshSession();
+        } catch (err) {
+          if (err instanceof ApiClientError && err.status === 401) {
+            expireSession();
+          }
+          throw err;
+        }
+      }
+
+      try {
+        return await operation(makeAuthedClient(current.accessToken));
+      } catch (err) {
+        if (err instanceof ApiClientError && err.status === 403 && err.code === 'USER_SUSPENDED') {
+          expireSession('Your administrator account has been suspended.');
+          throw err;
+        }
+
+        if (err instanceof ApiClientError && err.status === 401) {
+          try {
+            const refreshed = await refreshSession();
+            return await operation(makeAuthedClient(refreshed.accessToken));
+          } catch (refreshErr) {
+            if (refreshErr instanceof ApiClientError && refreshErr.status === 401) {
+              expireSession();
+            }
+            throw refreshErr;
+          }
+        }
+
+        throw err;
+      }
+    },
+    [expireSession, makeAuthedClient, refreshSession],
+  );
+
+  useEffect(() => {
+    if (!sessionRef.current) {
+      return;
+    }
+
+    let cancelled = false;
+    void runAuthenticated((client) => client.getMe())
+      .then((me) => {
+        if (cancelled || !sessionRef.current) return;
+        updateSession({
+          ...sessionRef.current,
+          user: me.user,
+          adminRoles: me.adminRoles ?? sessionRef.current.adminRoles,
+        });
+      })
+      .catch(() => {
+        // 401/403 handled inside runAuthenticated; ignore transient network errors on startup sync.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [runAuthenticated, updateSession]);
+
+  const handleLoginSuccess = (response: AdminLoginResponse) => {
+    setSessionNotice(null);
+    setActiveNav('overview');
+    updateSession({
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+      user: response.user,
+      adminRoles: response.adminRoles,
+    });
+  };
+
+  const handleLogout = async () => {
+    const current = sessionRef.current;
+    setLoggingOut(true);
+    try {
+      if (current) {
+        const client = createApiClient(apiUrl);
+        await client.logout({ refreshToken: current.refreshToken });
+      }
+    } catch {
+      // Clear local session even if server token was already revoked or unreachable.
+    } finally {
+      setLoggingOut(false);
+      setSessionNotice(null);
+      setActiveNav('overview');
+      updateSession(null);
+    }
+  };
+
+  if (!session) {
+    return (
+      <LoginPage
+        apiUrl={apiUrl}
+        health={health}
+        healthError={healthError}
+        healthLoading={healthLoading}
+        onRefreshHealth={() => void checkHealth()}
+        sessionNotice={sessionNotice}
+        onLoginSuccess={handleLoginSuccess}
+      />
+    );
+  }
+
+  const visibleNavItems = getVisibleNavItems(session.adminRoles);
+  const currentNavId: AdminNavId = canAccessNavItem(session.adminRoles, activeNav)
+    ? activeNav
+    : 'overview';
+  const currentNavItem = getNavItemById(currentNavId);
+
+  const coreItems = visibleNavItems.filter((item) => item.section === 'core');
+  const upcomingItems = visibleNavItems.filter((item) => item.section === 'upcoming');
 
   return (
-    <main className="card">
-      <span className="badge">Admin Portal · Step 0</span>
-      <h1>Pariseva Admin</h1>
-      <p className="subtitle">Operations, catalog, provider verification, and finance console.</p>
-
-      <section className={boxClass} aria-live="polite">
-        <div className="status-label">Backend Health</div>
-        <div className="status-value" data-testid="health-status">
-          {statusLabel}
+    <div className="app-shell">
+      <aside className="sidebar" aria-label="Admin navigation">
+        <div className="sidebar-brand">
+          <span className="badge">Admin Console</span>
+          <h1>Pariseva</h1>
         </div>
-        {health && (
-          <div className="meta">
-            <div>Database: {health.database}</div>
-            <div>
-              Service: {health.service} v{health.version}
-            </div>
-          </div>
-        )}
-        {error && <div className="meta">{error}</div>}
-      </section>
 
-      <button type="button" onClick={() => void checkHealth()} disabled={loading}>
-        {loading ? 'Checking...' : 'Refresh Health'}
-      </button>
-    </main>
+        <nav className="sidebar-nav">
+          <div className="nav-section">
+            <div className="nav-section-label">Core</div>
+            <ul className="nav-list">
+              {coreItems.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`nav-item ${currentNavId === item.id ? 'active' : ''}`}
+                    onClick={() => setActiveNav(item.id)}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {upcomingItems.length > 0 && (
+            <div className="nav-section">
+              <div className="nav-section-label">Modules</div>
+              <ul className="nav-list">
+                {upcomingItems.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={`nav-item ${currentNavId === item.id ? 'active' : ''}`}
+                      onClick={() => setActiveNav(item.id)}
+                    >
+                      <span>{item.label}</span>
+                      <span className="nav-hint">{item.placeholderStep}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </nav>
+      </aside>
+
+      <div className="main-area">
+        <header className="topbar">
+          <div className="topbar-title">
+            <h2>{currentNavItem.label}</h2>
+            <p className="muted">{currentNavItem.description}</p>
+          </div>
+
+          <div className="topbar-actions">
+            <HealthIndicator
+              health={health}
+              error={healthError}
+              loading={healthLoading}
+              onRefresh={() => void checkHealth()}
+              variant="pill"
+            />
+
+            <div className="user-summary" data-testid="topbar-user">
+              <span className="user-email">{session.user.email}</span>
+              <div className="badge-row">
+                {session.adminRoles.map((role) => (
+                  <span key={role} className={`role-badge role-${role}`}>
+                    {formatRoleLabel(role)}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+            >
+              {loggingOut ? 'Logging out...' : 'Log out'}
+            </button>
+          </div>
+        </header>
+
+        <main className="content">
+          {currentNavId === 'overview' && (
+            <OverviewPage
+              session={session}
+              health={health}
+              healthError={healthError}
+              healthLoading={healthLoading}
+              onRefreshHealth={() => void checkHealth()}
+              onNavigate={setActiveNav}
+            />
+          )}
+
+          {currentNavId === 'admin-users' && (
+            <AdminUsersPage currentUserId={session.user.id} runAuthenticated={runAuthenticated} />
+          )}
+
+          {currentNavId === 'audit-logs' && <AuditLogsPage runAuthenticated={runAuthenticated} />}
+
+          {currentNavItem.section === 'upcoming' && <PlaceholderPage item={currentNavItem} />}
+        </main>
+      </div>
+    </div>
   );
 }

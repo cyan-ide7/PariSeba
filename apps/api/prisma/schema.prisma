@@ -7,12 +7,175 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Step 0 skeleton: domain models will be added in Steps 1+.
-// Placeholder metadata table to verify schema migrations.
+enum PrimaryRole {
+  customer
+  provider
+  admin
+}
+
+enum MobileRole {
+  customer
+  provider
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+enum LanguageCode {
+  en
+  hi
+  bn
+}
+
+enum Gender {
+  female
+  male
+  other
+  prefer_not_to_say
+}
+
+enum ProviderOnboardingStatus {
+  draft
+  submitted
+  under_review
+  approved
+  rejected
+  active
+  suspended
+}
+
+enum AdminSubRole {
+  super_admin
+  operations
+  support
+  finance
+  catalog
+  verifier
+}
+
+// Step 0 skeleton: placeholder metadata table to verify schema migrations.
 model SystemSetting {
   key       String   @id
   value     String
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("system_settings")
+}
+
+model User {
+  id                String       @id @default(uuid()) @db.Uuid
+  phone             String?      @unique
+  email             String?      @unique
+  passwordHash      String?      @map("password_hash")
+  primaryRole       PrimaryRole  @map("primary_role")
+  status            UserStatus   @default(active)
+  preferredLanguage LanguageCode @default(en) @map("preferred_language")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  refreshTokens   RefreshToken[]
+  customerProfile CustomerProfile?
+  providerProfile ProviderProfile?
+  adminRoles      AdminRole[]
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+model OtpRequest {
+  id         String     @id @default(uuid()) @db.Uuid
+  phone      String
+  role       MobileRole
+  codeHash   String     @map("code_hash")
+  attempts   Int        @default(0)
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz
+  consumedAt DateTime?  @map("consumed_at") @db.Timestamptz
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([phone, createdAt])
+  @@index([phone, role, createdAt])
+  @@map("otp_requests")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model CustomerProfile {
+  userId          String    @id @map("user_id") @db.Uuid
+  fullName        String    @default("") @map("full_name")
+  email           String?
+  gender          Gender?
+  termsAcceptedAt DateTime? @map("terms_accepted_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_profiles")
+}
+
+model ProviderProfile {
+  userId           String                   @id @map("user_id") @db.Uuid
+  fullName         String                   @default("") @map("full_name")
+  email            String?
+  onboardingStatus ProviderOnboardingStatus @default(draft) @map("onboarding_status")
+  termsAcceptedAt  DateTime?                @map("terms_accepted_at") @db.Timestamptz
+  updatedAt        DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("provider_profiles")
+}
+
+model AdminRole {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  role      AdminSubRole
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@map("admin_roles")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorRole   String   @map("actor_role")
+  action      String
+  targetType  String   @map("target_type")
+  targetId    String?  @map("target_id")
+  metadata    Json     @default("{}")
+  requestId   String?  @map("request_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorUserId])
+  @@map("audit_logs")
+}
+
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("feature_flags")
 }

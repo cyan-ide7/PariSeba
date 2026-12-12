@@ -42,6 +42,9 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       DATABASE_URL: postgresql://${POSTGRES_USER:-pariseva}:${POSTGRES_PASSWORD:-pariseva_dev_password}@postgres:5432/${POSTGRES_DB:-pariseva}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-pariseva_local_dev_jwt_secret_change_in_prod_32chars}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@pariseva.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin@12345}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
     ports:

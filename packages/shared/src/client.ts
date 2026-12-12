@@ -1,3 +1,33 @@
+import {
+  AdminLoginBody,
+  AdminLoginResponse,
+  AdminLoginResponseSchema,
+  AdminUserListResponse,
+  AdminUserListResponseSchema,
+  AdminUserResponse,
+  AdminUserResponseSchema,
+  AuditLogListResponse,
+  AuditLogListResponseSchema,
+  CreateAdminUserBody,
+  UpdateAdminUserBody,
+} from './admin.js';
+import {
+  AuthTokensResponse,
+  AuthTokensResponseSchema,
+  LogoutBody,
+  LogoutResponse,
+  LogoutResponseSchema,
+  MeResponse,
+  MeResponseSchema,
+  OtpRequestBody,
+  OtpRequestResponse,
+  OtpRequestResponseSchema,
+  OtpVerifyBody,
+  OtpVerifyResponse,
+  OtpVerifyResponseSchema,
+  RefreshTokenBody,
+  UpdateMeBody,
+} from './auth.js';
 import { ApiClientError, ApiErrorSchema } from './errors.js';
 import { HealthResponse, HealthResponseSchema } from './health.js';
 
@@ -55,6 +85,89 @@ export class ParisevaApiClient {
   async getHealth(): Promise<HealthResponse> {
     const data = await this.request<unknown>('/v1/health', { method: 'GET' });
     return HealthResponseSchema.parse(data);
+  }
+
+  async requestOtp(body: OtpRequestBody): Promise<OtpRequestResponse> {
+    const data = await this.request<unknown>('/v1/auth/otp/request', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return OtpRequestResponseSchema.parse(data);
+  }
+
+  async verifyOtp(body: OtpVerifyBody): Promise<OtpVerifyResponse> {
+    const data = await this.request<unknown>('/v1/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return OtpVerifyResponseSchema.parse(data);
+  }
+
+  async refreshTokens(body: RefreshTokenBody): Promise<AuthTokensResponse> {
+    const data = await this.request<unknown>('/v1/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return AuthTokensResponseSchema.parse(data);
+  }
+
+  async logout(body: LogoutBody): Promise<LogoutResponse> {
+    const data = await this.request<unknown>('/v1/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return LogoutResponseSchema.parse(data);
+  }
+
+  async getMe(): Promise<MeResponse> {
+    const data = await this.request<unknown>('/v1/me', { method: 'GET' });
+    return MeResponseSchema.parse(data);
+  }
+
+  async updateMe(body: UpdateMeBody): Promise<MeResponse> {
+    const data = await this.request<unknown>('/v1/me', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    return MeResponseSchema.parse(data);
+  }
+
+  async adminLogin(body: AdminLoginBody): Promise<AdminLoginResponse> {
+    const data = await this.request<unknown>('/v1/admin/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return AdminLoginResponseSchema.parse(data);
+  }
+
+  async listAdminUsers(page = 1, limit = 20): Promise<AdminUserListResponse> {
+    const data = await this.request<unknown>(`/v1/admin/users?page=${page}&limit=${limit}`, {
+      method: 'GET',
+    });
+    return AdminUserListResponseSchema.parse(data);
+  }
+
+  async createAdminUser(body: CreateAdminUserBody): Promise<AdminUserResponse> {
+    const data = await this.request<unknown>('/v1/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return AdminUserResponseSchema.parse(data);
+  }
+
+  async updateAdminUser(id: string, body: UpdateAdminUserBody): Promise<AdminUserResponse> {
+    const data = await this.request<unknown>(`/v1/admin/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    return AdminUserResponseSchema.parse(data);
+  }
+
+  async listAuditLogs(page = 1, limit = 20): Promise<AuditLogListResponse> {
+    const data = await this.request<unknown>(`/v1/admin/audit-logs?page=${page}&limit=${limit}`, {
+      method: 'GET',
+    });
+    return AuditLogListResponseSchema.parse(data);
   }
 }
 
