@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Pariseva Partner",
+    "slug": "pariseva-partner",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pariseva.partner"
+    },
+    "android": {
+      "package": "com.pariseva.partner"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

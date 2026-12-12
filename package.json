@@ -1,0 +1,41 @@
+{
+  "name": "pariseva",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pariseva monorepo: API, Admin Portal, Customer App, Partner App, and Shared Contracts",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@pariseva/api",
+    "dev:api": "npm run dev --workspace=@pariseva/api",
+    "dev:admin": "npm run dev --workspace=@pariseva/admin",
+    "dev:customer": "npm run start --workspace=@pariseva/customer",
+    "dev:customer:web": "npm run web --workspace=@pariseva/customer",
+    "dev:partner": "npm run start --workspace=@pariseva/partner",
+    "dev:partner:web": "npm run web --workspace=@pariseva/partner",
+    "build": "npm run build --workspace=@pariseva/shared && npm run build --workspace=@pariseva/api && npm run build --workspace=@pariseva/admin",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "verify": "npm run build && npm run lint && npm run format:check && npm run typecheck && npm run test",
+    "docker:up": "docker compose -f infra/docker-compose.yml --env-file .env up -d --build",
+    "docker:down": "docker compose -f infra/docker-compose.yml down",
+    "docker:logs": "docker compose -f infra/docker-compose.yml logs -f"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-config-prettier": "^10.1.1",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}

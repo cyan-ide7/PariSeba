@@ -1,0 +1,5 @@
+appId: com.pariseva.partner
+---
+- launchApp
+- assertVisible: 'Pariseva Partner'
+- assertVisible: 'OK'

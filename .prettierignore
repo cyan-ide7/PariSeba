@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+.expo/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+Pariseva Product Requirements Document.md
+Pariseva Technical Implementation Plan.md

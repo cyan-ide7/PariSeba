@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Pariseva",
+    "slug": "pariseva-customer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pariseva.customer"
+    },
+    "android": {
+      "package": "com.pariseva.customer"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

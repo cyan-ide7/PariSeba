@@ -21,7 +21,7 @@ Update this table at the end of every step. Times are indicative for one develop
 
 | Step | Outcome you can demo | Time | Status |
 | --- | --- | --- | --- |
-| 0 | Empty but working project: all apps start, database connects, tests run | 1 week | Not started |
+| 0 | Empty but working project: all apps start, database connects, tests run | 1 week | Done (`step-0-done`) |
 | 1 | People can sign up and log in, and admins can log in | 2 weeks | Not started |
 | 2 | Admin sets up service areas and the catalog, customers can browse | 2 weeks | Not started |
 | 3 | Providers upload documents, admin approves them | 2 weeks | Not started |
@@ -90,10 +90,10 @@ pariseva/
 
 Done when:
 
-- [ ] docker compose up starts everything
-- [ ] all three front ends show the backend health as OK
-- [ ] npm run verify passes
-- [ ] README explains the setup
+- [x] docker compose up starts everything
+- [x] all three front ends show the backend health as OK
+- [x] npm run verify passes
+- [x] README explains the setup
 
 ### Step 1: Accounts and login
 
