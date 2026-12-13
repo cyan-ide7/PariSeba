@@ -14,7 +14,9 @@ import {
   saveAuthSession,
 } from './auth';
 import { HealthIndicator } from './components/HealthIndicator';
+import { ToastContainer, ToastHandler, ToastItem, ToastType } from './components/ToastContainer';
 import {
+  ADMIN_NAV_SECTIONS,
   AdminNavId,
   canAccessNavItem,
   formatRoleLabel,
@@ -22,10 +24,16 @@ import {
   getVisibleNavItems,
 } from './navigation';
 import { AdminUsersPage } from './pages/AdminUsersPage';
+import { AreasCatalogPage } from './pages/AreasCatalogPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
+import { BookingsDispatchPage } from './pages/BookingsDispatchPage';
+import { DashboardReportsPage } from './pages/DashboardReportsPage';
+import { FinancePayoutsPage } from './pages/FinancePayoutsPage';
 import { LoginPage } from './pages/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { ProvidersKycPage } from './pages/ProvidersKycPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { TicketsRatingsPage } from './pages/TicketsRatingsPage';
 
 const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
@@ -39,8 +47,34 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
   const refreshPromiseRef = useRef<Promise<AdminSession> | null>(null);
 
   const [activeNav, setActiveNav] = useState<AdminNavId>('overview');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastSeqRef = useRef(0);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const showToast: ToastHandler = useCallback((type: ToastType, message: string) => {
+    toastSeqRef.current += 1;
+    const id = `toast-${toastSeqRef.current}`;
+    setToasts((prev) => [...prev, { id, type, message }]);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileNavOpen]);
 
   const updateSession = useCallback((nextSession: AdminSession | null) => {
     sessionRef.current = nextSession;
@@ -56,6 +90,7 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
     (message = 'Your session has expired. Please sign in again.') => {
       updateSession(null);
       setActiveNav('overview');
+      setMobileNavOpen(false);
       setSessionNotice(message);
     },
     [updateSession],
@@ -210,21 +245,30 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
       setLoggingOut(false);
       setSessionNotice(null);
       setActiveNav('overview');
+      setMobileNavOpen(false);
       updateSession(null);
     }
   };
 
+  const handleSelectNav = useCallback((navId: AdminNavId) => {
+    setActiveNav(navId);
+    setMobileNavOpen(false);
+  }, []);
+
   if (!session) {
     return (
-      <LoginPage
-        apiUrl={apiUrl}
-        health={health}
-        healthError={healthError}
-        healthLoading={healthLoading}
-        onRefreshHealth={() => void checkHealth()}
-        sessionNotice={sessionNotice}
-        onLoginSuccess={handleLoginSuccess}
-      />
+      <>
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <LoginPage
+          apiUrl={apiUrl}
+          health={health}
+          healthError={healthError}
+          healthLoading={healthLoading}
+          onRefreshHealth={() => void checkHealth()}
+          sessionNotice={sessionNotice}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      </>
     );
   }
 
@@ -234,116 +278,175 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
     : 'overview';
   const currentNavItem = getNavItemById(currentNavId);
 
-  const coreItems = visibleNavItems.filter((item) => item.section === 'core');
-  const upcomingItems = visibleNavItems.filter((item) => item.section === 'upcoming');
-
   return (
-    <div className="app-shell">
-      <aside className="sidebar" aria-label="Admin navigation">
-        <div className="sidebar-brand">
-          <span className="badge">Admin Console</span>
-          <h1>Pariseva</h1>
-        </div>
+    <>
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <div className="app-shell">
+        {mobileNavOpen && (
+          <div
+            className="sidebar-backdrop"
+            aria-hidden="true"
+            onClick={() => setMobileNavOpen(false)}
+          />
+        )}
 
-        <nav className="sidebar-nav">
-          <div className="nav-section">
-            <div className="nav-section-label">Core</div>
-            <ul className="nav-list">
-              {coreItems.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={`nav-item ${currentNavId === item.id ? 'active' : ''}`}
-                    onClick={() => setActiveNav(item.id)}
-                  >
-                    <span>{item.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {upcomingItems.length > 0 && (
-            <div className="nav-section">
-              <div className="nav-section-label">Modules</div>
-              <ul className="nav-list">
-                {upcomingItems.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={`nav-item ${currentNavId === item.id ? 'active' : ''}`}
-                      onClick={() => setActiveNav(item.id)}
-                    >
-                      <span>{item.label}</span>
-                      <span className="nav-hint">{item.placeholderStep}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+        <aside
+          id="admin-sidebar"
+          className={`sidebar${mobileNavOpen ? ' open' : ''}`}
+          aria-label="Admin navigation"
+        >
+          <div className="sidebar-brand">
+            <div className="sidebar-brand-row">
+              <div>
+                <span className="badge">Admin Console</span>
+                <h1>Pariseva</h1>
+              </div>
+              <button
+                type="button"
+                className="sidebar-close-btn"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                ×
+              </button>
             </div>
-          )}
-        </nav>
-      </aside>
-
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-title">
-            <h2>{currentNavItem.label}</h2>
-            <p className="muted">{currentNavItem.description}</p>
           </div>
 
-          <div className="topbar-actions">
-            <HealthIndicator
-              health={health}
-              error={healthError}
-              loading={healthLoading}
-              onRefresh={() => void checkHealth()}
-              variant="pill"
-            />
+          <nav className="sidebar-nav">
+            {ADMIN_NAV_SECTIONS.map((section) => {
+              const sectionItems = visibleNavItems.filter((item) => item.section === section.id);
+              if (sectionItems.length === 0) {
+                return null;
+              }
+              return (
+                <div key={section.id} className="nav-section">
+                  <div className="nav-section-label">{section.label}</div>
+                  <ul className="nav-list">
+                    {sectionItems.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className={`nav-item ${currentNavId === item.id ? 'active' : ''}`}
+                          onClick={() => handleSelectNav(item.id)}
+                        >
+                          <span>{item.label}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </nav>
+        </aside>
 
-            <div className="user-summary" data-testid="topbar-user">
-              <span className="user-email">{session.user.email}</span>
-              <div className="badge-row">
-                {session.adminRoles.map((role) => (
-                  <span key={role} className={`role-badge role-${role}`}>
-                    {formatRoleLabel(role)}
-                  </span>
-                ))}
+        <div className="main-area">
+          <header className="topbar">
+            <div className="topbar-left">
+              <button
+                type="button"
+                className="mobile-menu-btn"
+                aria-label="Toggle navigation menu"
+                aria-expanded={mobileNavOpen}
+                aria-controls="admin-sidebar"
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+              >
+                <span aria-hidden="true">☰</span>
+                <span>Menu</span>
+              </button>
+              <div className="topbar-title">
+                <h2>{currentNavItem.label}</h2>
+                <p className="muted">{currentNavItem.description}</p>
               </div>
             </div>
 
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => void handleLogout()}
-              disabled={loggingOut}
-            >
-              {loggingOut ? 'Logging out...' : 'Log out'}
-            </button>
-          </div>
-        </header>
+            <div className="topbar-actions">
+              <HealthIndicator
+                health={health}
+                error={healthError}
+                loading={healthLoading}
+                onRefresh={() => void checkHealth()}
+                variant="pill"
+              />
 
-        <main className="content">
-          {currentNavId === 'overview' && (
-            <OverviewPage
-              session={session}
-              health={health}
-              healthError={healthError}
-              healthLoading={healthLoading}
-              onRefreshHealth={() => void checkHealth()}
-              onNavigate={setActiveNav}
-            />
-          )}
+              <div className="user-summary" data-testid="topbar-user">
+                <span className="user-email">{session.user.email}</span>
+                <div className="badge-row">
+                  {session.adminRoles.map((role) => (
+                    <span key={role} className={`role-badge role-${role}`}>
+                      {formatRoleLabel(role)}
+                    </span>
+                  ))}
+                </div>
+              </div>
 
-          {currentNavId === 'admin-users' && (
-            <AdminUsersPage currentUserId={session.user.id} runAuthenticated={runAuthenticated} />
-          )}
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+              >
+                {loggingOut ? 'Logging out...' : 'Log out'}
+              </button>
+            </div>
+          </header>
 
-          {currentNavId === 'audit-logs' && <AuditLogsPage runAuthenticated={runAuthenticated} />}
+          <main className="content">
+            {currentNavId === 'overview' && (
+              <OverviewPage
+                session={session}
+                health={health}
+                healthError={healthError}
+                healthLoading={healthLoading}
+                onRefreshHealth={() => void checkHealth()}
+                onNavigate={handleSelectNav}
+              />
+            )}
 
-          {currentNavItem.section === 'upcoming' && <PlaceholderPage item={currentNavItem} />}
-        </main>
+            {currentNavId === 'dashboard' && (
+              <DashboardReportsPage runAuthenticated={runAuthenticated} />
+            )}
+
+            {(currentNavId === 'areas' || currentNavId === 'catalog') && (
+              <AreasCatalogPage
+                initialTab={currentNavId}
+                runAuthenticated={runAuthenticated}
+                onToast={showToast}
+              />
+            )}
+
+            {currentNavId === 'providers' && (
+              <ProvidersKycPage
+                apiUrl={apiUrl}
+                runAuthenticated={runAuthenticated}
+                onToast={showToast}
+              />
+            )}
+
+            {(currentNavId === 'bookings' ||
+              currentNavId === 'dispatch' ||
+              currentNavId === 'sos') && (
+              <BookingsDispatchPage initialTab={currentNavId} runAuthenticated={runAuthenticated} />
+            )}
+
+            {currentNavId === 'finance' && (
+              <FinancePayoutsPage runAuthenticated={runAuthenticated} />
+            )}
+
+            {(currentNavId === 'tickets' || currentNavId === 'ratings') && (
+              <TicketsRatingsPage initialTab={currentNavId} runAuthenticated={runAuthenticated} />
+            )}
+
+            {currentNavId === 'admin-users' && (
+              <AdminUsersPage currentUserId={session.user.id} runAuthenticated={runAuthenticated} />
+            )}
+
+            {currentNavId === 'audit-logs' && <AuditLogsPage runAuthenticated={runAuthenticated} />}
+
+            {currentNavId === 'settings' && <SettingsPage runAuthenticated={runAuthenticated} />}
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

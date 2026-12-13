@@ -23,15 +23,15 @@ Update this table at the end of every step. Times are indicative for one develop
 | --- | --- | --- | --- |
 | 0 | Empty but working project: all apps start, database connects, tests run | 1 week | Done (`step-0-done`) |
 | 1 | People can sign up and log in, and admins can log in | 2 weeks | Done (`step-1-done`) |
-| 2 | Admin sets up service areas and the catalog, customers can browse | 2 weeks | Not started |
-| 3 | Providers upload documents, admin approves them | 2 weeks | Not started |
-| 4 | A customer can place a booking | 2 weeks | Not started |
-| 5 | Providers get the job and the first one to accept gets it | 2 weeks | Not started |
-| 6 | A job runs from start to finish with live tracking | 3 weeks | Not started |
-| 7 | Payment after service, invoices and provider earnings | 2 weeks | Not started |
-| 8 | Ratings, provider tiers and support tickets | 2 weeks | Not started |
-| 9 | Admin dashboard, reports and offers | 2 weeks | Not started |
-| 10 | Security, backups, deploy to your server, pilot launch | 3 weeks | Not started |
+| 2 | Admin sets up service areas and the catalog, customers can browse | 2 weeks | Implemented (verified in tests & live DB) |
+| 3 | Providers upload documents, admin approves them | 2 weeks | Implemented (verified in tests) |
+| 4 | A customer can place a booking | 2 weeks | Implemented (verified in tests) |
+| 5 | Providers get the job and the first one to accept gets it | 2 weeks | Implemented (verified in tests) |
+| 6 | A job runs from start to finish with live tracking | 3 weeks | Implemented (verified in tests) |
+| 7 | Payment after service, invoices and provider earnings | 2 weeks | Implemented (verified in tests) |
+| 8 | Ratings, provider tiers and support tickets | 2 weeks | Implemented (verified in tests) |
+| 9 | Admin dashboard, reports and offers | 2 weeks | Implemented (verified in tests & live DB) |
+| 10 | Security, backups, deploy to your server, pilot launch | 3 weeks | Infra, load test & runbooks ready (pending server deploy & pilot) |
 
 ## 3. Architecture
 

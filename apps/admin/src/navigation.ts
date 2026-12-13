@@ -2,20 +2,33 @@ import { AdminSubRole } from '@pariseva/shared';
 
 export type AdminNavId =
   | 'overview'
+  | 'dashboard'
+  | 'areas'
+  | 'catalog'
+  | 'providers'
+  | 'bookings'
+  | 'dispatch'
+  | 'sos'
+  | 'finance'
+  | 'tickets'
+  | 'ratings'
   | 'admin-users'
   | 'audit-logs'
-  | 'catalog'
-  | 'verifier'
-  | 'operations'
-  | 'finance'
-  | 'support';
+  | 'settings';
+
+export type AdminNavSection = 'core' | 'marketplace' | 'administration';
+
+export const ADMIN_NAV_SECTIONS: readonly { id: AdminNavSection; label: string }[] = [
+  { id: 'core', label: 'Core' },
+  { id: 'marketplace', label: 'Marketplace' },
+  { id: 'administration', label: 'Administration' },
+] as const;
 
 export interface AdminNavItem {
   id: AdminNavId;
   label: string;
-  section: 'core' | 'upcoming';
+  section: AdminNavSection;
   allowedRoles?: readonly AdminSubRole[];
-  placeholderStep?: string;
   description: string;
 }
 
@@ -45,58 +58,97 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     description: 'Session summary, backend status, and permitted admin modules.',
   },
   {
+    id: 'dashboard',
+    label: 'Dashboard & Reports',
+    section: 'core',
+    allowedRoles: ['super_admin', 'operations', 'finance'],
+    description: "Today's operational summary, daily business report table, and CSV export.",
+  },
+  {
+    id: 'areas',
+    label: 'Service Areas',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'catalog'],
+    description: 'Manage serviceable cities, towns, villages, and pincode coverage.',
+  },
+  {
+    id: 'catalog',
+    label: 'Catalog & Pricing',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'catalog'],
+    description: 'Configure categories, services, options, area prices, rate cards, and banners.',
+  },
+  {
+    id: 'providers',
+    label: 'Providers & KYC',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'verifier'],
+    description: 'Review provider onboarding applications, KYC documents, and account activation.',
+  },
+  {
+    id: 'bookings',
+    label: 'Bookings & Slots',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'operations'],
+    description: 'Manage customer bookings, call-in creation, reschedules, and slot rules.',
+  },
+  {
+    id: 'dispatch',
+    label: 'Dispatch & Live Map',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'operations'],
+    description: 'Assign unassigned jobs to active providers and monitor live job activity.',
+  },
+  {
+    id: 'sos',
+    label: 'SOS Alerts',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'operations'],
+    description: 'Monitor emergency SOS alerts with location coordinates and resolve incidents.',
+  },
+  {
+    id: 'finance',
+    label: 'Finance & Payouts',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'finance'],
+    description:
+      'Run provider payouts, export payout CSVs, record cash settlements, and issue refunds.',
+  },
+  {
+    id: 'tickets',
+    label: 'Support Tickets',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'support'],
+    description: 'Triage support tickets, reply with internal/public notes, and run resolutions.',
+  },
+  {
+    id: 'ratings',
+    label: 'Ratings & Reviews',
+    section: 'marketplace',
+    allowedRoles: ['super_admin', 'support'],
+    description: 'Moderate customer reviews and control public visibility of ratings.',
+  },
+  {
     id: 'admin-users',
     label: 'Admin Users',
-    section: 'core',
+    section: 'administration',
     allowedRoles: ['super_admin'],
     description: 'Create admin accounts, assign sub-roles, and manage account status.',
   },
   {
     id: 'audit-logs',
     label: 'Audit Logs',
-    section: 'core',
+    section: 'administration',
     allowedRoles: ['super_admin', 'operations'],
     description: 'Immutable trail of admin authentication and management events.',
   },
   {
-    id: 'catalog',
-    label: 'Catalog & Areas',
-    section: 'upcoming',
-    allowedRoles: ['super_admin', 'catalog'],
-    placeholderStep: 'Opens in Step 2',
-    description: 'Manage service categories, base pricing, and serviceable zones.',
-  },
-  {
-    id: 'verifier',
-    label: 'Provider KYC',
-    section: 'upcoming',
-    allowedRoles: ['super_admin', 'verifier'],
-    placeholderStep: 'Opens in Step 3',
-    description: 'Review partner onboarding applications and KYC documents.',
-  },
-  {
-    id: 'operations',
-    label: 'Operations',
-    section: 'upcoming',
-    allowedRoles: ['super_admin', 'operations'],
-    placeholderStep: 'Opens in Step 4',
-    description: 'Monitor bookings, job dispatch, and live service interventions.',
-  },
-  {
-    id: 'finance',
-    label: 'Finance & Payouts',
-    section: 'upcoming',
-    allowedRoles: ['super_admin', 'finance'],
-    placeholderStep: 'Opens in Step 7',
-    description: 'Track booking settlements, platform fees, and partner payouts.',
-  },
-  {
-    id: 'support',
-    label: 'Support Desk',
-    section: 'upcoming',
-    allowedRoles: ['super_admin', 'support'],
-    placeholderStep: 'Opens in Step 8',
-    description: 'Handle customer and partner support tickets and escalations.',
+    id: 'settings',
+    label: 'Platform Settings',
+    section: 'administration',
+    allowedRoles: ['super_admin'],
+    description:
+      'Configure cancellation windows, default commissions, and provider tier thresholds.',
   },
 ];
 

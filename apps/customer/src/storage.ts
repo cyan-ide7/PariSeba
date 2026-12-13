@@ -1,10 +1,12 @@
 import { AuthTokensResponse, LanguageCode, LanguageCodeSchema } from '@pariseva/shared';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { CustomerCartState, parseStoredCartJson } from './cart';
 
 const ACCESS_TOKEN_KEY = 'pariseva.customer.access_token';
 const REFRESH_TOKEN_KEY = 'pariseva.customer.refresh_token';
 const LANGUAGE_KEY = 'pariseva.customer.preferred_language';
+const CART_KEY = 'pariseva.customer.cart_v1';
 
 interface WebStorageLike {
   getItem(key: string): string | null;
@@ -106,4 +108,23 @@ export async function getStoredLanguage(): Promise<LanguageCode | null> {
  */
 export async function saveStoredLanguage(language: LanguageCode): Promise<void> {
   await writeItem(LANGUAGE_KEY, language);
+}
+
+/**
+ * Loads the persisted shopping cart from localStorage (web) or SecureStore (native).
+ */
+export async function getStoredCart(): Promise<CustomerCartState> {
+  const raw = await readItem(CART_KEY);
+  return parseStoredCartJson(raw);
+}
+
+/**
+ * Persists the shopping cart in localStorage (web) or SecureStore (native).
+ */
+export async function saveStoredCart(cart: CustomerCartState): Promise<void> {
+  if (cart.items.length === 0) {
+    await removeItem(CART_KEY);
+    return;
+  }
+  await writeItem(CART_KEY, JSON.stringify(cart));
 }

@@ -1,10 +1,13 @@
 import {
   AuthTokensResponse,
+  BookingDetail,
+  DataRequest,
   Gender,
   HealthResponse,
   LanguageCode,
   MeResponse,
   ParisevaApiClient,
+  ServiceDetail,
 } from '@pariseva/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -18,34 +21,73 @@ import {
   Text,
   View,
 } from 'react-native';
+import {
+  addItemToCart,
+  AddToCartInput,
+  AddToCartResult,
+  calculateCartSubtotalPaise,
+  clearCartState,
+  ConfirmedTimeslot,
+  CustomerCartState,
+  getCartItemCount,
+  removeCartItem,
+  replaceCartWithItem,
+  setCartConfirmedSlot,
+  updateCartItemQuantity,
+  updateCartItemsAreaPricing,
+} from './src/cart';
 import { getCustomerApiUrl } from './src/config';
 import {
   buildProfileUpdatePayload,
   CustomerScreen,
+  CustomerTab,
   executeWithAuthRefresh,
   extractErrorMessage,
   getDisplayName,
+  getLocalizedName,
+  needsWelcomeName,
   normalizeAndValidatePhone,
   resolveInitialScreen,
+  resolvePostOtpScreen,
   SessionExpiredError,
+  ShowToastFn,
+  ToastMessage,
   validateOtpCode,
 } from './src/helpers';
 import { getTranslations } from './src/i18n';
+import { syncPushDeviceToken } from './src/push';
+import { BookingsScreen } from './src/screens/BookingsScreen';
+import { CartScreen } from './src/screens/CartScreen';
+import { CheckoutScreen } from './src/screens/CheckoutScreen';
+import { HomeCatalogScreen } from './src/screens/HomeCatalogScreen';
+import { SupportScreen } from './src/screens/SupportScreen';
 import {
   clearStoredTokens,
+  getStoredCart,
   getStoredLanguage,
   getStoredTokens,
+  saveStoredCart,
   saveStoredLanguage,
   saveStoredTokens,
 } from './src/storage';
-import { LanguageChoiceView, OtpLoginView, ProfileHomeView, TopBar } from './src/views';
+import { COLORS } from './src/theme';
+import {
+  BottomTabBar,
+  FloatingCartBar,
+  FooterHealthBar,
+  OtpLoginView,
+  ProfileHomeView,
+  ToastBanner,
+  TopBar,
+  WelcomeNameView,
+} from './src/views';
 
 export default function App() {
   const apiUrl = getCustomerApiUrl();
   const [booting, setBooting] = useState(true);
-  const [screen, setScreen] = useState<CustomerScreen>('language');
+  const [screen, setScreen] = useState<CustomerScreen>('login');
+  const [activeTab, setActiveTab] = useState<CustomerTab>('home');
   const [language, setLanguage] = useState<LanguageCode>('en');
-  const [pendingLanguage, setPendingLanguage] = useState<LanguageCode>('en');
 
   const [tokens, setTokens] = useState<AuthTokensResponse | null>(null);
   const tokensRef = useRef<AuthTokensResponse | null>(null);
@@ -63,18 +105,44 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  const [welcomeName, setWelcomeName] = useState('');
+  const [welcomeBusy, setWelcomeBusy] = useState(false);
+  const [welcomeError, setWelcomeError] = useState<string | null>(null);
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
-  const [languageBusy, setLanguageBusy] = useState(false);
-  const [languageError, setLanguageError] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
 
-  const activeLanguage = screen === 'language' ? pendingLanguage : language;
-  const t = getTranslations(activeLanguage);
+  const [exportingData, setExportingData] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [dataRequestResult, setDataRequestResult] = useState<DataRequest | null>(null);
+  const [dpdpError, setDpdpError] = useState<string | null>(null);
+
+  const [cart, setCart] = useState<CustomerCartState>(clearCartState);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [initialBookingId, setInitialBookingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastIdRef = useRef(0);
+
+  const t = getTranslations(language);
+
+  const showToast = useCallback<ShowToastFn>((type, text) => {
+    const nextId = ++toastIdRef.current;
+    setToast({ id: nextId, type, text });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  const updateCart = useCallback((nextCart: CustomerCartState) => {
+    setCart(nextCart);
+    void saveStoredCart(nextCart);
+  }, []);
 
   const updateTokens = useCallback((nextTokens: AuthTokensResponse | null) => {
     tokensRef.current = nextTokens;
@@ -114,11 +182,33 @@ export default function App() {
     await clearStoredTokens();
     updateTokens(null);
     setMe(null);
+    setCheckoutOpen(false);
+    setInitialBookingId(null);
     setOtpSent(false);
     setOtpInput('');
-    setAuthError(getTranslations(language).sessionExpiredError);
+    setWelcomeName('');
+    setWelcomeError(null);
+    const expiredMsg = getTranslations(language).sessionExpiredError;
+    setAuthError(expiredMsg);
+    showToast('error', expiredMsg);
     setScreen('login');
-  }, [language, updateTokens]);
+  }, [language, showToast, updateTokens]);
+
+  const refreshPromiseRef = useRef<Promise<AuthTokensResponse> | null>(null);
+
+  const refreshTokensWithLock = useCallback(
+    async (refreshToken: string): Promise<AuthTokensResponse> => {
+      if (!refreshPromiseRef.current) {
+        refreshPromiseRef.current = createClient()
+          .refreshTokens({ refreshToken })
+          .finally(() => {
+            refreshPromiseRef.current = null;
+          });
+      }
+      return refreshPromiseRef.current;
+    },
+    [createClient],
+  );
 
   const runAuthed = useCallback(
     async <T,>(
@@ -134,6 +224,7 @@ export default function App() {
         {
           createClient,
           tokens: activeTokens,
+          refreshTokens: refreshTokensWithLock,
           onTokensRefreshed: async (nextTokens) => {
             await saveStoredTokens(nextTokens);
             updateTokens(nextTokens);
@@ -143,7 +234,7 @@ export default function App() {
         operation,
       );
     },
-    [createClient, handleSessionExpired, updateTokens],
+    [createClient, handleSessionExpired, refreshTokensWithLock, updateTokens],
   );
 
   useEffect(() => {
@@ -151,9 +242,10 @@ export default function App() {
 
     async function bootstrap() {
       void checkHealth();
-      const [savedLanguage, savedTokens] = await Promise.all([
+      const [savedLanguage, savedTokens, savedCart] = await Promise.all([
         getStoredLanguage(),
         getStoredTokens(),
+        getStoredCart(),
       ]);
       if (!mounted) {
         return;
@@ -161,10 +253,11 @@ export default function App() {
 
       if (savedLanguage) {
         setLanguage(savedLanguage);
-        setPendingLanguage(savedLanguage);
       }
+      setCart(savedCart);
 
       let authenticated = false;
+      let needsWelcome = false;
       if (savedTokens) {
         updateTokens(savedTokens);
         try {
@@ -172,6 +265,7 @@ export default function App() {
             {
               createClient,
               tokens: savedTokens,
+              refreshTokens: refreshTokensWithLock,
               onTokensRefreshed: async (nextTokens) => {
                 await saveStoredTokens(nextTokens);
                 if (mounted) {
@@ -191,18 +285,29 @@ export default function App() {
           if (mounted) {
             applyMeToForm(meResponse);
             authenticated = true;
+            needsWelcome = needsWelcomeName(meResponse.customerProfile?.fullName);
+            if (needsWelcome) {
+              setWelcomeName('');
+            }
           }
-        } catch {
-          await clearStoredTokens();
-          if (mounted) {
-            updateTokens(null);
-            setMe(null);
+        } catch (err) {
+          if (err instanceof SessionExpiredError) {
+            await clearStoredTokens();
+            if (mounted) {
+              updateTokens(null);
+              setMe(null);
+            }
+          } else if (mounted) {
+            showToast(
+              'error',
+              extractErrorMessage(err, getTranslations(savedLanguage ?? 'en').genericError),
+            );
           }
         }
       }
 
       if (mounted) {
-        setScreen(resolveInitialScreen(Boolean(savedLanguage), authenticated));
+        setScreen(resolveInitialScreen(authenticated, needsWelcome));
         setBooting(false);
       }
     }
@@ -211,7 +316,21 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [applyMeToForm, checkHealth, createClient, updateTokens]);
+  }, [applyMeToForm, checkHealth, createClient, refreshTokensWithLock, showToast, updateTokens]);
+
+  const registeredPushUserRef = useRef<string | null>(null);
+  useEffect(() => {
+    const userId = me?.user.id;
+    if (!userId) {
+      registeredPushUserRef.current = null;
+      return;
+    }
+    if (registeredPushUserRef.current === userId) {
+      return;
+    }
+    registeredPushUserRef.current = userId;
+    void runAuthed((client) => syncPushDeviceToken(client, { platformOs: Platform.OS }));
+  }, [me?.user.id, runAuthed]);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) {
@@ -223,30 +342,10 @@ export default function App() {
     return () => clearInterval(timer);
   }, [cooldownSeconds]);
 
-  const handleConfirmLanguage = useCallback(async () => {
-    setLanguageError(null);
-    setLanguageBusy(true);
-    try {
-      await saveStoredLanguage(pendingLanguage);
-      setLanguage(pendingLanguage);
-
-      if (tokensRef.current) {
-        const updatedMe = await runAuthed((client) =>
-          client.updateMe({ preferredLanguage: pendingLanguage }),
-        );
-        applyMeToForm(updatedMe);
-        setScreen('profile');
-      } else {
-        setScreen('login');
-      }
-    } catch (err) {
-      if (!(err instanceof SessionExpiredError)) {
-        setLanguageError(extractErrorMessage(err, getTranslations(pendingLanguage).genericError));
-      }
-    } finally {
-      setLanguageBusy(false);
-    }
-  }, [applyMeToForm, pendingLanguage, runAuthed]);
+  const handleSelectLoginLanguage = useCallback(async (nextLanguage: LanguageCode) => {
+    setLanguage(nextLanguage);
+    await saveStoredLanguage(nextLanguage);
+  }, []);
 
   const handleRequestOtp = useCallback(async () => {
     setAuthError(null);
@@ -323,7 +422,19 @@ export default function App() {
       setCooldownSeconds(0);
       setProfileError(null);
       setProfileSuccess(null);
-      setScreen('profile');
+      setWelcomeError(null);
+
+      const nextScreen = resolvePostOtpScreen(
+        verifyResult.isNewUser,
+        nextMe.customerProfile?.fullName,
+      );
+      if (nextScreen === 'welcome') {
+        const currentName = nextMe.customerProfile?.fullName ?? '';
+        setWelcomeName(needsWelcomeName(currentName) ? '' : currentName);
+      } else {
+        setActiveTab('home');
+      }
+      setScreen(nextScreen);
     } catch (err) {
       if (!(err instanceof SessionExpiredError)) {
         setAuthError(extractErrorMessage(err, t.genericError));
@@ -343,12 +454,36 @@ export default function App() {
     updateTokens,
   ]);
 
+  const handleSubmitWelcomeName = useCallback(async () => {
+    setWelcomeError(null);
+    const trimmed = welcomeName.trim();
+    if (trimmed.length === 0 || trimmed.length > 120) {
+      setWelcomeError(t.fullNameRequiredError);
+      return;
+    }
+
+    setWelcomeBusy(true);
+    try {
+      const updatedMe = await runAuthed((client) =>
+        client.updateMe({ fullName: trimmed, preferredLanguage: language }),
+      );
+      applyMeToForm(updatedMe);
+      setActiveTab('home');
+      setScreen('main');
+    } catch (err) {
+      if (!(err instanceof SessionExpiredError)) {
+        setWelcomeError(extractErrorMessage(err, t.genericError));
+      }
+    } finally {
+      setWelcomeBusy(false);
+    }
+  }, [applyMeToForm, language, runAuthed, t.fullNameRequiredError, t.genericError, welcomeName]);
+
   const handleQuickSwitchLanguage = useCallback(
     async (nextLanguage: LanguageCode) => {
       setProfileError(null);
       setProfileSuccess(null);
       setLanguage(nextLanguage);
-      setPendingLanguage(nextLanguage);
       await saveStoredLanguage(nextLanguage);
 
       if (!tokensRef.current) {
@@ -361,16 +496,20 @@ export default function App() {
           client.updateMe({ preferredLanguage: nextLanguage }),
         );
         applyMeToForm(updatedMe);
-        setProfileSuccess(getTranslations(nextLanguage).profileSavedSuccess);
+        const successMsg = getTranslations(nextLanguage).profileSavedSuccess;
+        setProfileSuccess(successMsg);
+        showToast('success', successMsg);
       } catch (err) {
         if (!(err instanceof SessionExpiredError)) {
-          setProfileError(extractErrorMessage(err, getTranslations(nextLanguage).genericError));
+          const errorMsg = extractErrorMessage(err, getTranslations(nextLanguage).genericError);
+          setProfileError(errorMsg);
+          showToast('error', errorMsg);
         }
       } finally {
         setProfileBusy(false);
       }
     },
-    [applyMeToForm, runAuthed],
+    [applyMeToForm, runAuthed, showToast],
   );
 
   const handleSaveProfile = useCallback(async () => {
@@ -384,7 +523,10 @@ export default function App() {
     });
 
     if (!payload.ok) {
-      setProfileError(payload.field === 'fullName' ? t.fullNameRequiredError : t.invalidEmailError);
+      const validationMsg =
+        payload.field === 'fullName' ? t.fullNameRequiredError : t.invalidEmailError;
+      setProfileError(validationMsg);
+      showToast('error', validationMsg);
       return;
     }
 
@@ -393,14 +535,55 @@ export default function App() {
       const updatedMe = await runAuthed((client) => client.updateMe(payload.body));
       applyMeToForm(updatedMe);
       setProfileSuccess(t.profileSavedSuccess);
+      showToast('success', t.profileSavedSuccess);
     } catch (err) {
       if (!(err instanceof SessionExpiredError)) {
-        setProfileError(extractErrorMessage(err, t.genericError));
+        const errorMsg = extractErrorMessage(err, t.genericError);
+        setProfileError(errorMsg);
+        showToast('error', errorMsg);
       }
     } finally {
       setProfileBusy(false);
     }
-  }, [applyMeToForm, email, fullName, gender, language, runAuthed, t]);
+  }, [applyMeToForm, email, fullName, gender, language, runAuthed, showToast, t]);
+
+  const handleRequestDataExport = useCallback(async () => {
+    setDpdpError(null);
+    setDataRequestResult(null);
+    setExportingData(true);
+    try {
+      const result = await runAuthed((client) => client.requestDataExport());
+      setDataRequestResult(result);
+      showToast('success', t.exportSuccessMsg);
+    } catch (err) {
+      if (!(err instanceof SessionExpiredError)) {
+        const msg = extractErrorMessage(err, t.genericError);
+        setDpdpError(msg);
+        showToast('error', msg);
+      }
+    } finally {
+      setExportingData(false);
+    }
+  }, [runAuthed, showToast, t.exportSuccessMsg, t.genericError]);
+
+  const handleRequestAccountDeletion = useCallback(async () => {
+    setDpdpError(null);
+    setDataRequestResult(null);
+    setDeletingAccount(true);
+    try {
+      const result = await runAuthed((client) => client.requestAccountDeletion());
+      setDataRequestResult(result);
+      showToast('success', t.deleteSuccessMsg);
+    } catch (err) {
+      if (!(err instanceof SessionExpiredError)) {
+        const msg = extractErrorMessage(err, t.genericError);
+        setDpdpError(msg);
+        showToast('error', msg);
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  }, [runAuthed, showToast, t.deleteSuccessMsg, t.genericError]);
 
   const handleLogout = useCallback(async () => {
     setProfileError(null);
@@ -415,29 +598,113 @@ export default function App() {
     } finally {
       await clearStoredTokens();
       updateTokens(null);
+      updateCart(clearCartState());
       setMe(null);
       setFullName('');
       setEmail('');
       setGender(null);
+      setWelcomeName('');
+      setWelcomeError(null);
+      setDataRequestResult(null);
+      setDpdpError(null);
+      setCheckoutOpen(false);
+      setInitialBookingId(null);
       setOtpSent(false);
       setOtpInput('');
       setAuthError(null);
       setLogoutBusy(false);
       setScreen('login');
     }
-  }, [createClient, updateTokens]);
+  }, [createClient, updateCart, updateTokens]);
 
-  const openLanguagePicker = useCallback(() => {
-    setPendingLanguage(language);
-    setLanguageError(null);
-    setScreen('language');
-  }, [language]);
+  const handleAddToCart = useCallback(
+    (input: AddToCartInput): AddToCartResult => {
+      const result = addItemToCart(cart, input);
+      if (result.ok) {
+        updateCart(result.cart);
+        const serviceName = getLocalizedName(
+          input.service.nameEn,
+          input.service.nameLocal,
+          language,
+        );
+        showToast('success', `${serviceName} · ${t.addedToCartToast}`);
+      }
+      return result;
+    },
+    [cart, language, showToast, t.addedToCartToast, updateCart],
+  );
+
+  const handleReplaceCart = useCallback(
+    (input: AddToCartInput) => {
+      const nextCart = replaceCartWithItem(input);
+      updateCart(nextCart);
+      const serviceName = getLocalizedName(input.service.nameEn, input.service.nameLocal, language);
+      showToast('success', `${serviceName} · ${t.addedToCartToast}`);
+    },
+    [language, showToast, t.addedToCartToast, updateCart],
+  );
+
+  const handleUpdateCartQuantity = useCallback(
+    (itemKey: string, nextQuantity: number) => {
+      updateCart(updateCartItemQuantity(cart, itemKey, nextQuantity));
+    },
+    [cart, updateCart],
+  );
+
+  const handleRemoveCartItem = useCallback(
+    (itemKey: string) => {
+      updateCart(removeCartItem(cart, itemKey));
+      showToast('info', t.removedFromCartToast);
+    },
+    [cart, showToast, t.removedFromCartToast, updateCart],
+  );
+
+  const handleRefreshCartAreaPricing = useCallback(
+    (detailsByServiceId: ReadonlyMap<string, ServiceDetail>, areaId: string) => {
+      updateCart(updateCartItemsAreaPricing(cart, detailsByServiceId, areaId));
+    },
+    [cart, updateCart],
+  );
+
+  const handleConfirmTimeslot = useCallback(
+    (slot: ConfirmedTimeslot | null) => {
+      updateCart(setCartConfirmedSlot(cart, slot));
+    },
+    [cart, updateCart],
+  );
+
+  const handleBookNow = useCallback(() => {
+    setCheckoutOpen(false);
+    setActiveTab('cart');
+  }, []);
+
+  const handleBookingCreated = useCallback(
+    (booking: BookingDetail) => {
+      updateCart(clearCartState());
+      setCheckoutOpen(false);
+      setInitialBookingId(booking.id);
+      setActiveTab('bookings');
+      showToast('success', `${t.bookingCreatedToast} (${booking.bookingCode})`);
+    },
+    [showToast, t.bookingCreatedToast, updateCart],
+  );
+
+  const handleSelectTab = useCallback((tab: CustomerTab) => {
+    setCheckoutOpen(false);
+    setActiveTab(tab);
+  }, []);
 
   const displayName = getDisplayName(
     me?.customerProfile?.fullName ?? fullName,
     me?.user.phone,
     t.greetingFallback,
   );
+
+  const isSignedInMain = !booting && screen === 'main' && Boolean(tokens);
+  const cartItemCount = getCartItemCount(cart);
+  const cartSubtotalPaise = calculateCartSubtotalPaise(cart);
+  const showFloatingCartBar =
+    isSignedInMain && !checkoutOpen && activeTab === 'home' && cart.items.length > 0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -447,55 +714,110 @@ export default function App() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isSignedInMain ? styles.scrollMain : styles.scrollCentered,
+          ]}
           keyboardShouldPersistTaps="handled"
         >
-          <TopBar
-            t={t}
-            health={health}
-            healthError={healthError}
-            onRefreshHealth={() => void checkHealth()}
-            showChangeLanguage={!booting && screen !== 'language'}
-            onOpenLanguagePicker={openLanguagePicker}
-          />
+          <TopBar t={t} />
 
           {booting ? (
             <View style={styles.bootCard}>
-              <ActivityIndicator size="large" color="#0f172a" />
+              <ActivityIndicator size="large" color={COLORS.primary} />
               <Text style={styles.bootText}>{t.loadingSession}</Text>
             </View>
-          ) : screen === 'language' ? (
-            <LanguageChoiceView
+          ) : screen === 'welcome' && tokens ? (
+            <WelcomeNameView
               t={t}
-              selectedLanguage={pendingLanguage}
-              busy={languageBusy}
-              error={languageError}
-              onSelectLanguage={setPendingLanguage}
-              onConfirm={() => void handleConfirmLanguage()}
+              fullName={welcomeName}
+              busy={welcomeBusy}
+              error={welcomeError}
+              onChangeFullName={setWelcomeName}
+              onSubmit={() => void handleSubmitWelcomeName()}
             />
-          ) : screen === 'profile' && tokens ? (
-            <ProfileHomeView
-              t={t}
-              displayName={displayName}
-              phone={me?.user.phone ?? ''}
-              fullName={fullName}
-              email={email}
-              gender={gender}
-              language={language}
-              savingProfile={profileBusy}
-              loggingOut={logoutBusy}
-              error={profileError}
-              success={profileSuccess}
-              onChangeFullName={setFullName}
-              onChangeEmail={setEmail}
-              onSelectGender={setGender}
-              onQuickSwitchLanguage={(nextLang) => void handleQuickSwitchLanguage(nextLang)}
-              onSaveProfile={() => void handleSaveProfile()}
-              onLogout={() => void handleLogout()}
-            />
+          ) : isSignedInMain && tokens ? (
+            checkoutOpen && cart.items.length > 0 ? (
+              <CheckoutScreen
+                t={t}
+                language={language}
+                cart={cart}
+                runAuthed={(op) => runAuthed(op)}
+                onBack={() => {
+                  setCheckoutOpen(false);
+                  setActiveTab('cart');
+                }}
+                onRefreshAreaPricing={handleRefreshCartAreaPricing}
+                onBookingCreated={handleBookingCreated}
+                onShowToast={showToast}
+              />
+            ) : activeTab === 'home' ? (
+              <HomeCatalogScreen
+                t={t}
+                language={language}
+                runAuthed={(op) => runAuthed(op)}
+                onAddToCart={handleAddToCart}
+                onReplaceCart={handleReplaceCart}
+                onBookNow={handleBookNow}
+                onShowToast={showToast}
+              />
+            ) : activeTab === 'cart' ? (
+              <CartScreen
+                t={t}
+                language={language}
+                cart={cart}
+                runAuthed={(op) => runAuthed(op)}
+                onUpdateQuantity={handleUpdateCartQuantity}
+                onRemoveItem={handleRemoveCartItem}
+                onAddMoreServices={() => handleSelectTab('home')}
+                onRefreshAreaPricing={handleRefreshCartAreaPricing}
+                onConfirmTimeslot={handleConfirmTimeslot}
+                onProceedToCheckout={() => setCheckoutOpen(true)}
+                onShowToast={showToast}
+              />
+            ) : activeTab === 'bookings' ? (
+              <BookingsScreen
+                t={t}
+                apiUrl={apiUrl}
+                accessToken={tokens.accessToken}
+                initialBookingId={initialBookingId}
+                onClearInitialBookingId={() => setInitialBookingId(null)}
+                runAuthed={(op) => runAuthed(op)}
+                onShowToast={showToast}
+              />
+            ) : activeTab === 'support' ? (
+              <SupportScreen t={t} runAuthed={(op) => runAuthed(op)} />
+            ) : (
+              <ProfileHomeView
+                t={t}
+                displayName={displayName}
+                phone={me?.user.phone ?? ''}
+                fullName={fullName}
+                email={email}
+                gender={gender}
+                language={language}
+                savingProfile={profileBusy}
+                loggingOut={logoutBusy}
+                exportingData={exportingData}
+                deletingAccount={deletingAccount}
+                dataRequestResult={dataRequestResult}
+                dpdpError={dpdpError}
+                error={profileError}
+                success={profileSuccess}
+                onChangeFullName={setFullName}
+                onChangeEmail={setEmail}
+                onSelectGender={setGender}
+                onQuickSwitchLanguage={(nextLang) => void handleQuickSwitchLanguage(nextLang)}
+                onSaveProfile={() => void handleSaveProfile()}
+                onLogout={() => void handleLogout()}
+                onRequestDataExport={() => void handleRequestDataExport()}
+                onRequestAccountDeletion={() => void handleRequestAccountDeletion()}
+              />
+            )
           ) : (
             <OtpLoginView
               t={t}
+              language={language}
               phoneInput={phoneInput}
               normalizedPhone={normalizedPhone}
               termsAccepted={termsAccepted}
@@ -504,6 +826,7 @@ export default function App() {
               cooldownSeconds={cooldownSeconds}
               busy={authBusy}
               error={authError}
+              onSelectLanguage={(nextLang) => void handleSelectLoginLanguage(nextLang)}
               onChangePhoneInput={setPhoneInput}
               onToggleTerms={() => setTermsAccepted((prev) => !prev)}
               onChangeOtpInput={setOtpInput}
@@ -516,7 +839,38 @@ export default function App() {
               }}
             />
           )}
+
+          <FooterHealthBar
+            t={t}
+            health={health}
+            healthError={healthError}
+            onRefreshHealth={() => void checkHealth()}
+          />
         </ScrollView>
+
+        {showFloatingCartBar ? (
+          <FloatingCartBar
+            t={t}
+            itemCount={cartItemCount}
+            subtotalPaise={cartSubtotalPaise}
+            onOpenCart={() => handleSelectTab('cart')}
+          />
+        ) : null}
+
+        {isSignedInMain ? (
+          <BottomTabBar
+            t={t}
+            activeTab={activeTab}
+            cartItemCount={cartItemCount}
+            onSelectTab={handleSelectTab}
+          />
+        ) : null}
+
+        <ToastBanner
+          toast={toast}
+          onDismiss={dismissToast}
+          bottomOffset={isSignedInMain ? (showFloatingCartBar ? 132 : 76) : 20}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -525,7 +879,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.bg,
   },
   flex: {
     flex: 1,
@@ -533,22 +887,27 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     alignItems: 'center',
+    padding: 16,
+  },
+  scrollCentered: {
     justifyContent: 'center',
-    padding: 20,
+  },
+  scrollMain: {
+    justifyContent: 'flex-start',
   },
   bootCard: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.surface,
     borderRadius: 14,
     padding: 28,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.border,
     alignItems: 'center',
     gap: 12,
   },
   bootText: {
     fontSize: 14,
-    color: '#475569',
+    color: COLORS.textSecondary,
   },
 });

@@ -17,6 +17,7 @@ COPY apps/api ./apps/api
 RUN npm run build --workspace=@pariseva/shared
 RUN npm run prisma:generate --workspace=@pariseva/api
 RUN npm run build --workspace=@pariseva/api
+RUN mkdir -p /app/apps/api/uploads
 
 WORKDIR /app/apps/api
 

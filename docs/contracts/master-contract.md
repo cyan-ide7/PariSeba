@@ -1,6 +1,6 @@
 # Pariseva: Master Application Contract (Steps 0–10)
 
-**Status:** Draft for Review  
+**Status:** Locked (`@pariseva/shared` master contract published)  
 **Scope:** Complete data model, `/v1` REST API, Socket.IO events, `pg-boss` background jobs, plug-in interfaces, and UI screen map across Customer App, Partner App, Admin Portal, and Backend API.
 
 > **Standards across all modules:**

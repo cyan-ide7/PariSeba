@@ -45,6 +45,20 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     return;
   }
 
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: string }).type === 'entity.too.large'
+  ) {
+    const payload: ApiErrorPayload = {
+      code: 'FILE_TOO_LARGE',
+      message: 'Request payload exceeds maximum allowed size',
+    };
+    res.status(413).json(payload);
+    return;
+  }
+
   req.log?.error({ err }, 'Unhandled error');
   const payload: ApiErrorPayload = {
     code: 'INTERNAL_ERROR',

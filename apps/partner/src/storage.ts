@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 const ACCESS_TOKEN_KEY = 'pariseva_partner_access_token';
 const REFRESH_TOKEN_KEY = 'pariseva_partner_refresh_token';
 const LANGUAGE_KEY = 'pariseva_partner_language';
+const OFFLINE_QUEUE_KEY = 'pariseva_partner_offline_queue';
 
 export interface StoredTokens {
   accessToken: string;
@@ -98,3 +99,16 @@ export async function getStoredLanguage(): Promise<LanguageCode | null> {
 export async function saveStoredLanguage(language: LanguageCode): Promise<void> {
   await writeItem(LANGUAGE_KEY, language);
 }
+
+export async function readOfflineQueueRaw(): Promise<string | null> {
+  return readItem(OFFLINE_QUEUE_KEY);
+}
+
+export async function writeOfflineQueueRaw(raw: string): Promise<void> {
+  await writeItem(OFFLINE_QUEUE_KEY, raw);
+}
+
+export const partnerOfflineQueueStorage = {
+  readQueueRaw: readOfflineQueueRaw,
+  writeQueueRaw: writeOfflineQueueRaw,
+};

@@ -85,11 +85,7 @@ export function OverviewPage({
               <div key={item.id} className="module-card">
                 <div className="module-card-top">
                   <h4>{item.label}</h4>
-                  {item.placeholderStep ? (
-                    <span className="step-pill">{item.placeholderStep}</span>
-                  ) : (
-                    <span className="step-pill active">Available</span>
-                  )}
+                  <span className="step-pill active">Available</span>
                 </div>
                 <p className="muted">{item.description}</p>
                 <button

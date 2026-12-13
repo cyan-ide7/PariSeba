@@ -120,6 +120,14 @@ export interface AuthStore {
       termsAcceptedAt?: Date;
     },
   ): Promise<ProviderProfileRecord>;
+  listProviders(
+    status?: ProviderOnboardingStatus,
+  ): Promise<Array<{ user: UserRecord; profile: ProviderProfileRecord }>>;
+  updateProviderOnboardingStatus(
+    userId: string,
+    status: ProviderOnboardingStatus,
+    termsAcceptedAt?: Date,
+  ): Promise<ProviderProfileRecord | null>;
 
   createRefreshToken(input: {
     userId: string;
@@ -346,6 +354,47 @@ export class PrismaAuthStore implements AuthStore {
         email: data.email ?? null,
         onboardingStatus: 'draft',
         termsAcceptedAt: data.termsAcceptedAt ?? null,
+      },
+    });
+  }
+
+  async listProviders(
+    status?: ProviderOnboardingStatus,
+  ): Promise<Array<{ user: UserRecord; profile: ProviderProfileRecord }>> {
+    const rows = await this.prisma.providerProfile.findMany({
+      where: status ? { onboardingStatus: status } : undefined,
+      include: { user: true },
+      orderBy: { user: { createdAt: 'desc' } },
+    });
+
+    return rows.map((row) => ({
+      user: row.user,
+      profile: {
+        userId: row.userId,
+        fullName: row.fullName,
+        email: row.email,
+        onboardingStatus: row.onboardingStatus,
+        termsAcceptedAt: row.termsAcceptedAt,
+        updatedAt: row.updatedAt,
+      },
+    }));
+  }
+
+  async updateProviderOnboardingStatus(
+    userId: string,
+    status: ProviderOnboardingStatus,
+    termsAcceptedAt?: Date,
+  ): Promise<ProviderProfileRecord | null> {
+    const existing = await this.prisma.providerProfile.findUnique({ where: { userId } });
+    if (!existing) {
+      return null;
+    }
+
+    return this.prisma.providerProfile.update({
+      where: { userId },
+      data: {
+        onboardingStatus: status,
+        ...(termsAcceptedAt !== undefined ? { termsAcceptedAt } : {}),
       },
     });
   }
@@ -798,6 +847,41 @@ export class InMemoryAuthStore implements AuthStore {
         data.termsAcceptedAt !== undefined
           ? data.termsAcceptedAt
           : (existing?.termsAcceptedAt ?? null),
+      updatedAt: new Date(),
+    };
+    this.providerProfiles.set(userId, updated);
+    return { ...updated };
+  }
+
+  async listProviders(
+    status?: ProviderOnboardingStatus,
+  ): Promise<Array<{ user: UserRecord; profile: ProviderProfileRecord }>> {
+    const results: Array<{ user: UserRecord; profile: ProviderProfileRecord }> = [];
+    for (const profile of this.providerProfiles.values()) {
+      if (status && profile.onboardingStatus !== status) {
+        continue;
+      }
+      const user = this.users.get(profile.userId);
+      if (user) {
+        results.push({ user: { ...user }, profile: { ...profile } });
+      }
+    }
+    return results.sort((a, b) => b.user.createdAt.getTime() - a.user.createdAt.getTime());
+  }
+
+  async updateProviderOnboardingStatus(
+    userId: string,
+    status: ProviderOnboardingStatus,
+    termsAcceptedAt?: Date,
+  ): Promise<ProviderProfileRecord | null> {
+    const existing = this.providerProfiles.get(userId);
+    if (!existing) {
+      return null;
+    }
+    const updated: ProviderProfileRecord = {
+      ...existing,
+      onboardingStatus: status,
+      termsAcceptedAt: termsAcceptedAt ?? existing.termsAcceptedAt,
       updatedAt: new Date(),
     };
     this.providerProfiles.set(userId, updated);
