@@ -8,6 +8,7 @@
     "android": "expo start --android --port 8081",
     "ios": "expo start --ios --port 8081",
     "web": "expo start --web --port 8081",
+    "eas-build-post-install": "npm --prefix ../.. run build --workspace=@pariseva/shared",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
