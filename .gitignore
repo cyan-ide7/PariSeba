@@ -16,6 +16,12 @@ web-build/
 .env.*.local
 !.env.example
 
+# Firebase secret files
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+firebase-service-account*.json
+
 # Logs and debug
 logs/
 *.log
