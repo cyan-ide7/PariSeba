@@ -1,7 +1,8 @@
 import { PhoneSchema } from '@pariseva/shared';
 import { cert, getApps, initializeApp, type App, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { AppConfig } from '../config.js';
 import type { AppLogger } from '../logger.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -31,7 +32,13 @@ export function resolveFirebaseServiceAccount(
 ): ServiceAccount | null {
   if (creds.serviceAccountJson) {
     const raw = creds.serviceAccountJson.trim();
-    const jsonText = raw.startsWith('{') ? raw : readFileSync(raw, 'utf8');
+    let jsonText: string;
+    if (raw.startsWith('{')) {
+      jsonText = raw;
+    } else {
+      const candidatePath = existsSync(raw) ? raw : resolve(process.cwd(), '../../', raw);
+      jsonText = readFileSync(candidatePath, 'utf8');
+    }
     const parsed = JSON.parse(jsonText) as Record<string, unknown>;
     const projectId =
       typeof parsed.project_id === 'string'
