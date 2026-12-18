@@ -1,6 +1,6 @@
 import { Address, AvailableSlot, LanguageCode, ServiceDetail } from '@pariseva/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   calculateCartCheckoutPricing,
   calculateCartItemUnitPaise,
@@ -11,6 +11,13 @@ import {
   isConfirmedSlotValid,
 } from '../cart';
 import { AddressPickerSection } from '../components/AddressPickerSection';
+import {
+  ActionButton,
+  EmptyStateCard,
+  SectionHeader,
+  SkeletonBlock,
+  StatusPill,
+} from '../components/UiKit';
 import {
   AuthedRunner,
   extractErrorMessage,
@@ -23,6 +30,7 @@ import {
   ShowToastFn,
 } from '../helpers';
 import { CustomerTranslations } from '../i18n';
+import { useResponsiveLayout } from '../responsive';
 import { COLORS, sharedStyles } from '../theme';
 
 interface CartScreenProps {
@@ -30,7 +38,6 @@ interface CartScreenProps {
   language: LanguageCode;
   cart: CustomerCartState;
   runAuthed: AuthedRunner;
-  onUpdateQuantity: (itemKey: string, nextQuantity: number) => void;
   onRemoveItem: (itemKey: string) => void;
   onAddMoreServices: () => void;
   onRefreshAreaPricing: (
@@ -47,7 +54,6 @@ export function CartScreen({
   language,
   cart,
   runAuthed,
-  onUpdateQuantity,
   onRemoveItem,
   onAddMoreServices,
   onRefreshAreaPricing,
@@ -55,6 +61,7 @@ export function CartScreen({
   onProceedToCheckout,
   onShowToast,
 }: CartScreenProps) {
+  const layout = useResponsiveLayout();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
     cart.confirmedSlot?.addressId ?? null,
@@ -350,285 +357,273 @@ export function CartScreen({
 
   if (cart.items.length === 0) {
     return (
-      <View style={styles.container}>
-        <View style={sharedStyles.card}>
-          <Text style={sharedStyles.title}>{t.emptyCartTitle}</Text>
-          <Text style={sharedStyles.subtitle}>{t.emptyCartSubtitle}</Text>
-          <Pressable
-            style={sharedStyles.primaryButton}
-            onPress={onAddMoreServices}
-            testID="cart-browse-services"
-          >
-            <Text style={sharedStyles.primaryButtonText}>{t.browseServicesButton}</Text>
-          </Pressable>
-        </View>
+      <View style={[styles.container, { maxWidth: layout.contentMaxWidth }]}>
+        <EmptyStateCard
+          iconName="cust-cart-active"
+          title={t.emptyCartTitle}
+          subtitle={t.emptyCartSubtitle}
+          actionLabel={t.browseServicesButton}
+          onActionPress={onAddMoreServices}
+          actionTestID="cart-browse-services"
+        />
       </View>
     );
   }
 
-  return (
-    <View style={styles.container}>
-      {/* Cart Items */}
-      <View style={sharedStyles.card}>
-        <View style={[sharedStyles.rowBetween, styles.headerRow]}>
-          <View>
-            <Text style={sharedStyles.title}>{t.cartTitle}</Text>
-            <Text style={sharedStyles.metaText}>
-              {itemCount} {itemCount === 1 ? t.cartItemSingular : t.cartItemPlural}
-            </Text>
-          </View>
-          <Pressable
-            style={sharedStyles.secondaryButton}
+  const cartItemsCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.cartTitle}
+        subtitle={`${itemCount} ${itemCount === 1 ? t.cartItemSingular : t.cartItemPlural}`}
+        rightSlot={
+          <ActionButton
+            label={t.addAnotherService}
+            variant="secondary"
+            compact
             onPress={onAddMoreServices}
             testID="add-another-service-button"
+          />
+        }
+      />
+
+      {cart.items.map((item) => {
+        const itemKey = getCartItemKey(item.service.id, item.selectedOptionIds);
+        const unitPaise = calculateCartItemUnitPaise(item);
+        const selectedOptionObjects = item.service.options.filter((opt) =>
+          item.selectedOptionIds.includes(opt.id),
+        );
+        const hasPrice =
+          item.service.areaPricePaise != null ||
+          item.service.minPartnerPricePaise != null ||
+          item.service.minPricePaise != null;
+
+        return (
+          <View
+            key={itemKey}
+            style={sharedStyles.subCard}
+            testID={`cart-item-${item.service.slug}`}
           >
-            <Text style={sharedStyles.secondaryButtonText}>{t.addAnotherService}</Text>
-          </Pressable>
-        </View>
-
-        {cart.items.map((item) => {
-          const itemKey = getCartItemKey(item.service.id, item.selectedOptionIds);
-          const unitPaise = calculateCartItemUnitPaise(item);
-          const lineTotalPaise = unitPaise * item.quantity;
-          const optionNames = item.service.options
-            .filter((opt) => item.selectedOptionIds.includes(opt.id))
-            .map((opt) => opt.name);
-
-          return (
-            <View
-              key={itemKey}
-              style={sharedStyles.subCard}
-              testID={`cart-item-${item.service.slug}`}
-            >
-              <View style={sharedStyles.rowBetween}>
-                <Text style={styles.itemTitle}>
-                  {getLocalizedName(item.service.nameEn, item.service.nameLocal, language)}
-                </Text>
-                <Text style={styles.itemPrice}>
-                  {item.service.areaPricePaise != null
-                    ? formatPaise(lineTotalPaise)
-                    : t.priceOnAreaCheck}
-                </Text>
-              </View>
-
-              {optionNames.length > 0 ? (
-                <Text style={[sharedStyles.mutedText, styles.optionsText]}>
-                  {optionNames.join(' · ')}
-                </Text>
-              ) : null}
-
-              <View style={[sharedStyles.rowBetween, styles.itemActionsRow]}>
-                <View style={sharedStyles.rowWrap}>
-                  <Pressable
-                    style={[
-                      sharedStyles.secondaryButton,
-                      styles.qtyBtn,
-                      item.quantity <= 1 && sharedStyles.buttonDisabled,
-                    ]}
-                    onPress={() => onUpdateQuantity(itemKey, item.quantity - 1)}
-                    disabled={item.quantity <= 1}
-                    testID={`cart-qty-minus-${item.service.slug}`}
-                  >
-                    <Text style={sharedStyles.secondaryButtonText}>-</Text>
-                  </Pressable>
-                  <Text style={styles.qtyValue} testID={`cart-qty-value-${item.service.slug}`}>
-                    {item.quantity}
-                  </Text>
-                  <Pressable
-                    style={[
-                      sharedStyles.secondaryButton,
-                      styles.qtyBtn,
-                      item.quantity >= 20 && sharedStyles.buttonDisabled,
-                    ]}
-                    onPress={() => onUpdateQuantity(itemKey, item.quantity + 1)}
-                    disabled={item.quantity >= 20}
-                    testID={`cart-qty-plus-${item.service.slug}`}
-                  >
-                    <Text style={sharedStyles.secondaryButtonText}>+</Text>
-                  </Pressable>
-                </View>
-
-                <Pressable
-                  style={sharedStyles.dangerOutlineButton}
-                  onPress={() => onRemoveItem(itemKey)}
-                  testID={`cart-remove-${item.service.slug}`}
-                >
-                  <Text style={sharedStyles.dangerOutlineButtonText}>{t.removeLabel}</Text>
-                </Pressable>
-              </View>
-            </View>
-          );
-        })}
-
-        {hasMissingAreaPrice ? (
-          <Text style={sharedStyles.warnBanner}>{t.areaPricePendingHint}</Text>
-        ) : null}
-      </View>
-
-      {/* Confirmed Timeslot Badge OR Address + Timeslot Selector */}
-      {slotConfirmed && cart.confirmedSlot ? (
-        <View style={sharedStyles.card} testID="confirmed-timeslot-badge">
-          <View style={styles.confirmedBox}>
-            <View style={styles.confirmedHeaderRow}>
-              <Text style={styles.confirmedBadgeText}>
-                ✓ {t.timeslotConfirmedLabel}: {cart.confirmedSlot.slotDate} ·{' '}
-                {cart.confirmedSlot.slotStart}–{cart.confirmedSlot.slotEnd}
+            <View style={sharedStyles.rowBetween}>
+              <Text style={styles.itemTitle}>
+                {getLocalizedName(item.service.nameEn, item.service.nameLocal, language)}
               </Text>
-              <Pressable
-                style={sharedStyles.secondaryButton}
-                onPress={() => setEditingSlot(true)}
-                testID="change-timeslot-button"
-              >
-                <Text style={sharedStyles.secondaryButtonText}>{t.changeLabel}</Text>
-              </Pressable>
+              <Text style={styles.itemPrice}>
+                {hasPrice ? formatPaise(unitPaise) : t.priceOnAreaCheck}
+              </Text>
             </View>
 
-            {confirmedAddress ? (
-              <Text style={sharedStyles.metaText}>
-                {t.addressLabels[confirmedAddress.label]} · {confirmedAddress.houseNo},{' '}
-                {confirmedAddress.street} ({confirmedAddress.pincode})
-              </Text>
+            {selectedOptionObjects.length > 0 ? (
+              <View style={[sharedStyles.rowWrap, styles.optionPillsRow]}>
+                {selectedOptionObjects.map((opt) => (
+                  <StatusPill key={opt.id} label={opt.name} tone="accent" />
+                ))}
+              </View>
             ) : null}
+
+            <View style={[sharedStyles.rowBetween, styles.itemActionsRow]}>
+              <StatusPill label={`${item.service.durationMinutes} ${t.durationMins}`} />
+              <ActionButton
+                label={t.removeLabel}
+                variant="dangerOutline"
+                compact
+                onPress={() => onRemoveItem(itemKey)}
+                testID={`cart-remove-${item.service.slug}`}
+              />
+            </View>
           </View>
+        );
+      })}
+
+      {hasMissingAreaPrice ? (
+        <Text style={sharedStyles.warnBanner}>{t.areaPricePendingHint}</Text>
+      ) : null}
+    </View>
+  );
+
+  const scheduleSection =
+    slotConfirmed && cart.confirmedSlot ? (
+      <View
+        style={[sharedStyles.card, { padding: layout.cardPadding }]}
+        testID="confirmed-timeslot-badge"
+      >
+        <View style={styles.confirmedBox}>
+          <View style={styles.confirmedHeaderRow}>
+            <Text style={styles.confirmedBadgeText}>
+              ✓ {t.timeslotConfirmedLabel}: {cart.confirmedSlot.slotDate} ·{' '}
+              {cart.confirmedSlot.slotStart}–{cart.confirmedSlot.slotEnd}
+            </Text>
+            <ActionButton
+              label={t.changeLabel}
+              variant="secondary"
+              compact
+              onPress={() => setEditingSlot(true)}
+              testID="change-timeslot-button"
+            />
+          </View>
+
+          {confirmedAddress ? (
+            <Text style={sharedStyles.metaText}>
+              {t.addressLabels[confirmedAddress.label]} · {confirmedAddress.houseNo},{' '}
+              {confirmedAddress.street} ({confirmedAddress.pincode})
+            </Text>
+          ) : null}
         </View>
-      ) : (
-        <>
-          <AddressPickerSection
-            t={t}
-            addresses={addresses}
-            selectedAddressId={selectedAddressId}
-            loadingAddresses={loadingAddresses}
-            runAuthed={runAuthed}
-            onSelectAddress={handleSelectAddress}
-            onAddressCreated={handleAddressCreated}
-            onAddressDeleted={handleAddressDeleted}
-            onShowToast={onShowToast}
+      </View>
+    ) : (
+      <>
+        <AddressPickerSection
+          t={t}
+          addresses={addresses}
+          selectedAddressId={selectedAddressId}
+          loadingAddresses={loadingAddresses}
+          runAuthed={runAuthed}
+          onSelectAddress={handleSelectAddress}
+          onAddressCreated={handleAddressCreated}
+          onAddressDeleted={handleAddressDeleted}
+          onShowToast={onShowToast}
+        />
+
+        <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+          <Text style={sharedStyles.sectionTitle}>{t.slotDateTitle}</Text>
+          <View style={sharedStyles.chipRow}>
+            {upcomingDates.map((d) => {
+              const active = slotDate === d;
+              return (
+                <Pressable
+                  key={d}
+                  style={[sharedStyles.chip, active && sharedStyles.chipActive]}
+                  onPress={() => setSlotDate(d)}
+                  testID={`cart-date-chip-${d}`}
+                >
+                  <Text style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}>
+                    {d}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <TextInput
+            style={sharedStyles.input}
+            value={slotDate}
+            onChangeText={setSlotDate}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={COLORS.placeholder}
+            testID="cart-slot-date-input"
           />
 
-          <View style={sharedStyles.card}>
-            <Text style={sharedStyles.sectionTitle}>{t.slotDateTitle}</Text>
+          <Text style={sharedStyles.fieldLabel}>{t.availableSlotsTitle}</Text>
+          {!selectedAddress ? (
+            <Text style={sharedStyles.metaText}>{t.addressRequiredError}</Text>
+          ) : loadingSlots ? (
+            <View style={styles.slotSkeletonRow}>
+              <SkeletonBlock width={110} height={34} borderRadius={999} />
+              <SkeletonBlock width={110} height={34} borderRadius={999} />
+              <SkeletonBlock width={110} height={34} borderRadius={999} />
+            </View>
+          ) : slots.length === 0 ? (
+            <Text style={sharedStyles.metaText}>{t.noSlotsAvailable}</Text>
+          ) : (
             <View style={sharedStyles.chipRow}>
-              {upcomingDates.map((d) => {
-                const active = slotDate === d;
+              {slots.map((slot) => {
+                const selectable = isSlotSelectable(slot);
+                const active =
+                  selectedSlot?.slotStart === slot.slotStart &&
+                  selectedSlot?.slotEnd === slot.slotEnd;
                 return (
                   <Pressable
-                    key={d}
-                    style={[sharedStyles.chip, active && sharedStyles.chipActive]}
-                    onPress={() => setSlotDate(d)}
-                    testID={`cart-date-chip-${d}`}
+                    key={`${slot.slotStart}-${slot.slotEnd}`}
+                    style={[
+                      sharedStyles.chip,
+                      active && sharedStyles.chipActive,
+                      !selectable && sharedStyles.buttonDisabled,
+                    ]}
+                    onPress={() => (selectable ? setSelectedSlot(slot) : undefined)}
+                    disabled={!selectable}
+                    testID={`cart-slot-${slot.slotStart}-${slot.slotEnd}`}
                   >
                     <Text style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}>
-                      {d}
+                      {formatSlotRange(slot)} ({slot.remainingCapacity} {t.slotsLeft})
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
+          )}
 
-            <TextInput
-              style={sharedStyles.input}
-              value={slotDate}
-              onChangeText={setSlotDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={COLORS.placeholder}
-              testID="cart-slot-date-input"
-            />
+          {slotError ? <Text style={sharedStyles.errorBanner}>{slotError}</Text> : null}
 
-            <Text style={sharedStyles.fieldLabel}>{t.availableSlotsTitle}</Text>
-            {!selectedAddress ? (
-              <Text style={sharedStyles.metaText}>{t.addressRequiredError}</Text>
-            ) : loadingSlots ? (
-              <ActivityIndicator size="small" color={COLORS.primary} />
-            ) : slots.length === 0 ? (
-              <Text style={sharedStyles.metaText}>{t.noSlotsAvailable}</Text>
-            ) : (
-              <View style={sharedStyles.chipRow}>
-                {slots.map((slot) => {
-                  const selectable = isSlotSelectable(slot);
-                  const active =
-                    selectedSlot?.slotStart === slot.slotStart &&
-                    selectedSlot?.slotEnd === slot.slotEnd;
-                  return (
-                    <Pressable
-                      key={`${slot.slotStart}-${slot.slotEnd}`}
-                      style={[
-                        sharedStyles.chip,
-                        active && sharedStyles.chipActive,
-                        !selectable && sharedStyles.buttonDisabled,
-                      ]}
-                      onPress={() => (selectable ? setSelectedSlot(slot) : undefined)}
-                      disabled={!selectable}
-                      testID={`cart-slot-${slot.slotStart}-${slot.slotEnd}`}
-                    >
-                      <Text style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}>
-                        {formatSlotRange(slot)} ({slot.remainingCapacity} {t.slotsLeft})
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
+          <ActionButton
+            label={t.confirmTimeslotButton}
+            variant="accent"
+            disabled={!selectedAddress || !selectedSlot}
+            onPress={handleConfirmTimeslotPress}
+            testID="confirm-timeslot-button"
+          />
+        </View>
+      </>
+    );
 
-            {slotError ? <Text style={sharedStyles.errorBanner}>{slotError}</Text> : null}
+  const summaryCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <Text style={sharedStyles.sectionTitle}>{t.priceSummaryTitle}</Text>
+      <View style={sharedStyles.rowBetween}>
+        <Text style={sharedStyles.metaText}>{t.subtotalLabel}</Text>
+        <Text style={styles.priceText} testID="cart-subtotal">
+          {formatPaise(cartPricing.subtotalPaise)}
+        </Text>
+      </View>
+      <View style={sharedStyles.rowBetween}>
+        <Text style={sharedStyles.metaText}>{t.visitingCharge}</Text>
+        <Text style={styles.priceText}>{formatPaise(cartPricing.visitingChargePaise)}</Text>
+      </View>
+      <View style={sharedStyles.rowBetween}>
+        <Text style={sharedStyles.metaText}>{t.gstLabel}</Text>
+        <Text style={styles.priceText}>{formatPaise(cartPricing.gstPaise)}</Text>
+      </View>
+      <View style={sharedStyles.divider} />
+      <View style={[sharedStyles.rowBetween, styles.totalRow]}>
+        <Text style={styles.totalLabel}>{t.totalLabel}</Text>
+        <Text style={styles.totalValue} testID="cart-total">
+          {formatPaise(cartPricing.totalPaise)}
+        </Text>
+      </View>
 
-            <Pressable
-              style={[
-                sharedStyles.accentButton,
-                (!selectedAddress || !selectedSlot) && sharedStyles.buttonDisabled,
-              ]}
-              onPress={handleConfirmTimeslotPress}
-              testID="confirm-timeslot-button"
-            >
-              <Text style={sharedStyles.primaryButtonText}>{t.confirmTimeslotButton}</Text>
-            </Pressable>
+      <Text style={[sharedStyles.mutedText, styles.payNote]} testID="cart-pay-after-service-note">
+        {t.payAfterServiceNote}
+      </Text>
+
+      {slotError && slotConfirmed === false ? (
+        <Text style={sharedStyles.errorBanner}>{slotError}</Text>
+      ) : null}
+
+      <ActionButton
+        label={t.proceedToCheckoutButton}
+        variant="primary"
+        disabled={!isConfirmedSlotValid(cart)}
+        onPress={handleProceed}
+        testID="proceed-to-checkout-button"
+      />
+    </View>
+  );
+
+  return (
+    <View style={[styles.container, { maxWidth: layout.contentMaxWidth }]}>
+      {layout.isSplitPane ? (
+        <View style={styles.splitContainer}>
+          <View style={styles.splitLeft}>
+            {cartItemsCard}
+            {scheduleSection}
           </View>
+          <View style={styles.splitRight}>{summaryCard}</View>
+        </View>
+      ) : (
+        <>
+          {cartItemsCard}
+          {scheduleSection}
+          {summaryCard}
         </>
       )}
-
-      {/* Cart Pricing & Proceed to Checkout */}
-      <View style={sharedStyles.card}>
-        <Text style={sharedStyles.sectionTitle}>{t.priceSummaryTitle}</Text>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.metaText}>{t.subtotalLabel}</Text>
-          <Text style={styles.priceText} testID="cart-subtotal">
-            {formatPaise(cartPricing.subtotalPaise)}
-          </Text>
-        </View>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.metaText}>{t.visitingCharge}</Text>
-          <Text style={styles.priceText}>{formatPaise(cartPricing.visitingChargePaise)}</Text>
-        </View>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.metaText}>{t.gstLabel}</Text>
-          <Text style={styles.priceText}>{formatPaise(cartPricing.gstPaise)}</Text>
-        </View>
-        <View style={sharedStyles.divider} />
-        <View style={[sharedStyles.rowBetween, styles.totalRow]}>
-          <Text style={styles.totalLabel}>{t.totalLabel}</Text>
-          <Text style={styles.totalValue} testID="cart-total">
-            {formatPaise(cartPricing.totalPaise)}
-          </Text>
-        </View>
-
-        <Text style={[sharedStyles.mutedText, styles.payNote]} testID="cart-pay-after-service-note">
-          {t.payAfterServiceNote}
-        </Text>
-
-        {slotError && slotConfirmed === false ? (
-          <Text style={sharedStyles.errorBanner}>{slotError}</Text>
-        ) : null}
-
-        <Pressable
-          style={[
-            sharedStyles.primaryButton,
-            !isConfirmedSlotValid(cart) && sharedStyles.buttonDisabled,
-          ]}
-          onPress={handleProceed}
-          testID="proceed-to-checkout-button"
-        >
-          <Text style={sharedStyles.primaryButtonText}>{t.proceedToCheckoutButton}</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -638,42 +633,47 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  headerRow: {
-    marginBottom: 12,
+  splitContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  splitLeft: {
+    flex: 1.35,
+  },
+  splitRight: {
+    flex: 1,
   },
   itemTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
     flex: 1,
   },
   itemPrice: {
     fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.accent,
+    fontWeight: '800',
+    color: COLORS.accentDark,
   },
-  optionsText: {
-    marginTop: 4,
+  optionPillsRow: {
+    marginTop: 8,
   },
   itemActionsRow: {
     marginTop: 10,
     alignItems: 'center',
   },
-  qtyBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  qtyValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.text,
-    paddingHorizontal: 8,
+  slotSkeletonRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
   },
   confirmedBox: {
     backgroundColor: COLORS.successBg,
     borderWidth: 1,
     borderColor: COLORS.successBorder,
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 14,
     gap: 8,
   },
@@ -703,12 +703,12 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   totalValue: {
     fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.accent,
+    fontWeight: '800',
+    color: COLORS.accentDark,
   },
 });

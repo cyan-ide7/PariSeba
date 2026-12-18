@@ -1,7 +1,9 @@
 import { ProviderJobSummary } from '@pariseva/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { ActionButton, EmptyStateCard, SkeletonCardList, StatusPill } from '../components/UiKit';
 import { extractErrorMessage, formatPaise, getJobStatusLabelKey } from '../helpers';
+import { useResponsiveLayout } from '../responsive';
 import { partnerStyles as styles } from '../styles';
 import { PartnerScreenBaseProps } from '../types';
 
@@ -10,6 +12,7 @@ export interface ScheduleScreenProps extends PartnerScreenBaseProps {
 }
 
 export function ScheduleScreen({ t, runAuthenticated, onError, onOpenJob }: ScheduleScreenProps) {
+  const layout = useResponsiveLayout();
   const [loading, setLoading] = useState(true);
   const [schedule, setSchedule] = useState<ProviderJobSummary[]>([]);
 
@@ -29,6 +32,59 @@ export function ScheduleScreen({ t, runAuthenticated, onError, onOpenJob }: Sche
     void loadSchedule();
   }, [loadSchedule]);
 
+  const renderCard = (job: ProviderJobSummary, useHalfWidth: boolean) => {
+    const isCompleted = job.status === 'completed';
+    const isCancelled = job.status === 'cancelled';
+
+    return (
+      <View
+        key={job.bookingId}
+        style={[styles.itemCard, useHalfWidth && styles.twoColItem]}
+        testID={`schedule-item-${job.bookingCode}`}
+      >
+        <View style={styles.metaRow}>
+          <Text style={[styles.metaValue, styles.flex1]} numberOfLines={1}>
+            #{job.bookingCode} · {job.categoryName}
+          </Text>
+          <StatusPill
+            label={t[getJobStatusLabelKey(job.status)]}
+            tone={isCompleted ? 'success' : isCancelled ? 'danger' : 'warning'}
+            compact
+          />
+        </View>
+
+        <View style={styles.jobMetaChipRow}>
+          <View style={styles.slotPill}>
+            <Text style={styles.slotPillText}>
+              {job.slotDate} · {job.slotStart}–{job.slotEnd}
+            </Text>
+          </View>
+          <StatusPill label={job.areaName} tone="primary" compact />
+        </View>
+
+        <Text style={[styles.mutedText, { marginTop: 4 }]} numberOfLines={2}>
+          📍 {job.addressText}
+        </Text>
+
+        <View style={[styles.metaRow, { marginTop: 10 }]}>
+          <View>
+            <Text style={styles.metaLabel}>{t.earningLabel}</Text>
+            <Text style={[styles.metaValue, { color: '#047857' }]}>
+              {formatPaise(job.providerEarningPaise)}
+            </Text>
+          </View>
+          <ActionButton
+            label={t.manageJobButton}
+            onPress={() => onOpenJob(job.bookingId)}
+            variant="secondary"
+            size="sm"
+            testID={`schedule-open-${job.bookingCode}`}
+          />
+        </View>
+      </View>
+    );
+  };
+
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeaderRow}>
@@ -36,71 +92,33 @@ export function ScheduleScreen({ t, runAuthenticated, onError, onOpenJob }: Sche
           <Text style={styles.sectionTitle}>{t.scheduleTitle}</Text>
           <Text style={styles.sectionSubtitle}>{t.scheduleSubtitle}</Text>
         </View>
-        <Pressable
-          style={styles.smallButton}
+        <ActionButton
+          label={t.refreshButton}
           onPress={() => void loadSchedule()}
+          variant="secondary"
+          size="sm"
+          loading={loading}
           testID="refresh-schedule-button"
-        >
-          <Text style={styles.smallButtonText}>{t.refreshButton}</Text>
-        </Pressable>
+        />
       </View>
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#5b21b6" />
-          <Text style={styles.loadingText}>{t.loadingLabel}</Text>
-        </View>
+        <SkeletonCardList count={3} compact={layout.compact} testID="schedule-skeleton" />
       ) : schedule.length === 0 ? (
-        <View style={styles.metaCard}>
-          <Text style={styles.mutedText}>{t.noScheduledJobs}</Text>
+        <EmptyStateCard
+          iconName="part-schedule-active"
+          title={t.scheduleEmptyTitle}
+          description={t.noScheduledJobs}
+          actionLabel={t.refreshButton}
+          onAction={() => void loadSchedule()}
+          testID="schedule-empty-state"
+        />
+      ) : layout.isSplitPane && schedule.length > 1 ? (
+        <View style={styles.twoColGrid} testID="schedule-grid">
+          {schedule.map((job) => renderCard(job, true))}
         </View>
       ) : (
-        schedule.map((job) => (
-          <View
-            key={job.bookingId}
-            style={styles.itemCard}
-            testID={`schedule-item-${job.bookingCode}`}
-          >
-            <View style={styles.metaRow}>
-              <Text style={styles.metaValue}>
-                #{job.bookingCode} · {job.categoryName}
-              </Text>
-              <View
-                style={[
-                  styles.onboardingBadge,
-                  job.status === 'completed' ? styles.statusBadgeApproved : null,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.onboardingBadgeText,
-                    job.status === 'completed' ? styles.statusBadgeApprovedText : null,
-                  ]}
-                >
-                  {t[getJobStatusLabelKey(job.status)]}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={[styles.mutedText, { marginTop: 4 }]}>
-              {job.slotDate} · {job.slotStart}–{job.slotEnd} · {job.areaName}
-            </Text>
-            <Text style={[styles.mutedText, { marginTop: 2 }]}>{job.addressText}</Text>
-
-            <View style={[styles.metaRow, { marginTop: 8 }]}>
-              <Text style={styles.metaLabel}>
-                {t.earningLabel}: {formatPaise(job.providerEarningPaise)}
-              </Text>
-              <Pressable
-                style={styles.smallButton}
-                onPress={() => onOpenJob(job.bookingId)}
-                testID={`schedule-open-${job.bookingCode}`}
-              >
-                <Text style={styles.smallButtonText}>{t.manageJobButton}</Text>
-              </Pressable>
-            </View>
-          </View>
-        ))
+        schedule.map((job) => renderCard(job, false))
       )}
     </View>
   );

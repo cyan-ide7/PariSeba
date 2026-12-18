@@ -141,6 +141,16 @@ export const ProviderJobSummarySchema = z.object({
 });
 export type ProviderJobSummary = z.infer<typeof ProviderJobSummarySchema>;
 
+export const AvailableProviderServiceOfferingSchema = z.object({
+  serviceId: z.string().uuid(),
+  customPricePaise: z.number().int().nonnegative(),
+  customDurationMinutes: z.number().int().positive().nullable(),
+  customNotes: z.string().nullable(),
+});
+export type AvailableProviderServiceOffering = z.infer<
+  typeof AvailableProviderServiceOfferingSchema
+>;
+
 export const AvailableProviderSummarySchema = z.object({
   providerId: z.string().uuid(),
   fullName: z.string(),
@@ -151,6 +161,10 @@ export const AvailableProviderSummarySchema = z.object({
   originAreaName: z.string().nullable(),
   distanceKm: z.number().nullable(),
   isOnline: z.boolean(),
+  estimatedSubtotalPaise: z.number().int().nonnegative().nullable().optional(),
+  customDurationMinutes: z.number().int().positive().nullable().optional(),
+  customHighlights: z.array(z.string()).optional(),
+  serviceOfferings: z.array(AvailableProviderServiceOfferingSchema).optional(),
 });
 export type AvailableProviderSummary = z.infer<typeof AvailableProviderSummarySchema>;
 

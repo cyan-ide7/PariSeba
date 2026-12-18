@@ -88,6 +88,19 @@ export const OtpVerifyResponseSchema = AuthTokensResponseSchema.extend({
 });
 export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>;
 
+export const AuthConfigResponseSchema = z.object({
+  otpProvider: z.enum(['firebase', 'server']),
+  firebasePhoneAuthEnabled: z.boolean(),
+});
+export type AuthConfigResponse = z.infer<typeof AuthConfigResponseSchema>;
+
+export const FirebaseAuthVerifyBodySchema = z.object({
+  idToken: z.string().trim().min(20, 'Firebase ID token is required'),
+  role: MobileRoleSchema,
+  preferredLanguage: LanguageCodeSchema.optional(),
+});
+export type FirebaseAuthVerifyBody = z.infer<typeof FirebaseAuthVerifyBodySchema>;
+
 export const RefreshTokenBodySchema = z.object({
   refreshToken: z.string().min(1),
 });

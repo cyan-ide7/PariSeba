@@ -8,18 +8,11 @@ import {
   SosAlert,
 } from '@pariseva/shared';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { io, Socket } from 'socket.io-client';
 import { OsmMap } from '../components/OsmMap';
 import { hasValidMapCoords } from '../components/osmMapTypes';
+import { ActionButton, SkeletonBlock, StatusPill } from '../components/UiKit';
 import {
   estimateEtaMinutes,
   extractAddressCoords,
@@ -33,6 +26,7 @@ import {
   isSlotSelectable,
 } from '../helpers';
 import { CustomerTranslations } from '../i18n';
+import { useResponsiveLayout } from '../responsive';
 import { COLORS, sharedStyles } from '../theme';
 
 interface ProviderLocationPayload {
@@ -49,6 +43,7 @@ interface ProviderAndOtpCardProps {
 }
 
 export function ProviderAndOtpCard({ t, booking }: ProviderAndOtpCardProps) {
+  const layout = useResponsiveLayout();
   const provider = booking.providerInfo;
   const hasProvider = Boolean(provider);
   const otpState = getBookingOtpDisplayState(booking);
@@ -72,17 +67,19 @@ export function ProviderAndOtpCard({ t, booking }: ProviderAndOtpCardProps) {
     : null;
 
   return (
-    <View style={sharedStyles.card}>
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
       {provider && formattedProvider ? (
         <View style={styles.sectionBlock}>
           <Text style={sharedStyles.sectionTitle}>{t.assignedProviderTitle}</Text>
-          <View style={sharedStyles.rowBetween}>
+          <View style={sharedStyles.rowWrap}>
             <View style={styles.flexOne}>
               <View style={styles.providerHeaderRow}>
                 <Text style={styles.providerName}>{provider.fullName}</Text>
-                <Text style={styles.tierBadge} testID="provider-tier-badge">
-                  {formattedProvider.tierLabel}
-                </Text>
+                <StatusPill
+                  label={formattedProvider.tierLabel}
+                  tone={provider.tier === 'gold' ? 'gold' : 'accent'}
+                  testID="provider-tier-badge"
+                />
               </View>
               {formattedProvider.originDistanceText ? (
                 <Text style={sharedStyles.metaText} testID="provider-origin-distance">
@@ -95,15 +92,13 @@ export function ProviderAndOtpCard({ t, booking }: ProviderAndOtpCardProps) {
               </Text>
             </View>
             {provider.phone ? (
-              <Pressable
-                style={sharedStyles.accentButton}
+              <ActionButton
+                label={`${t.callProvider} (${provider.phone})`}
+                variant="accent"
+                compact
                 onPress={() => void Linking.openURL(`tel:${provider.phone}`)}
                 testID="call-provider-button"
-              >
-                <Text style={styles.btnText}>
-                  {t.callProvider} ({provider.phone})
-                </Text>
-              </Pressable>
+              />
             ) : null}
           </View>
         </View>
@@ -169,6 +164,7 @@ export function LiveTrackingCard({
   booking,
   onBookingEvent,
 }: LiveTrackingCardProps) {
+  const layout = useResponsiveLayout();
   const isTrackable =
     booking.status === 'assigned' ||
     booking.status === 'on_the_way' ||
@@ -249,19 +245,20 @@ export function LiveTrackingCard({
     hasValidMapCoords(location?.lat ?? null, location?.lng ?? null);
 
   return (
-    <View style={sharedStyles.card}>
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
       <View style={[sharedStyles.rowBetween, styles.trackingHeader]}>
         <Text style={sharedStyles.sectionTitle}>{t.liveTrackingTitle}</Text>
-        <View
-          style={[
-            styles.statusPill,
-            connState === 'connected' ? styles.statusPillLive : styles.statusPillIdle,
-          ]}
-        >
-          <Text style={styles.statusPillText} testID="tracking-status">
-            {statusLabel}
-          </Text>
-        </View>
+        <StatusPill
+          label={statusLabel}
+          tone={
+            connState === 'connected'
+              ? 'success'
+              : connState === 'connecting'
+                ? 'accent'
+                : 'neutral'
+          }
+          testID="tracking-status"
+        />
       </View>
 
       {hasMapCoords ? (
@@ -295,15 +292,13 @@ export function LiveTrackingCard({
         </Text>
       )}
 
-      <Pressable
-        style={sharedStyles.secondaryButton}
+      <ActionButton
+        label={enabled ? t.disconnectTracking : t.connectTracking}
+        variant="secondary"
+        compact
         onPress={() => setEnabled((prev) => !prev)}
         testID="toggle-tracking-button"
-      >
-        <Text style={sharedStyles.secondaryButtonText}>
-          {enabled ? t.disconnectTracking : t.connectTracking}
-        </Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -333,12 +328,13 @@ export function ExtrasPaymentInvoiceCard({
   onConfirmPayment,
   onLoadInvoice,
 }: ExtrasPaymentInvoiceCardProps) {
+  const layout = useResponsiveLayout();
   const canConfirmPayment = booking.status === 'in_progress' || booking.status === 'completed';
 
   return (
     <>
       {/* Extras */}
-      <View style={sharedStyles.card}>
+      <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
         <Text style={sharedStyles.sectionTitle}>{t.extrasTitle}</Text>
         {booking.extras.length === 0 ? (
           <Text style={sharedStyles.metaText}>{t.noExtrasYet}</Text>
@@ -360,25 +356,22 @@ export function ExtrasPaymentInvoiceCard({
 
                 {pending ? (
                   <View style={[sharedStyles.rowWrap, styles.extraActions]}>
-                    <Pressable
-                      style={[sharedStyles.accentButton, isBusy && sharedStyles.buttonDisabled]}
+                    <ActionButton
+                      label={t.approveExtra}
+                      variant="accent"
+                      compact
+                      busy={isBusy}
                       onPress={() => onRespondExtra(extra, 'approved')}
-                      disabled={isBusy}
                       testID={`approve-extra-${extra.id}`}
-                    >
-                      <Text style={styles.btnText}>{t.approveExtra}</Text>
-                    </Pressable>
-                    <Pressable
-                      style={[
-                        sharedStyles.dangerOutlineButton,
-                        isBusy && sharedStyles.buttonDisabled,
-                      ]}
-                      onPress={() => onRespondExtra(extra, 'rejected')}
+                    />
+                    <ActionButton
+                      label={t.rejectExtra}
+                      variant="dangerOutline"
+                      compact
                       disabled={isBusy}
+                      onPress={() => onRespondExtra(extra, 'rejected')}
                       testID={`reject-extra-${extra.id}`}
-                    >
-                      <Text style={sharedStyles.dangerOutlineButtonText}>{t.rejectExtra}</Text>
-                    </Pressable>
+                    />
                   </View>
                 ) : null}
               </View>
@@ -388,7 +381,7 @@ export function ExtrasPaymentInvoiceCard({
       </View>
 
       {/* Payment & Invoice */}
-      <View style={sharedStyles.card}>
+      <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
         <Text style={sharedStyles.sectionTitle}>{t.paymentTitle}</Text>
 
         {confirmedPayment ? (
@@ -399,32 +392,25 @@ export function ExtrasPaymentInvoiceCard({
             </Text>
           </View>
         ) : canConfirmPayment ? (
-          <Pressable
-            style={[
-              sharedStyles.primaryButton,
-              styles.actionSpacer,
-              confirmingPayment && sharedStyles.buttonDisabled,
-            ]}
+          <ActionButton
+            label={t.confirmPaymentButton}
+            busyLabel={t.confirmingPayment}
+            busy={confirmingPayment}
+            variant="primary"
+            style={styles.actionSpacer}
             onPress={onConfirmPayment}
-            disabled={confirmingPayment}
             testID="confirm-payment-button"
-          >
-            <Text style={sharedStyles.primaryButtonText}>
-              {confirmingPayment ? t.confirmingPayment : t.confirmPaymentButton}
-            </Text>
-          </Pressable>
+          />
         ) : null}
 
-        <Pressable
-          style={[sharedStyles.secondaryButton, loadingInvoice && sharedStyles.buttonDisabled]}
+        <ActionButton
+          label={t.viewInvoiceButton}
+          busyLabel={t.loadingInvoice}
+          busy={loadingInvoice}
+          variant="secondary"
           onPress={onLoadInvoice}
-          disabled={loadingInvoice}
           testID="view-invoice-button"
-        >
-          <Text style={sharedStyles.secondaryButtonText}>
-            {loadingInvoice ? t.loadingInvoice : t.viewInvoiceButton}
-          </Text>
-        </Pressable>
+        />
 
         {invoice ? (
           <View style={[sharedStyles.subCard, styles.invoiceCard]} testID="invoice-card">
@@ -478,6 +464,7 @@ export function BookingActionsCard({
   onRateBooking,
   onTriggerSos,
 }: BookingActionsCardProps) {
+  const layout = useResponsiveLayout();
   const isFinished = booking.status === 'completed' || booking.status === 'cancelled';
   const canReschedule =
     booking.status === 'requested' ||
@@ -534,7 +521,7 @@ export function BookingActionsCard({
   }, [onLoadSlotsForDate, rescheduleDate, showReschedule]);
 
   return (
-    <View style={sharedStyles.card}>
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
       {/* Rate completed booking */}
       {booking.status === 'completed' ? (
         <View style={styles.sectionBlock}>
@@ -597,16 +584,14 @@ export function BookingActionsCard({
                 placeholderTextColor={COLORS.placeholder}
                 multiline
               />
-              <Pressable
-                style={[sharedStyles.primaryButton, actionBusy && sharedStyles.buttonDisabled]}
+              <ActionButton
+                label={t.submitRatingButton}
+                busyLabel={t.submittingRating}
+                busy={actionBusy}
+                variant="primary"
                 onPress={() => onRateBooking(serviceStars, providerStars, ratingComment)}
-                disabled={actionBusy}
                 testID="submit-rating-button"
-              >
-                <Text style={sharedStyles.primaryButtonText}>
-                  {actionBusy ? t.submittingRating : t.submitRatingButton}
-                </Text>
-              </Pressable>
+              />
             </>
           )}
         </View>
@@ -617,39 +602,37 @@ export function BookingActionsCard({
         <View style={styles.sectionBlock}>
           <View style={sharedStyles.rowWrap}>
             {canReschedule ? (
-              <Pressable
-                style={sharedStyles.secondaryButton}
+              <ActionButton
+                label={t.rescheduleBookingButton}
+                variant="secondary"
+                compact
                 onPress={() => setShowReschedule((prev) => !prev)}
                 testID="toggle-reschedule-button"
-              >
-                <Text style={sharedStyles.secondaryButtonText}>{t.rescheduleBookingButton}</Text>
-              </Pressable>
+              />
             ) : null}
             {canReassign ? (
-              <Pressable
-                style={sharedStyles.secondaryButton}
+              <ActionButton
+                label={t.requestDifferentProviderButton}
+                variant="secondary"
+                compact
                 onPress={() => setShowReassign((prev) => !prev)}
                 testID="toggle-reassign-button"
-              >
-                <Text style={sharedStyles.secondaryButtonText}>
-                  {t.requestDifferentProviderButton}
-                </Text>
-              </Pressable>
+              />
             ) : null}
-            <Pressable
-              style={sharedStyles.dangerOutlineButton}
+            <ActionButton
+              label={t.cancelBookingButton}
+              variant="dangerOutline"
+              compact
               onPress={() => setShowCancel((prev) => !prev)}
               testID="toggle-cancel-button"
-            >
-              <Text style={sharedStyles.dangerOutlineButtonText}>{t.cancelBookingButton}</Text>
-            </Pressable>
-            <Pressable
-              style={sharedStyles.dangerButton}
+            />
+            <ActionButton
+              label={t.sosButton}
+              variant="danger"
+              compact
               onPress={() => setShowSos((prev) => !prev)}
               testID="toggle-sos-button"
-            >
-              <Text style={sharedStyles.primaryButtonText}>{t.sosButton}</Text>
-            </Pressable>
+            />
           </View>
 
           {showReassign ? (
@@ -694,7 +677,7 @@ export function BookingActionsCard({
                 placeholder="YYYY-MM-DD"
               />
               {loadingRescheduleSlots ? (
-                <ActivityIndicator size="small" color={COLORS.primary} />
+                <SkeletonBlock width="100%" height={36} borderRadius={999} />
               ) : rescheduleSlots.length === 0 ? (
                 <Text style={sharedStyles.metaText}>{t.noSlotsAvailable}</Text>
               ) : (

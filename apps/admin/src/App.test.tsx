@@ -1,13 +1,27 @@
 import { formatHealthStatus } from '@pariseva/shared';
 import { describe, expect, it } from 'vitest';
 import { isTokenExpiringSoon, parseJwtExpiryMs } from './auth';
-import { canAccessNavItem, formatRoleLabel, getVisibleNavItems } from './navigation';
-import { ADMIN_NAV_ITEMS, ADMIN_NAV_SECTIONS } from './navigation';
 import {
+  ADMIN_NAV_ITEMS,
+  ADMIN_NAV_SECTIONS,
+  canAccessNavItem,
+  formatRoleLabel,
+  getNavItemById,
+  getVisibleNavItems,
+  MOBILE_NAV_BREAKPOINT_PX,
+  shouldUseDrawerNav,
+} from './navigation';
+import {
+  bpsToPercentInput,
   classifyServiceabilityQuery,
   formatPincodeValidationError,
+  formatPriceGuardrails,
   formatVerifiedCityLabel,
+  paiseToRupeesInput,
   parsePincodeList,
+  parseRupeesToPaise,
+  parseServicePriceBounds,
+  percentInputToBps,
 } from './pages/AreasCatalogPage';
 import { getActivationReadiness, resolveSignedDocUrl } from './pages/ProvidersKycPage';
 import { buildCsv, CsvColumn, escapeCsvCell } from './utils/csv';
@@ -381,5 +395,91 @@ describe('Admin Portal Service Area & Pincode helpers', () => {
         'Kolkata',
       ),
     ).toBeNull();
+  });
+});
+
+describe('Admin Portal Service Template Price Guardrails & Formatting helpers', () => {
+  it('parses optional and required rupees inputs to integer paise', () => {
+    expect(parseRupeesToPaise('')).toEqual({ ok: true, value: null });
+    expect(parseRupeesToPaise('  ')).toEqual({ ok: true, value: null });
+    expect(parseRupeesToPaise('', { required: true, label: 'Visiting charge (₹)' })).toEqual({
+      ok: false,
+      error: 'Visiting charge (₹) is required.',
+    });
+    expect(parseRupeesToPaise('499')).toEqual({ ok: true, value: 49900 });
+    expect(parseRupeesToPaise('199.50')).toEqual({ ok: true, value: 19950 });
+    expect(parseRupeesToPaise('-10', { label: 'Min price (₹)' })).toEqual({
+      ok: false,
+      error: 'Min price (₹) must be a valid non-negative amount in ₹.',
+    });
+  });
+
+  it('validates optional min/max service price bounds in rupees', () => {
+    expect(parseServicePriceBounds('', '')).toEqual({
+      ok: true,
+      minPricePaise: null,
+      maxPricePaise: null,
+    });
+    expect(parseServicePriceBounds('299', '')).toEqual({
+      ok: true,
+      minPricePaise: 29900,
+      maxPricePaise: null,
+    });
+    expect(parseServicePriceBounds('', '999')).toEqual({
+      ok: true,
+      minPricePaise: null,
+      maxPricePaise: 99900,
+    });
+    expect(parseServicePriceBounds('300', '300')).toEqual({
+      ok: true,
+      minPricePaise: 30000,
+      maxPricePaise: 30000,
+    });
+    expect(parseServicePriceBounds('800', '500')).toEqual({
+      ok: false,
+      error: 'Max price (₹) must be greater than or equal to Min price (₹).',
+    });
+  });
+
+  it('formats paise back to clean rupees input strings and guardrail labels', () => {
+    expect(paiseToRupeesInput(null)).toBe('');
+    expect(paiseToRupeesInput(undefined)).toBe('');
+    expect(paiseToRupeesInput(0)).toBe('0');
+    expect(paiseToRupeesInput(49900)).toBe('499');
+    expect(paiseToRupeesInput(49950)).toBe('499.5');
+
+    expect(formatPriceGuardrails(null, null)).toBe('Open (Partner sets price)');
+    expect(formatPriceGuardrails(29900, null)).toBe('Min ₹299.00');
+    expect(formatPriceGuardrails(null, 99900)).toBe('Max ₹999.00');
+    expect(formatPriceGuardrails(29900, 99900)).toBe('₹299.00 – ₹999.00');
+  });
+
+  it('converts between percentage inputs and basis points', () => {
+    expect(percentInputToBps('15', 100, 'Commission')).toEqual({ ok: true, value: 1500 });
+    expect(percentInputToBps('12.5', 50, 'GST')).toEqual({ ok: true, value: 1250 });
+    expect(percentInputToBps('60', 50, 'GST')).toEqual({
+      ok: false,
+      error: 'GST must be between 0% and 50%.',
+    });
+    expect(bpsToPercentInput(1500)).toBe('15');
+    expect(bpsToPercentInput(1250)).toBe('12.5');
+  });
+});
+
+describe('Admin Portal responsive navigation behavior', () => {
+  it('uses drawer navigation at or below 900px and persistent sidebar above 900px', () => {
+    expect(MOBILE_NAV_BREAKPOINT_PX).toBe(900);
+    expect(shouldUseDrawerNav(360)).toBe(true);
+    expect(shouldUseDrawerNav(768)).toBe(true);
+    expect(shouldUseDrawerNav(900)).toBe(true);
+    expect(shouldUseDrawerNav(901)).toBe(false);
+    expect(shouldUseDrawerNav(1280)).toBe(false);
+  });
+
+  it('describes the catalog module around service templates and optional price guardrails', () => {
+    const catalogNav = getNavItemById('catalog');
+    expect(catalogNav.label).toBe('Catalog & Templates');
+    expect(catalogNav.description.toLowerCase()).toContain('service templates');
+    expect(catalogNav.description.toLowerCase()).toContain('price guardrails');
   });
 });

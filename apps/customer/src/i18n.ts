@@ -130,6 +130,20 @@ export interface CustomerTranslations {
   addedToCartToast: string;
   removedFromCartToast: string;
   bookNow: string;
+  deliveringToPrefix: string;
+  setLocationLabel: string;
+  heroHeadline: string;
+  heroSubtext: string;
+  fromPricePrefix: string;
+  addServiceButton: string;
+  addedServiceButton: string;
+  proAvailableSingular: string;
+  proAvailablePlural: string;
+  verifiedBadge: string;
+  partnerHighlightsTitle: string;
+  partnerCustomQuoteLabel: string;
+  selectServicePrompt: string;
+  selectBookingPrompt: string;
 
   // Cart & Confirmed Timeslot
   viewCartPickSlot: string;
@@ -438,6 +452,21 @@ export const translations: Record<LanguageCode, CustomerTranslations> = {
     addedToCartToast: 'Added to cart',
     removedFromCartToast: 'Removed from cart',
     bookNow: 'Book Now',
+    deliveringToPrefix: 'Delivering to',
+    setLocationLabel: 'Set Service Pincode',
+    heroHeadline: 'Verified Local Pros • Pay After Service',
+    heroSubtext:
+      'Background-checked professionals with transparent partner pricing & live tracking.',
+    fromPricePrefix: 'From',
+    addServiceButton: 'Add Service',
+    addedServiceButton: 'Added ✓',
+    proAvailableSingular: 'pro nearby',
+    proAvailablePlural: 'pros nearby',
+    verifiedBadge: 'Verified',
+    partnerHighlightsTitle: 'Partner Notes',
+    partnerCustomQuoteLabel: 'Partner quote',
+    selectServicePrompt: 'Select any service to inspect inclusions, variants & pricing.',
+    selectBookingPrompt: 'Select a booking to view live tracking, OTPs, and invoice.',
 
     viewCartPickSlot: 'View Cart & Pick Timeslot',
     cartItemSingular: 'item',
@@ -772,6 +801,20 @@ export const translations: Record<LanguageCode, CustomerTranslations> = {
     addedToCartToast: 'कार्ट में जोड़ा गया',
     removedFromCartToast: 'कार्ट से हटाया गया',
     bookNow: 'अभी बुक करें',
+    deliveringToPrefix: 'सेवा क्षेत्र:',
+    setLocationLabel: 'सेवा पिनकोड चुनें',
+    heroHeadline: 'सत्यापित स्थानीय विशेषज्ञ • सेवा के बाद भुगतान',
+    heroSubtext: 'सत्यापित प्रोफेशनल्स, पारदर्शी पार्टनर मूल्य और लाइव ट्रैकिंग।',
+    fromPricePrefix: 'शुरुआती',
+    addServiceButton: 'सेवा जोड़ें',
+    addedServiceButton: 'जोड़ा गया ✓',
+    proAvailableSingular: 'प्रो उपलब्ध',
+    proAvailablePlural: 'प्रो उपलब्ध',
+    verifiedBadge: 'सत्यापित',
+    partnerHighlightsTitle: 'पार्टनर विशेष नोट्स',
+    partnerCustomQuoteLabel: 'पार्टनर मूल्य',
+    selectServicePrompt: 'विवरण, विकल्प और मूल्य देखने के लिए कोई सेवा चुनें।',
+    selectBookingPrompt: 'लाइव ट्रैकिंग, OTP और चालान देखने के लिए एक बुकिंग चुनें।',
 
     viewCartPickSlot: 'कार्ट देखें और समय चुनें',
     cartItemSingular: 'सेवा',
@@ -1101,6 +1144,20 @@ export const translations: Record<LanguageCode, CustomerTranslations> = {
     addedToCartToast: 'কার্টে যোগ করা হয়েছে',
     removedFromCartToast: 'কার্ট থেকে সরানো হয়েছে',
     bookNow: 'এখনই বুক করুন',
+    deliveringToPrefix: 'পরিষেবা এলাকা:',
+    setLocationLabel: 'পরিষেবা পিনকোড দিন',
+    heroHeadline: 'যাচাইকৃত স্থানীয় বিশেষজ্ঞ • কাজের পর পেমেন্ট',
+    heroSubtext: 'যাচাইকৃত পেশাদার, স্বচ্ছ পার্টনার মূল্য এবং লাইভ ট্র্যাকিং।',
+    fromPricePrefix: 'শুরু',
+    addServiceButton: 'পরিষেবা যোগ করুন',
+    addedServiceButton: 'যোগ করা হয়েছে ✓',
+    proAvailableSingular: 'জন পার্টনার',
+    proAvailablePlural: 'জন পার্টনার',
+    verifiedBadge: 'যাচাইকৃত',
+    partnerHighlightsTitle: 'পার্টনার নোট',
+    partnerCustomQuoteLabel: 'পার্টনার মূল্য',
+    selectServicePrompt: 'বিস্তারিত, বিকল্প ও মূল্য দেখতে একটি পরিষেবা নির্বাচন করুন।',
+    selectBookingPrompt: 'লাইভ ট্র্যাকিং, OTP ও ইনভয়েস দেখতে একটি বুকিং নির্বাচন করুন।',
 
     viewCartPickSlot: 'কার্ট দেখুন ও সময় বেছে নিন',
     cartItemSingular: 'টি পরিষেবা',

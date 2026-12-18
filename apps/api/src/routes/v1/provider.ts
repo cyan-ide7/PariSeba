@@ -2,6 +2,7 @@ import {
   ProviderPreferencesBodySchema,
   SubmitProviderKycBodySchema,
   UploadProviderDocumentBodySchema,
+  UpsertProviderServicesBodySchema,
 } from '@pariseva/shared';
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
@@ -115,6 +116,34 @@ export function createProviderRouter(deps: ProviderRouterDeps): Router {
       SubmitProviderKycBodySchema.parse(req.body);
       const status = await domainStore.submitProviderKyc(req.auth.userId);
       res.status(200).json(status);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/services', authenticate, requireProvider, async (req, res, next) => {
+    try {
+      if (!req.auth) {
+        throw new HttpError(401, 'UNAUTHORIZED', 'Authentication required');
+      }
+      const catalog = await domainStore.listProviderServiceOfferings(req.auth.userId);
+      res.status(200).json(catalog);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.put('/services', authenticate, requireProvider, async (req, res, next) => {
+    try {
+      if (!req.auth) {
+        throw new HttpError(401, 'UNAUTHORIZED', 'Authentication required');
+      }
+      const body = UpsertProviderServicesBodySchema.parse(req.body);
+      const updated = await domainStore.upsertProviderServiceOfferings(
+        req.auth.userId,
+        body.offerings,
+      );
+      res.status(200).json(updated);
     } catch (error) {
       next(error);
     }

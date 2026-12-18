@@ -11,6 +11,11 @@ import {
   TicketStatusSchema,
 } from '@pariseva/shared';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-native', () => ({
+  useWindowDimensions: () => ({ width: 390, height: 844 }),
+}));
+
 import { syncPushDeviceToken } from './push';
 import {
   addItemToCart,
@@ -22,13 +27,16 @@ import {
   getCartItemCount,
   getCartItemKey,
   isConfirmedSlotValid,
+  isServiceInCart,
   parseStoredCartJson,
   removeCartItem,
+  removeServiceFromCart,
   replaceCartWithItem,
   setCartConfirmedSlot,
   updateCartItemQuantity,
   updateCartItemsAreaPricing,
 } from './cart';
+import { computeResponsiveLayout, getGridItemWidth } from './responsive';
 import { hasValidMapCoords } from './components/osmMapTypes';
 import { getCustomerApiUrl } from './config';
 import {
@@ -139,6 +147,14 @@ describe('Customer App i18n', () => {
       expect(dict.reassignSuccessToast.length).toBeGreaterThan(0);
       expect(dict.exportDataButton.length).toBeGreaterThan(0);
       expect(dict.deleteAccountButton.length).toBeGreaterThan(0);
+      expect(dict.deliveringToPrefix.length).toBeGreaterThan(0);
+      expect(dict.heroHeadline.length).toBeGreaterThan(0);
+      expect(dict.fromPricePrefix.length).toBeGreaterThan(0);
+      expect(dict.addServiceButton.length).toBeGreaterThan(0);
+      expect(dict.addedServiceButton.length).toBeGreaterThan(0);
+      expect(dict.verifiedBadge.length).toBeGreaterThan(0);
+      expect(dict.partnerHighlightsTitle.length).toBeGreaterThan(0);
+      expect(dict.partnerCustomQuoteLabel.length).toBeGreaterThan(0);
 
       for (const gender of GenderSchema.options) {
         expect(dict.genderOptions[gender].length).toBeGreaterThan(0);
@@ -880,7 +896,7 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     options: [],
   };
 
-  it('adds items within the same category, merges matching options, and rejects different categories', () => {
+  it('adds items within the same category idempotently at quantity 1 and rejects different categories', () => {
     let cart = clearCartState();
     expect(getCartItemCount(cart)).toBe(0);
     expect(calculateCartSubtotalPaise(cart)).toBe(0);
@@ -900,10 +916,12 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     expect(cart.categoryId).toBe(CAT_AC);
     expect(cart.areaId).toBe(AREA_1);
     expect(cart.items).toHaveLength(1);
+    expect(cart.items[0]?.quantity).toBe(1);
     expect(cart.items[0]?.selectedOptionIds).toEqual([OPT_SPLIT, OPT_FOAM]);
     expect(calculateCartItemUnitPaise(cart.items[0]!)).toBe(65000);
+    expect(isServiceInCart(cart, SVC_AC_CLEAN)).toBe(true);
 
-    // Adding same service with same options (different input order) increments quantity
+    // Adding same service with same options (different input order) keeps quantity at 1 idempotently
     const addSame = addItemToCart(cart, {
       service: acCleanService,
       quantity: 2,
@@ -916,7 +934,7 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     }
     cart = addSame.cart;
     expect(cart.items).toHaveLength(1);
-    expect(cart.items[0]?.quantity).toBe(3);
+    expect(cart.items[0]?.quantity).toBe(1);
 
     // Adding another service in the same category appends cleanly
     const addSecond = addItemToCart(cart, {
@@ -931,8 +949,8 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     }
     cart = addSecond.cart;
     expect(cart.items).toHaveLength(2);
-    expect(getCartItemCount(cart)).toBe(4);
-    expect(calculateCartSubtotalPaise(cart)).toBe(65000 * 3 + 150000);
+    expect(getCartItemCount(cart)).toBe(2);
+    expect(calculateCartSubtotalPaise(cart)).toBe(65000 + 150000);
 
     // Adding a service from a different category returns category_mismatch
     const mismatch = addItemToCart(cart, {
@@ -948,7 +966,7 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     expect(mismatch.reason).toBe('category_mismatch');
     expect(mismatch.cart.items).toHaveLength(2);
 
-    // Replacing cart switches category and clears confirmed slot
+    // Replacing cart switches category, normalizes quantity to 1, and clears confirmed slot
     const replaced = replaceCartWithItem({
       service: tapRepairService,
       quantity: 2,
@@ -958,11 +976,12 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     });
     expect(replaced.categoryId).toBe(CAT_PLUMBING);
     expect(replaced.confirmedSlot).toBeNull();
-    expect(getCartItemCount(replaced)).toBe(2);
-    expect(calculateCartSubtotalPaise(replaced)).toBe(50000);
+    expect(replaced.items[0]?.quantity).toBe(1);
+    expect(getCartItemCount(replaced)).toBe(1);
+    expect(calculateCartSubtotalPaise(replaced)).toBe(25000);
   });
 
-  it('updates item quantities, removes items, and resets cart when empty', () => {
+  it('keeps single quantity on updates, removes items, and resets cart when empty', () => {
     const first = addItemToCart(clearCartState(), {
       service: acCleanService,
       quantity: 1,
@@ -986,11 +1005,14 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     const gasKey = getCartItemKey(SVC_AC_GAS, []);
 
     cart = updateCartItemQuantity(cart, cleanKey, 25);
-    expect(cart.items.find((i) => i.service.id === SVC_AC_CLEAN)?.quantity).toBe(20);
+    expect(cart.items.find((i) => i.service.id === SVC_AC_CLEAN)?.quantity).toBe(1);
 
     cart = updateCartItemQuantity(cart, cleanKey, 0);
     expect(cart.items).toHaveLength(1);
     expect(cart.items[0]?.service.id).toBe(SVC_AC_GAS);
+
+    cart = removeServiceFromCart(cart, SVC_AC_GAS);
+    expect(cart).toEqual(clearCartState());
 
     cart = removeCartItem(cart, gasKey);
     expect(cart).toEqual(clearCartState());
@@ -1081,21 +1103,79 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     }
 
     const pricing = calculateCartCheckoutPricing(second.cart);
-    // Subtotal: 2*50000 + 1*150000 = 250000
+    // Single-service quantity = 1:
+    // Subtotal: 50000 + 150000 = 200000
     // Visiting charge: max(5000, 8000) = 8000
-    // Taxable = 250000 + 8000 = 258000
+    // Taxable = 200000 + 8000 = 208000
     // Proportional GST at 18% (1800 bps):
-    // item1 (100000/250000 = 0.4) -> 103200 -> 18576
-    // item2 (150000/250000 = 0.6) -> 154800 -> 27864 -> total GST = 46440
+    // item1 (50000/200000 = 0.25) -> 52000 -> 9360
+    // item2 (150000/200000 = 0.75) -> 156000 -> 28080 -> total GST = 37440
     expect(pricing).toEqual({
-      subtotalPaise: 250000,
+      subtotalPaise: 200000,
       visitingChargePaise: 8000,
-      gstPaise: 46440,
-      totalPaise: 304440,
+      gstPaise: 37440,
+      totalPaise: 245440,
     });
   });
 
-  it('safely parses stored cart JSON and discards corrupted payloads', () => {
+  it('computes partner-custom-price checkout summary and falls back cleanly', () => {
+    const first = addItemToCart(clearCartState(), {
+      service: acCleanService,
+      selectedOptionIds: [OPT_SPLIT],
+      areaId: AREA_1,
+    });
+    if (!first.ok) {
+      throw new Error('Expected first add');
+    }
+    const cartWithOption = first.cart;
+
+    // 1. Partner with serviceOfferings: base 42000 + Split AC option (+10000) = 52000 subtotal
+    const withOfferings = calculateCartCheckoutPricing(cartWithOption, {
+      estimatedSubtotalPaise: 42000,
+      serviceOfferings: [
+        {
+          serviceId: SVC_AC_CLEAN,
+          customPricePaise: 42000,
+          customDurationMinutes: 50,
+          customNotes: 'Includes anti-fungal coil spray',
+        },
+      ],
+    });
+    // Visiting 5000, taxable = 57000, GST 18% = 10260, total = 67260
+    expect(withOfferings).toEqual({
+      subtotalPaise: 52000,
+      visitingChargePaise: 5000,
+      gstPaise: 10260,
+      totalPaise: 67260,
+    });
+
+    // 2. Partner with estimatedSubtotalPaise only (no serviceOfferings array): 40000 + 10000 option = 50000
+    const withSubtotalOnly = calculateCartCheckoutPricing(cartWithOption, {
+      estimatedSubtotalPaise: 40000,
+    });
+    // Visiting 5000, taxable = 55000, GST 18% = 9900, total = 64900
+    expect(withSubtotalOnly).toEqual({
+      subtotalPaise: 50000,
+      visitingChargePaise: 5000,
+      gstPaise: 9900,
+      totalPaise: 64900,
+    });
+
+    // 3. Fallback when provider is null or has null estimatedSubtotalPaise (area price 50000 + 10000 = 60000)
+    const autoAssign = calculateCartCheckoutPricing(cartWithOption, null);
+    const unpricedProvider = calculateCartCheckoutPricing(cartWithOption, {
+      estimatedSubtotalPaise: null,
+    });
+    expect(autoAssign).toEqual({
+      subtotalPaise: 60000,
+      visitingChargePaise: 5000,
+      gstPaise: 11700,
+      totalPaise: 76700,
+    });
+    expect(unpricedProvider).toEqual(autoAssign);
+  });
+
+  it('safely parses stored cart JSON, normalizes legacy quantity to 1, and discards corrupted payloads', () => {
     const added = addItemToCart(clearCartState(), {
       service: acCleanService,
       quantity: 2,
@@ -1115,9 +1195,14 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
       slotEnd: '10:00',
     });
 
-    const restored = parseStoredCartJson(JSON.stringify(confirmed));
+    // Simulate legacy stored payload with quantity: 3
+    const legacyPayload = {
+      ...confirmed,
+      items: confirmed.items.map((item) => ({ ...item, quantity: 3 })),
+    };
+    const restored = parseStoredCartJson(JSON.stringify(legacyPayload));
     expect(restored.items).toHaveLength(1);
-    expect(restored.items[0]?.quantity).toBe(2);
+    expect(restored.items[0]?.quantity).toBe(1);
     expect(restored.confirmedSlot).toEqual(confirmed.confirmedSlot);
 
     expect(parseStoredCartJson(null)).toEqual(clearCartState());
@@ -1125,6 +1210,52 @@ describe('Customer App cart & confirmed timeslot helpers', () => {
     expect(parseStoredCartJson(JSON.stringify({ items: [{ bad: true }] }))).toEqual(
       clearCartState(),
     );
+  });
+});
+
+describe('Responsive Multi-Breakpoint Layout Helpers', () => {
+  it('computes compact (<380px), mobile (380-767px), and tablet/desktop (>=768px) layouts', () => {
+    const compact = computeResponsiveLayout(360, 780);
+    expect(compact.breakpoint).toBe('compact');
+    expect(compact.isCompact).toBe(true);
+    expect(compact.isSplitPane).toBe(false);
+    expect(compact.columns).toBe(2);
+    expect(compact.horizontalPadding).toBe(12);
+
+    const mobile = computeResponsiveLayout(390, 844);
+    expect(mobile.breakpoint).toBe('mobile');
+    expect(mobile.isMobile).toBe(true);
+    expect(mobile.isSplitPane).toBe(false);
+    expect(mobile.columns).toBe(2);
+    expect(mobile.horizontalPadding).toBe(16);
+
+    const wideMobile = computeResponsiveLayout(600, 900);
+    expect(wideMobile.breakpoint).toBe('mobile');
+    expect(wideMobile.columns).toBe(3);
+    expect(wideMobile.isSplitPane).toBe(false);
+
+    const tablet = computeResponsiveLayout(768, 1024);
+    expect(tablet.breakpoint).toBe('tablet');
+    expect(tablet.isTablet).toBe(true);
+    expect(tablet.isDesktop).toBe(false);
+    expect(tablet.isSplitPane).toBe(true);
+    expect(tablet.columns).toBe(3);
+    expect(tablet.contentMaxWidth).toBe(1080);
+    expect(tablet.horizontalPadding).toBe(24);
+
+    const desktop = computeResponsiveLayout(1280, 900);
+    expect(desktop.breakpoint).toBe('tablet');
+    expect(desktop.isDesktop).toBe(true);
+    expect(desktop.isSplitPane).toBe(true);
+    expect(desktop.columns).toBe(4);
+    expect(desktop.contentMaxWidth).toBe(1080);
+
+    // Verify grid item width fits cleanly inside 360px screen without overflow
+    const innerWidth360 = 360 - compact.horizontalPadding * 2 - compact.cardPadding * 2;
+    const itemWidth360 = getGridItemWidth(innerWidth360, compact.columns, compact.gridGap);
+    expect(
+      itemWidth360 * compact.columns + compact.gridGap * (compact.columns - 1),
+    ).toBeLessThanOrEqual(innerWidth360);
   });
 });
 

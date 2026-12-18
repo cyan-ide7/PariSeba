@@ -1,4 +1,8 @@
-import type { PlatformSettings, ProviderTier } from '@pariseva/shared';
+import type {
+  AvailableProviderServiceOffering,
+  PlatformSettings,
+  ProviderTier,
+} from '@pariseva/shared';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   cancellationFreeWindowMinutes: 120,
@@ -226,4 +230,88 @@ export function computeReliabilityPercent(input: {
   const total = completed + negativeWeight;
   const raw = Math.round((completed / total) * 100);
   return Math.max(50, Math.min(100, raw));
+}
+
+export interface ProviderOfferingCandidate {
+  serviceId: string;
+  customPricePaise: number;
+  customDurationMinutes: number | null;
+  customNotes: string | null;
+  isActive: boolean;
+}
+
+export interface ComputedProviderOfferingsSummary {
+  excluded: boolean;
+  estimatedSubtotalPaise?: number | null;
+  customDurationMinutes?: number | null;
+  customHighlights?: string[];
+  serviceOfferings?: AvailableProviderServiceOffering[];
+}
+
+/**
+ * Evaluates a provider's offerings against requested serviceIds for catalog listing.
+ * Excludes the provider if any requested service has an explicitly disabled (isActive=false) offering,
+ * and falls back to area ServicePrice / default service duration when no offering exists yet.
+ */
+export function computeProviderOfferingsSummary(params: {
+  requestedServiceIds: string[];
+  providerOfferings: ProviderOfferingCandidate[];
+  fallbackAreaPrices: Map<string, number>;
+  defaultDurations: Map<string, number>;
+}): ComputedProviderOfferingsSummary {
+  const { requestedServiceIds, providerOfferings, fallbackAreaPrices, defaultDurations } = params;
+  if (requestedServiceIds.length === 0) {
+    return { excluded: false };
+  }
+
+  const byService = new Map(providerOfferings.map((o) => [o.serviceId, o]));
+  const serviceOfferings: AvailableProviderServiceOffering[] = [];
+  let subtotal = 0;
+  let allPriced = true;
+  let hasCustomDuration = false;
+  let totalDuration = 0;
+  const customHighlights: string[] = [];
+
+  for (const serviceId of requestedServiceIds) {
+    const offering = byService.get(serviceId);
+    if (offering && !offering.isActive) {
+      return { excluded: true };
+    }
+
+    if (offering && offering.isActive) {
+      serviceOfferings.push({
+        serviceId: offering.serviceId,
+        customPricePaise: offering.customPricePaise,
+        customDurationMinutes: offering.customDurationMinutes,
+        customNotes: offering.customNotes,
+      });
+      subtotal += offering.customPricePaise;
+      if (offering.customDurationMinutes !== null) {
+        hasCustomDuration = true;
+        totalDuration += offering.customDurationMinutes;
+      } else {
+        totalDuration += defaultDurations.get(serviceId) ?? 0;
+      }
+      const trimmedNote = offering.customNotes?.trim();
+      if (trimmedNote) {
+        customHighlights.push(trimmedNote);
+      }
+    } else {
+      const areaPrice = fallbackAreaPrices.get(serviceId);
+      if (areaPrice === undefined) {
+        allPriced = false;
+      } else {
+        subtotal += areaPrice;
+      }
+      totalDuration += defaultDurations.get(serviceId) ?? 0;
+    }
+  }
+
+  return {
+    excluded: false,
+    estimatedSubtotalPaise: allPriced ? subtotal : null,
+    customDurationMinutes: hasCustomDuration && totalDuration > 0 ? totalDuration : null,
+    customHighlights,
+    serviceOfferings,
+  };
 }

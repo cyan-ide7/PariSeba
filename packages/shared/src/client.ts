@@ -12,8 +12,11 @@ import {
   UpdateAdminUserBody,
 } from './admin.js';
 import {
+  AuthConfigResponse,
+  AuthConfigResponseSchema,
   AuthTokensResponse,
   AuthTokensResponseSchema,
+  FirebaseAuthVerifyBody,
   LogoutBody,
   LogoutResponse,
   LogoutResponseSchema,
@@ -83,6 +86,8 @@ import {
   GeoValidateCityResponseSchema,
   GeoValidatePincodeResponse,
   GeoValidatePincodeResponseSchema,
+  ProviderServiceCatalogItem,
+  ProviderServiceCatalogItemSchema,
   RateCardItem,
   RateCardItemSchema,
   ServiceArea,
@@ -97,6 +102,7 @@ import {
   ServiceSummarySchema,
   UpdateServiceAreaBody,
   UploadFileBody,
+  UpsertProviderServicesBody,
   UpsertServicePriceBody,
 } from './catalog.js';
 import {
@@ -225,6 +231,10 @@ export class ParisevaApiClient {
   }
 
   // Step 1: Auth, Me & Admin Users
+  async getAuthConfig(): Promise<AuthConfigResponse> {
+    return AuthConfigResponseSchema.parse(await this.request('/v1/auth/config'));
+  }
+
   async requestOtp(body: OtpRequestBody): Promise<OtpRequestResponse> {
     return OtpRequestResponseSchema.parse(
       await this.request('/v1/auth/otp/request', { method: 'POST', body: JSON.stringify(body) }),
@@ -234,6 +244,15 @@ export class ParisevaApiClient {
   async verifyOtp(body: OtpVerifyBody): Promise<OtpVerifyResponse> {
     return OtpVerifyResponseSchema.parse(
       await this.request('/v1/auth/otp/verify', { method: 'POST', body: JSON.stringify(body) }),
+    );
+  }
+
+  async verifyFirebaseAuth(body: FirebaseAuthVerifyBody): Promise<OtpVerifyResponse> {
+    return OtpVerifyResponseSchema.parse(
+      await this.request('/v1/auth/firebase/verify', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
     );
   }
 
@@ -372,6 +391,7 @@ export class ParisevaApiClient {
   async listAvailableProviders(params: {
     areaId: string;
     categoryId: string;
+    serviceIds?: string[];
     slotDate?: string;
     slotStart?: string;
     lat?: number;
@@ -381,6 +401,9 @@ export class ParisevaApiClient {
       areaId: params.areaId,
       categoryId: params.categoryId,
     });
+    if (params.serviceIds && params.serviceIds.length > 0) {
+      query.set('serviceIds', params.serviceIds.join(','));
+    }
     if (params.slotDate) query.set('slotDate', params.slotDate);
     if (params.slotStart) query.set('slotStart', params.slotStart);
     if (params.lat !== undefined) query.set('lat', String(params.lat));
@@ -491,6 +514,22 @@ export class ParisevaApiClient {
     return ProviderStatusResponseSchema.parse(
       await this.request('/v1/provider/submit', { method: 'POST', body: JSON.stringify(body) }),
     );
+  }
+
+  async getProviderServices(): Promise<ProviderServiceCatalogItem[]> {
+    return z
+      .array(ProviderServiceCatalogItemSchema)
+      .parse(await this.request('/v1/provider/services'));
+  }
+
+  async updateProviderServices(
+    body: UpsertProviderServicesBody,
+  ): Promise<ProviderServiceCatalogItem[]> {
+    return z
+      .array(ProviderServiceCatalogItemSchema)
+      .parse(
+        await this.request('/v1/provider/services', { method: 'PUT', body: JSON.stringify(body) }),
+      );
   }
 
   async adminListProviders(status?: string): Promise<AdminProviderSummary[]> {

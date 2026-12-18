@@ -91,7 +91,7 @@ test('signs in as super_admin and displays role-based navigation and health pill
 
   await expect(page.getByTestId('topbar-user')).toContainText('super@pariseva.in');
   await expect(page.getByTestId('health-status')).toHaveText('OK');
-  await expect(page.getByRole('button', { name: 'Admin Users' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Audit Logs' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Admin Users', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Audit Logs', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
 });

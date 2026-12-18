@@ -48,6 +48,8 @@ import type {
   ProviderEarningsResponse,
   ProviderJobSummary,
   ProviderOnboardingStatus,
+  ProviderServiceCatalogItem,
+  ProviderServiceOffering,
   ProviderStatusResponse,
   ProviderTier,
   RateCardItem,
@@ -65,6 +67,8 @@ import type {
   TicketMessage,
   TicketStatus,
   UpdateServiceAreaBody,
+  UpdateServiceBody,
+  UpsertProviderServiceItem,
   UpsertServicePriceBody,
 } from '@pariseva/shared';
 import { randomUUID } from 'node:crypto';
@@ -79,6 +83,7 @@ import {
   ALLOWED_JOB_TRANSITIONS,
   buildGstBreakup,
   buildLocalityLabel,
+  computeProviderOfferingsSummary,
   computeProviderTier,
   computeReliabilityPercent,
   doTimeSlotsOverlap,
@@ -134,7 +139,20 @@ interface ServiceEntity {
   durationMinutes: number;
   gstRateBps: number;
   visitingChargePaise: number;
+  minPricePaise: number | null;
+  maxPricePaise: number | null;
   isActive: boolean;
+}
+
+interface ProviderServiceOfferingEntity {
+  id: string;
+  providerId: string;
+  serviceId: string;
+  customPricePaise: number;
+  customDurationMinutes: number | null;
+  customNotes: string | null;
+  isActive: boolean;
+  updatedAt: Date;
 }
 
 interface ProviderDocEntity {
@@ -212,6 +230,7 @@ export class InMemoryDomainStore implements DomainStore {
   private readonly providerBankAccounts = new Map<string, ProviderBankAccountInputEncrypted>();
   private readonly providerAreas = new Map<string, string[]>();
   private readonly providerCategories = new Map<string, string[]>();
+  private readonly providerServiceOfferings = new Map<string, ProviderServiceOfferingEntity>();
   private readonly providerOnline = new Map<string, boolean>();
   private readonly deviceTokens = new Map<string, Set<string>>();
   private readonly notifications = new Map<string, { userId: string; item: NotificationItem }>();
@@ -433,7 +452,63 @@ export class InMemoryDomainStore implements DomainStore {
     return null;
   }
 
-  private mapServiceSummary(svc: ServiceEntity, areaId?: string): ServiceSummary {
+  private async getServiceOfferingStatsMap(
+    serviceIds: string[],
+    areaId?: string,
+  ): Promise<Map<string, { minPartnerPricePaise: number | null; activeProvidersCount: number }>> {
+    const result = new Map<
+      string,
+      { minPartnerPricePaise: number | null; activeProvidersCount: number }
+    >();
+    if (serviceIds.length === 0) {
+      return result;
+    }
+
+    const serviceIdSet = new Set(serviceIds);
+    const activeProviders = await this.authStore.listProviders('active');
+    const eligibleProviderIds = new Set<string>();
+    for (const { user } of activeProviders) {
+      if (user.status !== 'active') continue;
+      if (areaId) {
+        const areas = this.providerAreas.get(user.id) ?? [];
+        if (!areas.includes(areaId)) continue;
+      }
+      eligibleProviderIds.add(user.id);
+    }
+
+    for (const offering of this.providerServiceOfferings.values()) {
+      if (
+        !offering.isActive ||
+        !serviceIdSet.has(offering.serviceId) ||
+        !eligibleProviderIds.has(offering.providerId)
+      ) {
+        continue;
+      }
+      const prev = result.get(offering.serviceId);
+      if (!prev) {
+        result.set(offering.serviceId, {
+          minPartnerPricePaise: offering.customPricePaise,
+          activeProvidersCount: 1,
+        });
+      } else {
+        result.set(offering.serviceId, {
+          minPartnerPricePaise:
+            prev.minPartnerPricePaise === null
+              ? offering.customPricePaise
+              : Math.min(prev.minPartnerPricePaise, offering.customPricePaise),
+          activeProvidersCount: prev.activeProvidersCount + 1,
+        });
+      }
+    }
+
+    return result;
+  }
+
+  private mapServiceSummary(
+    svc: ServiceEntity,
+    areaId?: string,
+    stats?: { minPartnerPricePaise: number | null; activeProvidersCount: number },
+  ): ServiceSummary {
     return {
       id: svc.id,
       categoryId: svc.categoryId,
@@ -445,14 +520,22 @@ export class InMemoryDomainStore implements DomainStore {
       gstRateBps: svc.gstRateBps,
       visitingChargePaise: svc.visitingChargePaise,
       ...(areaId ? { areaPricePaise: this.getAreaPrice(svc.id, areaId) } : {}),
+      minPricePaise: svc.minPricePaise,
+      maxPricePaise: svc.maxPricePaise,
+      minPartnerPricePaise: stats?.minPartnerPricePaise ?? null,
+      activeProvidersCount: stats?.activeProvidersCount ?? 0,
       isActive: svc.isActive,
     };
   }
 
-  private mapServiceDetail(svc: ServiceEntity, areaId?: string): ServiceDetail {
+  private mapServiceDetail(
+    svc: ServiceEntity,
+    areaId?: string,
+    stats?: { minPartnerPricePaise: number | null; activeProvidersCount: number },
+  ): ServiceDetail {
     const options = Array.from(this.serviceOptions.values()).filter((o) => o.serviceId === svc.id);
     return {
-      ...this.mapServiceSummary(svc, areaId),
+      ...this.mapServiceSummary(svc, areaId, stats),
       inclusions: [...svc.inclusions],
       exclusions: [...svc.exclusions],
       faqs: svc.faqs.map((f) => ({ ...f })),
@@ -656,21 +739,27 @@ export class InMemoryDomainStore implements DomainStore {
     areaId?: string;
     activeOnly?: boolean;
   }): Promise<ServiceSummary[]> {
-    return Array.from(this.services.values())
+    const filtered = Array.from(this.services.values())
       .filter((s) => (params.activeOnly !== false ? s.isActive : true))
       .filter((s) => (!params.categoryId ? true : s.categoryId === params.categoryId))
-      .sort((a, b) => a.nameEn.localeCompare(b.nameEn))
-      .map((s) => this.mapServiceSummary(s, params.areaId));
+      .sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+    const statsMap = await this.getServiceOfferingStatsMap(
+      filtered.map((s) => s.id),
+      params.areaId,
+    );
+    return filtered.map((s) => this.mapServiceSummary(s, params.areaId, statsMap.get(s.id)));
   }
 
   async getServiceDetail(id: string, areaId?: string): Promise<ServiceDetail | null> {
     const svc = this.services.get(id);
-    return svc ? this.mapServiceDetail(svc, areaId) : null;
+    if (!svc) return null;
+    const statsMap = await this.getServiceOfferingStatsMap([svc.id], areaId);
+    return this.mapServiceDetail(svc, areaId, statsMap.get(svc.id));
   }
 
   async searchServices(q: string, areaId?: string): Promise<ServiceSummary[]> {
     const term = q.trim().toLowerCase();
-    return Array.from(this.services.values())
+    const filtered = Array.from(this.services.values())
       .filter((s) => s.isActive)
       .filter((s) => {
         const haystack = [s.nameEn, s.nameLocal ?? '', s.description, s.slug]
@@ -678,8 +767,12 @@ export class InMemoryDomainStore implements DomainStore {
           .toLowerCase();
         return haystack.includes(term);
       })
-      .sort((a, b) => a.nameEn.localeCompare(b.nameEn))
-      .map((s) => this.mapServiceSummary(s, areaId));
+      .sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+    const statsMap = await this.getServiceOfferingStatsMap(
+      filtered.map((s) => s.id),
+      areaId,
+    );
+    return filtered.map((s) => this.mapServiceSummary(s, areaId, statsMap.get(s.id)));
   }
 
   async createService(input: CreateServiceBody): Promise<ServiceDetail> {
@@ -690,6 +783,15 @@ export class InMemoryDomainStore implements DomainStore {
       if (s.slug === input.slug) {
         throw new HttpError(409, 'SERVICE_SLUG_EXISTS', 'Service slug already exists');
       }
+    }
+    const minPricePaise = input.minPricePaise ?? null;
+    const maxPricePaise = input.maxPricePaise ?? null;
+    if (minPricePaise !== null && maxPricePaise !== null && maxPricePaise < minPricePaise) {
+      throw new HttpError(
+        400,
+        'INVALID_PRICE_BOUNDS',
+        'maxPricePaise must be greater than or equal to minPricePaise',
+      );
     }
     const svc: ServiceEntity = {
       id: randomUUID(),
@@ -704,16 +806,15 @@ export class InMemoryDomainStore implements DomainStore {
       durationMinutes: input.durationMinutes,
       gstRateBps: input.gstRateBps,
       visitingChargePaise: input.visitingChargePaise,
+      minPricePaise,
+      maxPricePaise,
       isActive: input.isActive,
     };
     this.services.set(svc.id, svc);
     return this.mapServiceDetail(svc);
   }
 
-  async updateService(
-    id: string,
-    input: Partial<CreateServiceBody>,
-  ): Promise<ServiceDetail | null> {
+  async updateService(id: string, input: UpdateServiceBody): Promise<ServiceDetail | null> {
     const existing = this.services.get(id);
     if (!existing) return null;
     if (input.slug !== undefined) {
@@ -722,6 +823,17 @@ export class InMemoryDomainStore implements DomainStore {
           throw new HttpError(409, 'SERVICE_SLUG_EXISTS', 'Service slug already exists');
         }
       }
+    }
+    const nextMinPrice =
+      input.minPricePaise !== undefined ? input.minPricePaise : existing.minPricePaise;
+    const nextMaxPrice =
+      input.maxPricePaise !== undefined ? input.maxPricePaise : existing.maxPricePaise;
+    if (nextMinPrice !== null && nextMaxPrice !== null && nextMaxPrice < nextMinPrice) {
+      throw new HttpError(
+        400,
+        'INVALID_PRICE_BOUNDS',
+        'maxPricePaise must be greater than or equal to minPricePaise',
+      );
     }
     const updated: ServiceEntity = {
       ...existing,
@@ -738,10 +850,13 @@ export class InMemoryDomainStore implements DomainStore {
       ...(input.visitingChargePaise !== undefined
         ? { visitingChargePaise: input.visitingChargePaise }
         : {}),
+      minPricePaise: nextMinPrice,
+      maxPricePaise: nextMaxPrice,
       ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     };
     this.services.set(id, updated);
-    return this.mapServiceDetail(updated);
+    const statsMap = await this.getServiceOfferingStatsMap([id]);
+    return this.mapServiceDetail(updated, undefined, statsMap.get(id));
   }
 
   async createServiceOption(
@@ -809,6 +924,7 @@ export class InMemoryDomainStore implements DomainStore {
   async listAvailableProviders(params: {
     areaId: string;
     categoryId: string;
+    serviceIds?: string[];
     slotDate?: string;
     slotStart?: string;
     lat?: number;
@@ -816,6 +932,20 @@ export class InMemoryDomainStore implements DomainStore {
   }): Promise<AvailableProviderSummary[]> {
     const activeProviders = await this.authStore.listProviders('active');
     const slotStartMin = params.slotStart ? parseTimeToMinutes(params.slotStart) : null;
+    const requestedServiceIds = params.serviceIds ? Array.from(new Set(params.serviceIds)) : [];
+    const fallbackAreaPrices = new Map<string, number>();
+    const defaultDurations = new Map<string, number>();
+    for (const sid of requestedServiceIds) {
+      const areaPrice = this.getAreaPrice(sid, params.areaId);
+      if (areaPrice !== null) {
+        fallbackAreaPrices.set(sid, areaPrice);
+      }
+      const svc = this.services.get(sid);
+      if (svc) {
+        defaultDurations.set(sid, svc.durationMinutes);
+      }
+    }
+
     const results: AvailableProviderSummary[] = [];
 
     for (const { user, profile } of activeProviders) {
@@ -843,6 +973,22 @@ export class InMemoryDomainStore implements DomainStore {
         if (hasClash) continue;
       }
 
+      const providerOfferings =
+        requestedServiceIds.length > 0
+          ? Array.from(this.providerServiceOfferings.values()).filter(
+              (o) => o.providerId === user.id && requestedServiceIds.includes(o.serviceId),
+            )
+          : [];
+      const offeringSummary = computeProviderOfferingsSummary({
+        requestedServiceIds,
+        providerOfferings,
+        fallbackAreaPrices,
+        defaultDurations,
+      });
+      if (offeringSummary.excluded) {
+        continue;
+      }
+
       const stats = this.providerStats.get(user.id);
       const completedJobs = stats?.completedJobs ?? 0;
       const reliabilityPercent = this.computeProviderReliability(user.id, completedJobs);
@@ -864,6 +1010,14 @@ export class InMemoryDomainStore implements DomainStore {
         originAreaName,
         distanceKm,
         isOnline: this.providerOnline.get(user.id) ?? false,
+        ...(requestedServiceIds.length > 0
+          ? {
+              estimatedSubtotalPaise: offeringSummary.estimatedSubtotalPaise ?? null,
+              customDurationMinutes: offeringSummary.customDurationMinutes ?? null,
+              customHighlights: offeringSummary.customHighlights ?? [],
+              serviceOfferings: offeringSummary.serviceOfferings ?? [],
+            }
+          : {}),
       });
     }
 
@@ -1072,6 +1226,112 @@ export class InMemoryDomainStore implements DomainStore {
       throw new HttpError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
     }
     return status;
+  }
+
+  private mapProviderServiceOffering(
+    entity: ProviderServiceOfferingEntity,
+  ): ProviderServiceOffering {
+    return {
+      id: entity.id,
+      providerId: entity.providerId,
+      serviceId: entity.serviceId,
+      customPricePaise: entity.customPricePaise,
+      customDurationMinutes: entity.customDurationMinutes,
+      customNotes: entity.customNotes,
+      isActive: entity.isActive,
+      updatedAt: entity.updatedAt.toISOString(),
+    };
+  }
+
+  async listProviderServiceOfferings(providerId: string): Promise<ProviderServiceCatalogItem[]> {
+    const profile = await this.authStore.getProviderProfile(providerId);
+    if (!profile) {
+      throw new HttpError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
+    }
+
+    const enabledCategoryIds = new Set(this.providerCategories.get(providerId) ?? []);
+    if (enabledCategoryIds.size === 0) {
+      return [];
+    }
+
+    return Array.from(this.services.values())
+      .filter((svc) => svc.isActive && enabledCategoryIds.has(svc.categoryId))
+      .sort((a, b) => a.nameEn.localeCompare(b.nameEn))
+      .map((svc) => {
+        const category = this.categories.get(svc.categoryId);
+        const existing = this.providerServiceOfferings.get(`${providerId}:${svc.id}`);
+        return {
+          serviceId: svc.id,
+          categoryId: svc.categoryId,
+          ...(category ? { categoryName: category.nameEn } : {}),
+          slug: svc.slug,
+          nameEn: svc.nameEn,
+          nameLocal: svc.nameLocal,
+          description: svc.description,
+          durationMinutes: svc.durationMinutes,
+          gstRateBps: svc.gstRateBps,
+          visitingChargePaise: svc.visitingChargePaise,
+          minPricePaise: svc.minPricePaise,
+          maxPricePaise: svc.maxPricePaise,
+          isActive: svc.isActive,
+          offering: existing ? this.mapProviderServiceOffering(existing) : null,
+        };
+      });
+  }
+
+  async upsertProviderServiceOfferings(
+    providerId: string,
+    offerings: UpsertProviderServiceItem[],
+  ): Promise<ProviderServiceCatalogItem[]> {
+    const profile = await this.authStore.getProviderProfile(providerId);
+    if (!profile) {
+      throw new HttpError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
+    }
+
+    const enabledCategoryIds = new Set(this.providerCategories.get(providerId) ?? []);
+
+    for (const item of offerings) {
+      const svc = this.services.get(item.serviceId);
+      if (!svc || !svc.isActive) {
+        throw new HttpError(404, 'SERVICE_NOT_FOUND', `Service ${item.serviceId} not found`);
+      }
+      if (!enabledCategoryIds.has(svc.categoryId)) {
+        throw new HttpError(
+          400,
+          'CATEGORY_NOT_ENABLED',
+          `Service ${svc.nameEn} belongs to a category not enabled in provider preferences`,
+        );
+      }
+      if (
+        (svc.minPricePaise !== null && item.customPricePaise < svc.minPricePaise) ||
+        (svc.maxPricePaise !== null && item.customPricePaise > svc.maxPricePaise)
+      ) {
+        throw new HttpError(
+          400,
+          'PRICE_OUT_OF_BOUNDS',
+          `Custom price ${item.customPricePaise} is outside allowed bounds [${svc.minPricePaise ?? 0}, ${svc.maxPricePaise ?? 'unlimited'}]`,
+        );
+      }
+    }
+
+    const now = new Date();
+    for (const item of offerings) {
+      const key = `${providerId}:${item.serviceId}`;
+      const existing = this.providerServiceOfferings.get(key);
+      const saved: ProviderServiceOfferingEntity = {
+        id: existing?.id ?? randomUUID(),
+        providerId,
+        serviceId: item.serviceId,
+        customPricePaise: item.customPricePaise,
+        customDurationMinutes: item.customDurationMinutes ?? null,
+        customNotes: item.customNotes ?? null,
+        isActive: item.isActive,
+        updatedAt: now,
+      };
+      this.providerServiceOfferings.set(key, saved);
+    }
+
+    return this.listProviderServiceOfferings(providerId);
   }
 
   async listAdminProviders(status?: ProviderOnboardingStatus): Promise<AdminProviderSummary[]> {
@@ -1585,11 +1845,26 @@ export class InMemoryDomainStore implements DomainStore {
           );
         }
 
-        const basePricePaise = this.getAreaPrice(svc.id, address.areaId);
+        let basePricePaise: number | null = null;
+        if (body.preferredProviderId) {
+          const prefOffering = this.providerServiceOfferings.get(
+            `${body.preferredProviderId}:${svc.id}`,
+          );
+          if (prefOffering && prefOffering.isActive) {
+            basePricePaise = prefOffering.customPricePaise;
+          }
+        }
+        if (basePricePaise === null) {
+          basePricePaise = this.getAreaPrice(svc.id, address.areaId);
+        }
+        if (basePricePaise === null) {
+          const statsMap = await this.getServiceOfferingStatsMap([svc.id], address.areaId);
+          basePricePaise = statsMap.get(svc.id)?.minPartnerPricePaise ?? null;
+        }
         if (basePricePaise === null) {
           throw new HttpError(
             400,
-            'SERVICE_UNAVAILABLE_IN_AREA',
+            'SERVICE_NOT_PRICED_FOR_AREA',
             `Service ${svc.nameEn} is not priced in this service area`,
           );
         }

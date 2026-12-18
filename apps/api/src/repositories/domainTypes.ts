@@ -46,6 +46,7 @@ import type {
   ProviderEarningsResponse,
   ProviderJobSummary,
   ProviderOnboardingStatus,
+  ProviderServiceCatalogItem,
   ProviderStatusResponse,
   RateCardItem,
   Rating,
@@ -62,6 +63,8 @@ import type {
   TicketMessage,
   TicketStatus,
   UpdateServiceAreaBody,
+  UpdateServiceBody,
+  UpsertProviderServiceItem,
   UpsertServicePriceBody,
 } from '@pariseva/shared';
 import type { InvoicePdfData } from '../services/invoice.js';
@@ -129,7 +132,7 @@ export interface DomainStore {
   getServiceDetail(id: string, areaId?: string): Promise<ServiceDetail | null>;
   searchServices(q: string, areaId?: string): Promise<ServiceSummary[]>;
   createService(input: CreateServiceBody): Promise<ServiceDetail>;
-  updateService(id: string, input: Partial<CreateServiceBody>): Promise<ServiceDetail | null>;
+  updateService(id: string, input: UpdateServiceBody): Promise<ServiceDetail | null>;
   createServiceOption(serviceId: string, input: CreateServiceOptionBody): Promise<ServiceOption>;
   upsertServicePrice(input: UpsertServicePriceBody): Promise<ServicePrice>;
 
@@ -138,6 +141,7 @@ export interface DomainStore {
   listAvailableProviders(params: {
     areaId: string;
     categoryId: string;
+    serviceIds?: string[];
     slotDate?: string;
     slotStart?: string;
     lat?: number;
@@ -174,6 +178,11 @@ export interface DomainStore {
     maskedNumberEncrypted: string | null;
   }): Promise<ProviderDocument>;
   submitProviderKyc(providerId: string): Promise<ProviderStatusResponse>;
+  listProviderServiceOfferings(providerId: string): Promise<ProviderServiceCatalogItem[]>;
+  upsertProviderServiceOfferings(
+    providerId: string,
+    offerings: UpsertProviderServiceItem[],
+  ): Promise<ProviderServiceCatalogItem[]>;
 
   listAdminProviders(status?: ProviderOnboardingStatus): Promise<AdminProviderSummary[]>;
   reviewProviderDocument(input: {

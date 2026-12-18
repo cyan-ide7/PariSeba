@@ -72,12 +72,16 @@ export interface PartnerTranslations {
 
   // Navigation Tabs & KYC Banner
   tabJobs: string;
+  tabServices: string;
   tabSchedule: string;
   tabEarnings: string;
   tabProfile: string;
   headerKycBadge: string;
   headerOnlineBadge: string;
   headerOfflineBadge: string;
+  headerPartnerDefaultName: string;
+  headerProTierLabel: string;
+  headerActiveLockTag: string;
   kycBadgeShort: string;
   kycBannerTitle: string;
   kycBannerSubtitle: string;
@@ -86,6 +90,53 @@ export interface PartnerTranslations {
   refreshButton: string;
   loadingLabel: string;
   updatingLabel: string;
+
+  // My Services & Pricing Customizer
+  servicesTitle: string;
+  servicesSubtitle: string;
+  servicesActiveCountLabel: string;
+  servicesTotalCatalogLabel: string;
+  servicesCategoriesCountLabel: string;
+  servicesCategoryCountTemplate: string;
+  servicesAllCategoriesLabel: string;
+  servicesSaveButton: string;
+  servicesSavingButton: string;
+  servicesSavedMessage: string;
+  servicesEmptyTitle: string;
+  servicesEmptySubtitle: string;
+  servicesOpenKycButton: string;
+  servicesOfferToggleLabel: string;
+  servicesOfferActiveLabel: string;
+  servicesOfferInactiveLabel: string;
+  servicesPriceLabel: string;
+  servicesPricePlaceholder: string;
+  servicesDurationLabel: string;
+  servicesDurationPlaceholder: string;
+  servicesNotesLabel: string;
+  servicesNotesPlaceholder: string;
+  servicesDefaultDurationTemplate: string;
+  servicesBoundsBothTemplate: string;
+  servicesBoundsMinTemplate: string;
+  servicesBoundsMaxTemplate: string;
+  servicesInvalidPriceError: string;
+  servicesPriceBelowMinError: string;
+  servicesPriceAboveMaxError: string;
+  servicesInvalidDurationError: string;
+  servicesNotesTooLongError: string;
+  servicesValidationBanner: string;
+  servicesUnsavedHint: string;
+  servicesSetupBannerTitle: string;
+  servicesSetupBannerSubtitle: string;
+  servicesSetupBannerButton: string;
+  servicesProfileCardButton: string;
+  jobsNoServicesEmptyTitle: string;
+  jobsNoServicesEmptySubtitle: string;
+  jobsNoOffersEmptyTitle: string;
+  jobsNoOffersEmptySubtitle: string;
+  scheduleEmptyTitle: string;
+  ticketsEmptyTitle: string;
+  kycServicesNudgeTitle: string;
+  kycServicesNudgeSubtitle: string;
 
   // Step 3: KYC Onboarding
   kycTitle: string;
@@ -360,12 +411,16 @@ export const TRANSLATIONS: Record<LanguageCode, PartnerTranslations> = {
     genericError: 'Something went wrong. Please try again.',
 
     tabJobs: 'Jobs',
+    tabServices: 'My Services',
     tabSchedule: 'Schedule',
     tabEarnings: 'Earnings',
     tabProfile: 'Profile',
     headerKycBadge: 'KYC Pending',
     headerOnlineBadge: 'Online',
     headerOfflineBadge: 'Offline',
+    headerPartnerDefaultName: 'Pariseva Pro',
+    headerProTierLabel: 'Pro Partner',
+    headerActiveLockTag: 'Locked',
     kycBadgeShort: 'KYC',
     kycBannerTitle: 'Partner KYC Onboarding',
     kycBannerSubtitle: 'Complete areas, bank details, and 4 KYC documents to receive jobs.',
@@ -374,6 +429,59 @@ export const TRANSLATIONS: Record<LanguageCode, PartnerTranslations> = {
     refreshButton: 'Refresh',
     loadingLabel: 'Loading...',
     updatingLabel: 'Updating...',
+
+    servicesTitle: 'My Services & Pricing',
+    servicesSubtitle:
+      'Choose which Admin-defined services you offer and set your ₹ price, duration, and highlights.',
+    servicesActiveCountLabel: 'Active Services',
+    servicesTotalCatalogLabel: 'Available in Categories',
+    servicesCategoriesCountLabel: 'Skill Categories',
+    servicesCategoryCountTemplate: '{{active}} of {{total}} active',
+    servicesAllCategoriesLabel: 'All Categories',
+    servicesSaveButton: 'Save Service Catalog',
+    servicesSavingButton: 'Saving Catalog...',
+    servicesSavedMessage: 'Service catalog and custom pricing saved.',
+    servicesEmptyTitle: 'No services unlocked yet',
+    servicesEmptySubtitle:
+      'Select your skill categories in KYC & Onboarding to configure your services and pricing.',
+    servicesOpenKycButton: 'Select Skill Categories',
+    servicesOfferToggleLabel: 'Offer this service',
+    servicesOfferActiveLabel: 'Offering',
+    servicesOfferInactiveLabel: 'Paused',
+    servicesPriceLabel: 'My Price (₹)',
+    servicesPricePlaceholder: 'e.g. 499',
+    servicesDurationLabel: 'Duration (mins)',
+    servicesDurationPlaceholder: 'e.g. 60',
+    servicesNotesLabel: "Custom Highlights / What's Included",
+    servicesNotesPlaceholder: 'e.g. Includes foam jet wash & 30-day warranty',
+    servicesDefaultDurationTemplate: 'Standard: {{mins}} mins',
+    servicesBoundsBothTemplate: 'Admin range: {{min}} – {{max}}',
+    servicesBoundsMinTemplate: 'Min {{min}}',
+    servicesBoundsMaxTemplate: 'Max {{max}}',
+    servicesInvalidPriceError: 'Enter a valid non-negative price in ₹.',
+    servicesPriceBelowMinError: 'Price must be at least {{min}}.',
+    servicesPriceAboveMaxError: 'Price must not exceed {{max}}.',
+    servicesInvalidDurationError: 'Duration must be between 1 and 480 minutes.',
+    servicesNotesTooLongError: 'Highlights must be 500 characters or less.',
+    servicesValidationBanner:
+      'Please fix the highlighted pricing or duration fields before saving.',
+    servicesUnsavedHint: 'Unsaved edits',
+    servicesSetupBannerTitle: 'Set Your Service Prices',
+    servicesSetupBannerSubtitle:
+      'Enable services in My Services and set your ₹ pricing so customers can book you.',
+    servicesSetupBannerButton: 'Set Up My Services',
+    servicesProfileCardButton: 'Manage My Services & Pricing',
+    jobsNoServicesEmptyTitle: 'No services priced yet',
+    jobsNoServicesEmptySubtitle:
+      'Enable and price at least one service in My Services to start receiving matched job offers.',
+    jobsNoOffersEmptyTitle: 'No nearby job offers right now',
+    jobsNoOffersEmptySubtitle:
+      'Stay online to receive live job alerts in your selected localities, or tap Refresh.',
+    scheduleEmptyTitle: 'Your schedule is clear',
+    ticketsEmptyTitle: 'No support tickets yet',
+    kycServicesNudgeTitle: 'Next: Customize Your Services & Pricing',
+    kycServicesNudgeSubtitle:
+      'You have selected skill categories. Configure your ₹ prices and inclusions in My Services.',
 
     kycTitle: 'Partner Onboarding',
     kycSubtitle: 'Complete 4 quick steps to start receiving nearby jobs.',
@@ -644,12 +752,16 @@ export const TRANSLATIONS: Record<LanguageCode, PartnerTranslations> = {
     genericError: 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।',
 
     tabJobs: 'काम',
+    tabServices: 'मेरी सेवाएँ',
     tabSchedule: 'शेड्यूल',
     tabEarnings: 'कमाई',
     tabProfile: 'प्रोफ़ाइल',
     headerKycBadge: 'KYC लंबित',
     headerOnlineBadge: 'ऑनलाइन',
     headerOfflineBadge: 'ऑफ़लाइन',
+    headerPartnerDefaultName: 'Pariseva प्रो',
+    headerProTierLabel: 'प्रो पार्टनर',
+    headerActiveLockTag: 'लॉक',
     kycBadgeShort: 'KYC',
     kycBannerTitle: 'पार्टनर KYC ऑनबोर्डिंग',
     kycBannerSubtitle: 'काम पाने के लिए क्षेत्र, बैंक विवरण और 4 KYC दस्तावेज़ पूरा करें।',
@@ -658,6 +770,53 @@ export const TRANSLATIONS: Record<LanguageCode, PartnerTranslations> = {
     refreshButton: 'रीफ़्रेश',
     loadingLabel: 'लोड हो रहा है...',
     updatingLabel: 'अपडेट हो रहा है...',
+
+    servicesTitle: 'मेरी सेवाएँ और मूल्य',
+    servicesSubtitle: 'एडमिन द्वारा निर्धारित सेवाओं को चुनें और अपना ₹ मूल्य, अवधि और विशेषताएँ जोड़ें।',
+    servicesActiveCountLabel: 'सक्रिय सेवाएँ',
+    servicesTotalCatalogLabel: 'श्रेणियों में उपलब्ध',
+    servicesCategoriesCountLabel: 'कौशल श्रेणियाँ',
+    servicesCategoryCountTemplate: '{{total}} में से {{active}} सक्रिय',
+    servicesAllCategoriesLabel: 'सभी श्रेणियाँ',
+    servicesSaveButton: 'सेवा कैटलॉग सहेजें',
+    servicesSavingButton: 'सहेजा जा रहा है...',
+    servicesSavedMessage: 'सेवा कैटलॉग और कस्टम मूल्य सहेजे गए।',
+    servicesEmptyTitle: 'अभी कोई सेवा उपलब्ध नहीं है',
+    servicesEmptySubtitle: 'सेवाएँ और मूल्य सेट करने के लिए पहले KYC ऑनबोर्डिंग में कौशल श्रेणियाँ चुनें।',
+    servicesOpenKycButton: 'कौशल श्रेणियाँ चुनें',
+    servicesOfferToggleLabel: 'यह सेवा प्रदान करें',
+    servicesOfferActiveLabel: 'सक्रिय',
+    servicesOfferInactiveLabel: 'रुकी हुई',
+    servicesPriceLabel: 'मेरा मूल्य (₹)',
+    servicesPricePlaceholder: 'जैसे 499',
+    servicesDurationLabel: 'अवधि (मिनट)',
+    servicesDurationPlaceholder: 'जैसे 60',
+    servicesNotesLabel: 'विशेषताएँ / क्या शामिल है',
+    servicesNotesPlaceholder: 'जैसे फ़ोम जेट वॉश और 30-दिन की वारंटी शामिल',
+    servicesDefaultDurationTemplate: 'मानक: {{mins}} मिनट',
+    servicesBoundsBothTemplate: 'एडमिन सीमा: {{min}} – {{max}}',
+    servicesBoundsMinTemplate: 'न्यूनतम {{min}}',
+    servicesBoundsMaxTemplate: 'अधिकतम {{max}}',
+    servicesInvalidPriceError: '₹ में मान्य गैर-ऋणात्मक मूल्य दर्ज करें।',
+    servicesPriceBelowMinError: 'मूल्य कम से कम {{min}} होना चाहिए।',
+    servicesPriceAboveMaxError: 'मूल्य {{max}} से अधिक नहीं हो सकता।',
+    servicesInvalidDurationError: 'अवधि 1 से 480 मिनट के बीच होनी चाहिए।',
+    servicesNotesTooLongError: 'विवरण 500 अक्षरों या उससे कम होना चाहिए।',
+    servicesValidationBanner: 'सहेजने से पहले कृपया हाइलाइट किए गए मूल्य या अवधि त्रुटियों को सुधारें।',
+    servicesUnsavedHint: 'सहेजे नहीं गए बदलाव',
+    servicesSetupBannerTitle: 'अपनी सेवाओं का मूल्य सेट करें',
+    servicesSetupBannerSubtitle:
+      'ग्राहकों से सीधी बुकिंग पाने के लिए मेरी सेवाएँ में सेवाएँ सक्षम करें और ₹ मूल्य तय करें।',
+    servicesSetupBannerButton: 'मेरी सेवाएँ सेट करें',
+    servicesProfileCardButton: 'मेरी सेवाएँ और मूल्य प्रबंधित करें',
+    jobsNoServicesEmptyTitle: 'अभी कोई सेवा मूल्य सेट नहीं है',
+    jobsNoServicesEmptySubtitle: 'नजदीकी काम के ऑफ़र पाने के लिए मेरी सेवाएँ में कम से कम एक सेवा सक्षम करें।',
+    jobsNoOffersEmptyTitle: 'अभी कोई नजदीकी काम उपलब्ध नहीं है',
+    jobsNoOffersEmptySubtitle: 'अपने चुने हुए क्षेत्रों में काम पाने के लिए ऑनलाइन रहें या रीफ़्रेश करें।',
+    scheduleEmptyTitle: 'आपका शेड्यूल खाली है',
+    ticketsEmptyTitle: 'अभी कोई सहायता टिकट नहीं है',
+    kycServicesNudgeTitle: 'अगला कदम: अपनी सेवाएँ और मूल्य सेट करें',
+    kycServicesNudgeSubtitle: 'आपने कौशल श्रेणियाँ चुन ली हैं। मेरी सेवाएँ में अपना ₹ मूल्य और विवरण जोड़ें।',
 
     kycTitle: 'पार्टनर ऑनबोर्डिंग',
     kycSubtitle: 'नजदीकी काम पाने के लिए 4 आसान चरण पूरे करें।',
@@ -926,12 +1085,16 @@ export const TRANSLATIONS: Record<LanguageCode, PartnerTranslations> = {
     genericError: 'কিছু ভুল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
 
     tabJobs: 'কাজ',
+    tabServices: 'আমার পরিষেবা',
     tabSchedule: 'সময়সূচি',
     tabEarnings: 'আয়',
     tabProfile: 'প্রোফাইল',
     headerKycBadge: 'KYC বাকি',
     headerOnlineBadge: 'অনলাইন',
     headerOfflineBadge: 'অফলাইন',
+    headerPartnerDefaultName: 'Pariseva প্রো',
+    headerProTierLabel: 'প্রো পার্টনার',
+    headerActiveLockTag: 'লকড',
     kycBadgeShort: 'KYC',
     kycBannerTitle: 'পার্টনার KYC অনবোর্ডিং',
     kycBannerSubtitle: 'কাজ পেতে এলাকা, ব্যাংক তথ্য এবং ৪টি KYC নথি সম্পূর্ণ করুন।',
@@ -940,6 +1103,57 @@ export const TRANSLATIONS: Record<LanguageCode, PartnerTranslations> = {
     refreshButton: 'রিফ্রেশ',
     loadingLabel: 'লোড হচ্ছে...',
     updatingLabel: 'আপডেট হচ্ছে...',
+
+    servicesTitle: 'আমার পরিষেবা ও মূল্য',
+    servicesSubtitle:
+      'অ্যাডমিন-নির্ধারিত পরিষেবাগুলো চালু করুন এবং আপনার ₹ মূল্য, সময় ও বিবরণ নির্ধারণ করুন।',
+    servicesActiveCountLabel: 'সক্রিয় পরিষেবা',
+    servicesTotalCatalogLabel: 'বিভাগে উপলব্ধ',
+    servicesCategoriesCountLabel: 'দক্ষতা বিভাগ',
+    servicesCategoryCountTemplate: '{{total}}টির মধ্যে {{active}}টি সক্রিয়',
+    servicesAllCategoriesLabel: 'সব বিভাগ',
+    servicesSaveButton: 'পরিষেবা ক্যাটালগ সংরক্ষণ করুন',
+    servicesSavingButton: 'সংরক্ষণ হচ্ছে...',
+    servicesSavedMessage: 'পরিষেবা ক্যাটালগ ও কাস্টম মূল্য সংরক্ষিত হয়েছে।',
+    servicesEmptyTitle: 'এখনও কোনো পরিষেবা উপলব্ধ নয়',
+    servicesEmptySubtitle:
+      'পরিষেবা ও মূল্য নির্ধারণ করতে আগে KYC অনবোর্ডিং-এ আপনার দক্ষতা বিভাগ বেছে নিন।',
+    servicesOpenKycButton: 'দক্ষতা বিভাগ বেছে নিন',
+    servicesOfferToggleLabel: 'এই পরিষেবা প্রদান করুন',
+    servicesOfferActiveLabel: 'সক্রিয়',
+    servicesOfferInactiveLabel: 'বিরতিতে',
+    servicesPriceLabel: 'আমার মূল্য (₹)',
+    servicesPricePlaceholder: 'যেমন 499',
+    servicesDurationLabel: 'সময়কাল (মিনিট)',
+    servicesDurationPlaceholder: 'যেমন 60',
+    servicesNotesLabel: 'বিশেষ বৈশিষ্ট্য / যা অন্তর্ভুক্ত',
+    servicesNotesPlaceholder: 'যেমন ফোম জেট ওয়াশ ও ৩০ দিনের ওয়ারেন্টি অন্তর্ভুক্ত',
+    servicesDefaultDurationTemplate: 'মানক: {{mins}} মিনিট',
+    servicesBoundsBothTemplate: 'অ্যাডমিন সীমা: {{min}} – {{max}}',
+    servicesBoundsMinTemplate: 'সর্বনিম্ন {{min}}',
+    servicesBoundsMaxTemplate: 'সর্বোচ্চ {{max}}',
+    servicesInvalidPriceError: '₹-এ সঠিক অ-ঋণাত্মক মূল্য লিখুন।',
+    servicesPriceBelowMinError: 'মূল্য কমপক্ষে {{min}} হতে হবে।',
+    servicesPriceAboveMaxError: 'মূল্য {{max}} এর বেশি হতে পারবে না।',
+    servicesInvalidDurationError: 'সময়কাল ১ থেকে ৪৮০ মিনিটের মধ্যে হতে হবে।',
+    servicesNotesTooLongError: 'বিবরণ ৫০০ অক্ষর বা তার কম হতে হবে।',
+    servicesValidationBanner: 'সংরক্ষণ করার আগে অনুগ্রহ করে চিহ্নিত মূল্য বা সময়কালের ত্রুটি ঠিক করুন।',
+    servicesUnsavedHint: 'অসংরক্ষিত পরিবর্তন',
+    servicesSetupBannerTitle: 'আপনার পরিষেবার মূল্য নির্ধারণ করুন',
+    servicesSetupBannerSubtitle:
+      'গ্রাহকদের কাছ থেকে বুকিং পেতে আমার পরিষেবা-তে পরিষেবা চালু করে ₹ মূল্য সেট করুন।',
+    servicesSetupBannerButton: 'আমার পরিষেবা সেট করুন',
+    servicesProfileCardButton: 'আমার পরিষেবা ও মূল্য পরিচালনা করুন',
+    jobsNoServicesEmptyTitle: 'এখনও কোনো পরিষেবার মূল্য নির্ধারিত হয়নি',
+    jobsNoServicesEmptySubtitle:
+      'কাজের অফার পেতে আমার পরিষেবা-তে কমপক্ষে একটি পরিষেবা চালু ও মূল্য নির্ধারণ করুন।',
+    jobsNoOffersEmptyTitle: 'এই মুহূর্তে কাছাকাছি কোনো কাজ নেই',
+    jobsNoOffersEmptySubtitle: 'আপনার এলাকায় কাজের সতর্কতা পেতে অনলাইন থাকুন অথবা রিফ্রেশ করুন।',
+    scheduleEmptyTitle: 'আপনার সময়সূচি ফাঁকা',
+    ticketsEmptyTitle: 'এখনও কোনো সাপোর্ট টিকিট নেই',
+    kycServicesNudgeTitle: 'পরবর্তী ধাপ: আপনার পরিষেবা ও মূল্য সেট করুন',
+    kycServicesNudgeSubtitle:
+      'আপনি দক্ষতা বিভাগ নির্বাচন করেছেন। আমার পরিষেবা-তে ₹ মূল্য ও বিবরণ যোগ করুন।',
 
     kycTitle: 'পার্টনার অনবোর্ডিং',
     kycSubtitle: 'কাছাকাছি কাজ পেতে ৪টি সহজ ধাপ সম্পন্ন করুন।',

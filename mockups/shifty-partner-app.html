@@ -1,0 +1,2571 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Pariseva Partner — Simple Modern Icons</title>
+    <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <style>
+      :root {
+        --shifty-dark: #1b1d21;
+        --shifty-orange: #fd6b22;
+        --shifty-green: #4fbf67;
+        --shifty-blue: #3f8cff;
+        --shifty-surface: #ffffff;
+        --shifty-bg-soft: #f6f6f6;
+        --shifty-border: #e6e8ec;
+        --shifty-muted: #8f92a1;
+        --safe-bottom: 34px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          'DM Sans',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #eceef2;
+        color: #1b1d21;
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-12 {
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .text-13 {
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .text-14 {
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .text-15 {
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .text-16 {
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      .text-18 {
+        font-size: 18px;
+        line-height: 1.35;
+      }
+      .text-20 {
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      .text-22 {
+        font-size: 22px;
+        line-height: 1.25;
+      }
+
+      .device-frame {
+        transition:
+          width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+          border-radius 0.28s ease;
+        background: #1b1d21;
+        box-shadow:
+          0 30px 70px rgba(27, 29, 33, 0.24),
+          0 0 0 10px #111317;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        margin: 0 auto;
+      }
+
+      .device-mobile {
+        width: 390px;
+        max-width: 100%;
+        height: 844px;
+        border-radius: 40px;
+      }
+
+      .device-tablet {
+        width: 1024px;
+        max-width: 100%;
+        height: 780px;
+        border-radius: 26px;
+      }
+
+      .phone-scroll {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: none;
+      }
+      .phone-scroll::-webkit-scrollbar {
+        display: none;
+      }
+
+      .shifty-sheet {
+        background: #ffffff;
+        border-top-left-radius: 36px;
+        border-top-right-radius: 36px;
+        min-height: 100%;
+      }
+
+      .shifty-sheet-soft {
+        background: #f6f6f6;
+        border-top-left-radius: 36px;
+        border-top-right-radius: 36px;
+        min-height: 100%;
+      }
+
+      .shifty-card-shadow {
+        box-shadow: 0 6px 24px rgba(148, 148, 148, 0.14);
+      }
+
+      .shifty-btn {
+        border-radius: 16px;
+        height: 50px;
+        font-weight: 700;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: none;
+        cursor: pointer;
+        user-select: none;
+        transition:
+          transform 0.12s ease,
+          opacity 0.15s ease;
+      }
+      .shifty-btn:active {
+        transform: scale(0.985);
+        opacity: 0.93;
+      }
+
+      .shifty-btn-orange {
+        background: #fd6b22;
+        color: #ffffff;
+      }
+      .shifty-btn-green {
+        background: #4fbf67;
+        color: #ffffff;
+      }
+      .shifty-btn-dark {
+        background: #1b1d21;
+        color: #ffffff;
+      }
+      .shifty-btn-blue {
+        background: #3f8cff;
+        color: #ffffff;
+      }
+      .shifty-btn-soft {
+        background: #f6f6f6;
+        color: #1b1d21;
+      }
+      .shifty-btn-white {
+        background: #ffffff;
+        color: #1b1d21;
+        box-shadow: 0 4px 16px rgba(148, 148, 148, 0.16);
+      }
+      .shifty-btn-rose {
+        background: #fce9e9;
+        color: #d93838;
+      }
+
+      .shifty-nav-wrap {
+        background: #1b1d21;
+        position: relative;
+        flex-shrink: 0;
+        padding-bottom: var(--safe-bottom);
+        transition: padding-bottom 0.2s ease;
+      }
+
+      .shifty-nav-row {
+        height: 70px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        position: relative;
+      }
+
+      .shifty-nav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        position: relative;
+        height: 100%;
+        padding: 0;
+      }
+
+      .shifty-nav-bubble {
+        width: 56px;
+        height: 56px;
+        border-radius: 999px;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: -32px;
+        box-shadow:
+          0 8px 20px rgba(0, 0, 0, 0.28),
+          0 0 0 6px #1b1d21;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .shifty-nav-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: 0.1px;
+      }
+
+      @keyframes shiftyRadar {
+        0% {
+          transform: scale(0.8);
+          opacity: 0.65;
+        }
+        75% {
+          transform: scale(1.7);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1.7);
+          opacity: 0;
+        }
+      }
+      .radar-wave {
+        animation: shiftyRadar 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+      }
+      .radar-wave-2 {
+        animation: shiftyRadar 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) 1.1s infinite;
+      }
+
+      .shifty-range-track {
+        height: 6px;
+        border-radius: 999px;
+        background: #eceef2;
+        position: relative;
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        scrollbar-width: none;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Studio Control Header -->
+    <header class="bg-[#1B1D21] text-white border-b border-white/10 px-4 py-3 sticky top-0 z-40">
+      <div
+        class="max-w-[1320px] mx-auto flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#FD6B22] flex items-center justify-center shrink-0">
+            <img src="./icons/nav-home-white.svg" alt="Pariseva" class="w-5 h-5" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-15 font-bold tracking-tight m-0">
+                Pariseva Partner × Simple Modern Icons
+              </h1>
+              <span
+                class="px-2.5 py-0.5 rounded-full bg-[#FD6B22]/20 text-[#FD6B22] text-12 font-semibold"
+                >Complete Partner App</span
+              >
+            </div>
+            <p class="text-12 text-slate-400 m-0">
+              Curved sheets (#FFFFFF / #F6F6F6), #1B1D21 notch nav, #FD6B22 + #4FBF67 + #3F8CFF
+              &amp; Modern SVG Icons
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <a
+            href="./icon-showcase.html"
+            class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-12 font-semibold text-white no-underline transition"
+            >Icon Kit</a
+          >
+          <div
+            class="inline-flex items-center bg-white/10 p-1 rounded-xl"
+            role="group"
+            aria-label="Language"
+          >
+            <button
+              onclick="setLanguage('en')"
+              id="studio-lang-en"
+              class="px-2.5 py-1 rounded-lg text-12 font-semibold cursor-pointer"
+            >
+              EN
+            </button>
+            <button
+              onclick="setLanguage('hi')"
+              id="studio-lang-hi"
+              class="px-2.5 py-1 rounded-lg text-12 font-semibold cursor-pointer"
+            >
+              हि
+            </button>
+            <button
+              onclick="setLanguage('bn')"
+              id="studio-lang-bn"
+              class="px-2.5 py-1 rounded-lg text-12 font-semibold cursor-pointer"
+            >
+              বাং
+            </button>
+          </div>
+
+          <div
+            class="inline-flex items-center bg-white/10 p-1 rounded-xl"
+            role="group"
+            aria-label="Viewport"
+          >
+            <button
+              onclick="setViewport('mobile')"
+              id="vp-mobile-btn"
+              class="px-3 py-1 rounded-lg text-12 font-semibold cursor-pointer"
+            >
+              Mobile (390px)
+            </button>
+            <button
+              onclick="setViewport('tablet')"
+              id="vp-tablet-btn"
+              class="px-3 py-1 rounded-lg text-12 font-semibold cursor-pointer"
+            >
+              Tablet (1024px)
+            </button>
+          </div>
+
+          <div class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-xl">
+            <span class="text-12 text-slate-300 font-medium">Phone Nav:</span>
+            <select
+              id="nav-mode"
+              onchange="setNavMode(this.value)"
+              class="bg-[#1B1D21] text-white text-12 font-semibold rounded-lg px-2 py-1 border border-white/15 outline-none cursor-pointer"
+            >
+              <option value="ios">iOS Home Bar (34px)</option>
+              <option value="gesture">Android Gesture (24px)</option>
+              <option value="buttons">Android 3-Button (48px)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="max-w-[1320px] mx-auto mt-2.5 pt-2.5 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+      >
+        <button
+          onclick="goScreen('kyc')"
+          id="tab-pill-kyc"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition"
+        >
+          1. Login &amp; 4-Step KYC
+        </button>
+        <button
+          onclick="goScreen('jobs')"
+          id="tab-pill-jobs"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition"
+        >
+          2. Jobs &amp; Execution
+        </button>
+        <button
+          onclick="goScreen('services')"
+          id="tab-pill-services"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition"
+        >
+          3. My Services
+        </button>
+        <button
+          onclick="goScreen('schedule')"
+          id="tab-pill-schedule"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition"
+        >
+          4. Weekly Schedule
+        </button>
+        <button
+          onclick="goScreen('earnings')"
+          id="tab-pill-earnings"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition"
+        >
+          5. Earnings &amp; Support
+        </button>
+        <button
+          onclick="goScreen('profile')"
+          id="tab-pill-profile"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition"
+        >
+          6. Profile &amp; Lang
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main
+      class="flex-1 flex flex-col items-center justify-start px-4 py-6 max-w-[1320px] mx-auto w-full"
+    >
+      <div id="device-frame" class="device-frame device-mobile">
+        <div
+          id="phone-header"
+          class="bg-[#1B1D21] px-5 pt-7 pb-4 flex items-center justify-between gap-3 shrink-0"
+        ></div>
+        <div id="phone-body" class="phone-scroll bg-[#1B1D21]"></div>
+        <div id="phone-bottom-nav" class="shifty-nav-wrap"></div>
+        <div
+          id="phone-system-overlay"
+          class="absolute bottom-0 left-0 right-0 flex items-center justify-center z-30"
+        ></div>
+        <div
+          id="phone-toast"
+          class="hidden absolute left-4 right-4 z-40 bg-[#1B1D21] text-white text-13 font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3"
+        >
+          <span id="phone-toast-msg">Updated</span>
+          <span id="phone-toast-badge" class="text-[#4FBF67] font-bold text-12 shrink-0">OK</span>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      // =========================================================================
+      // SIMPLE MODERN PARTNER SVG ICONS (./icons/)
+      // =========================================================================
+      function iconlyJobs(color = '#FFFFFF', size = 21) {
+        const src =
+          String(color).toLowerCase() === '#ffffff'
+            ? './icons/part-jobs-white.svg'
+            : './icons/part-jobs-active.svg';
+        return `<img src="${src}" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;" class="inline-block shrink-0" />`;
+      }
+
+      function iconlyTag(color = '#FFFFFF', size = 21) {
+        const src =
+          String(color).toLowerCase() === '#ffffff'
+            ? './icons/part-tag-white.svg'
+            : './icons/part-tag-active.svg';
+        return `<img src="${src}" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;" class="inline-block shrink-0" />`;
+      }
+
+      function iconlyCalendar(color = '#FFFFFF', size = 20) {
+        const src =
+          String(color).toLowerCase() === '#ffffff'
+            ? './icons/part-schedule-white.svg'
+            : './icons/part-schedule-active.svg';
+        return `<img src="${src}" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;" class="inline-block shrink-0" />`;
+      }
+
+      function iconlyRupee(color = '#FFFFFF', size = 21) {
+        const src =
+          String(color).toLowerCase() === '#ffffff'
+            ? './icons/part-earnings-white.svg'
+            : './icons/part-earnings-active.svg';
+        return `<img src="${src}" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;" class="inline-block shrink-0" />`;
+      }
+
+      function iconlyRadar(color = '#FD6B22', size = 28) {
+        const muted =
+          String(color).toLowerCase() === '#8f92a1' ? 'filter: grayscale(1) opacity(0.55);' : '';
+        return `<img src="./icons/part-radar.svg" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;${muted}" class="inline-block shrink-0" />`;
+      }
+
+      function iconlyCamera(color = '#1B1D21', size = 20) {
+        const isWhite = String(color).toLowerCase() === '#ffffff';
+        return `<img src="./icons/ui-camera.svg" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;${isWhite ? 'filter: brightness(0) invert(1);' : ''}" class="inline-block shrink-0" />`;
+      }
+
+      function iconlyShield(color = '#FD6B22', size = 22) {
+        return `<img src="./icons/ui-shield-otp.svg" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;" class="inline-block shrink-0" />`;
+      }
+
+      function iconlySos(color = '#D93838', size = 18) {
+        const isWhite = String(color).toLowerCase() === '#ffffff';
+        return `<img src="./icons/ui-sos.svg" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;${isWhite ? 'filter: brightness(0) invert(1);' : ''}" class="inline-block shrink-0" />`;
+      }
+
+      // =========================================================================
+      // STATE & DOMAIN DATA (All Pariseva Partner Functionalities)
+      // =========================================================================
+      const SAFE_INSETS = {
+        ios: 34,
+        gesture: 24,
+        buttons: 48,
+      };
+
+      const state = {
+        screen: 'jobs',
+        viewport: 'mobile',
+        navMode: 'ios',
+        lang: 'en',
+
+        kycMode: 'wizard',
+        loginStep: 'phone',
+        phoneInput: '9876543210',
+        otpInput: '482910',
+        termsAccepted: true,
+        kycStep: 1,
+        partnerName: 'Rahul Sharma',
+        partnerEmail: 'rahul.sharma@pariseva.in',
+        selectedCategoryIds: ['cat-ac', 'cat-plumbing'],
+        selectedAreaIds: ['area-saltlake', 'area-newtown'],
+        areaSearch: '',
+        bank: {
+          holder: 'Rahul Sharma',
+          number: '384920194821',
+          ifsc: 'SBIN0001234',
+          upi: 'rahul.acpro@okaxis',
+        },
+        docs: {
+          aadhaar: { status: 'approved', number: 'XXXX-XXXX-4912', reason: '' },
+          pan: { status: 'approved', number: 'ABCPS1234K', reason: '' },
+          address_proof: { status: 'pending', number: 'WB-24-88210', reason: '' },
+          bank_proof: {
+            status: 'rejected',
+            number: 'SBIN-4821',
+            reason: 'Cheque leaf signature & IFSC blurred. Re-upload clear photo.',
+          },
+        },
+        kycTermsAccepted: true,
+
+        isOnline: true,
+        jobsSubView: 'offer',
+        offerCountdown: 28,
+        activeJob: {
+          bookingCode: 'PS-4088',
+          categoryName: 'AC & Appliances',
+          serviceTitle: 'Split AC Foam Jet Servicing',
+          customerName: 'Ananya Chatterjee',
+          customerPhone: '+91 98300 44120',
+          address: 'Block BP, Sector V, Salt Lake, Kolkata 700091',
+          distanceKm: 1.8,
+          slotDate: 'Today',
+          slotTime: '2:00 PM – 3:00 PM',
+          status: 'assigned',
+          baseTotalRupees: 649,
+          platformFeeRupees: 100,
+          extras: [],
+          checklist: { tools: true, safety: true, workArea: false, tested: false },
+          beforePhotos: 1,
+          afterPhotos: 0,
+          startOtp: '',
+          endOtp: '',
+          paymentMethod: 'upi',
+          paymentRecorded: false,
+        },
+        extraDraft: { title: '', qty: '1', price: '', rateCardId: null },
+
+        selectedServiceCat: 'all',
+        hasUnsavedServices: false,
+        services: [
+          {
+            id: 'svc-1',
+            categoryId: 'cat-ac',
+            categoryName: 'AC & Appliances',
+            nameEn: 'AC Cooling & Leak Inspection',
+            description: 'Nitrogen pressure check, valve test, and thermostat calibration.',
+            standardMins: 45,
+            visitingCharge: 0,
+            minPrice: 249,
+            maxPrice: 599,
+            isActive: true,
+            price: '299',
+            duration: '40',
+            notes: 'Digital manifold gauge + leak spray check included',
+          },
+          {
+            id: 'svc-2',
+            categoryId: 'cat-ac',
+            categoryName: 'AC & Appliances',
+            nameEn: 'Split AC Foam Jet Servicing',
+            description:
+              'Complete indoor/outdoor coil foam wash, filter deep clean, and cooling check.',
+            standardMins: 60,
+            visitingCharge: 49,
+            minPrice: 499,
+            maxPrice: 999,
+            isActive: true,
+            price: '549',
+            duration: '60',
+            notes: 'Includes waterproof jacket, high-pressure jet wash & 30-day warranty',
+          },
+          {
+            id: 'svc-3',
+            categoryId: 'cat-plumbing',
+            categoryName: 'Plumbing',
+            nameEn: 'Tap & Mixer Repair / Replacement',
+            description: 'Leakage fix, cartridge replacement, or new wall-mixer installation.',
+            standardMins: 40,
+            visitingCharge: 0,
+            minPrice: 199,
+            maxPrice: 499,
+            isActive: true,
+            price: '249',
+            duration: '35',
+            notes: 'Teflon tape & washer replacement included (spares per rate card)',
+          },
+          {
+            id: 'svc-4',
+            categoryId: 'cat-plumbing',
+            categoryName: 'Plumbing',
+            nameEn: 'Kitchen Sink Drain Unblocking',
+            description: 'High-pressure trap cleaning and elbow pipe descaling.',
+            standardMins: 45,
+            visitingCharge: 0,
+            minPrice: 299,
+            maxPrice: 649,
+            isActive: false,
+            price: '349',
+            duration: '45',
+            notes: 'Mechanical snake auger clearing without tile damage',
+          },
+        ],
+
+        workWindowStart: '09:00',
+        workWindowEnd: '20:00',
+        weeklyDays: [
+          { day: 'Mon', label: 'Monday', enabled: true, start: '09:00', end: '20:00', slots: 4 },
+          { day: 'Tue', label: 'Tuesday', enabled: true, start: '09:00', end: '20:00', slots: 4 },
+          { day: 'Wed', label: 'Wednesday', enabled: true, start: '09:00', end: '20:00', slots: 3 },
+          { day: 'Thu', label: 'Thursday', enabled: true, start: '10:00', end: '19:00', slots: 3 },
+          { day: 'Fri', label: 'Friday', enabled: true, start: '09:00', end: '20:00', slots: 4 },
+          { day: 'Sat', label: 'Saturday', enabled: true, start: '08:30', end: '21:00', slots: 5 },
+          { day: 'Sun', label: 'Sunday', enabled: false, start: '10:00', end: '16:00', slots: 0 },
+        ],
+        scheduledBookings: [
+          {
+            code: 'PS-4088',
+            category: 'AC & Appliances',
+            service: 'Split AC Foam Jet Servicing',
+            date: 'Today',
+            time: '2:00 PM – 3:00 PM',
+            area: 'Salt Lake Sector V',
+            address: 'Block BP, Sector V, Salt Lake',
+            earning: 549,
+            status: 'assigned',
+          },
+          {
+            code: 'PS-4091',
+            category: 'Plumbing',
+            service: 'Tap & Mixer Repair',
+            date: 'Today',
+            time: '5:00 PM – 6:00 PM',
+            area: 'New Town Action Area I',
+            address: 'Street 104, Action Area I, New Town',
+            earning: 249,
+            status: 'confirmed',
+          },
+          {
+            code: 'PS-4079',
+            category: 'AC & Appliances',
+            service: 'AC Cooling & Leak Inspection',
+            date: 'Yesterday',
+            time: '11:00 AM – 12:00 PM',
+            area: 'Ballygunge',
+            address: '24 Gariahat Road, Ballygunge',
+            earning: 299,
+            status: 'completed',
+          },
+        ],
+
+        earningsPeriod: 'week',
+        earningsSubView: 'ledger',
+        ticketSubject: '',
+        ticketMessage: '',
+        ticketPriority: 'normal',
+        tickets: [
+          {
+            id: 'TKT-1042',
+            subject: 'Extra copper pipe approval delay on #PS-4072',
+            status: 'resolved',
+            priority: 'high',
+            createdAt: '2 days ago',
+            messages: [
+              {
+                sender: 'You',
+                text: 'Customer approved ₹350 extra offline, please update ledger.',
+              },
+              {
+                sender: 'Pariseva Support',
+                text: 'Verified and credited ₹297.50 net to your weekly payout.',
+              },
+            ],
+          },
+          {
+            id: 'TKT-1051',
+            subject: 'Bank IFSC update query',
+            status: 'open',
+            priority: 'normal',
+            createdAt: '5 hours ago',
+            messages: [
+              {
+                sender: 'You',
+                text: 'Updated my SBI IFSC code, confirming Wednesday payout cycle.',
+              },
+            ],
+          },
+        ],
+        ticketReplies: {},
+      };
+
+      const I18N = {
+        en: {
+          partnerSub: 'Pariseva Partner · Salt Lake',
+          tabJobs: 'Jobs',
+          tabServices: 'Services',
+          tabSchedule: 'Schedule',
+          tabEarnings: 'Earnings',
+          tabProfile: 'Profile',
+          online: 'Online',
+          offline: 'Offline',
+          goOnline: 'Go Online',
+          goOffline: 'Go Offline',
+          onlineMsg: 'Online — Receiving job alerts',
+          offlineMsg: 'Offline — Switch on for jobs',
+          accept: 'Accept ₹549',
+          decline: 'Decline',
+          netPayout: 'Net Payout',
+          customerTotal: 'Customer Total',
+          platformFee: 'Platform Fee',
+        },
+        hi: {
+          partnerSub: 'Pariseva पार्टनर · सॉल्ट लेक',
+          tabJobs: 'काम',
+          tabServices: 'सेवाएँ',
+          tabSchedule: 'शेड्यूल',
+          tabEarnings: 'कमाई',
+          tabProfile: 'प्रोफ़ाइल',
+          online: 'ऑनलाइन',
+          offline: 'ऑफ़लाइन',
+          goOnline: 'ऑनलाइन जाएं',
+          goOffline: 'ऑफ़लाइन जाएं',
+          onlineMsg: 'ऑनलाइन — काम के अलर्ट चालू',
+          offlineMsg: 'ऑफ़लाइन — काम पाने के लिए चालू करें',
+          accept: 'स्वीकार ₹549',
+          decline: 'अस्वीकार',
+          netPayout: 'शुद्ध कमाई',
+          customerTotal: 'ग्राहक बिल',
+          platformFee: 'प्लेटफ़ॉर्म शुल्क',
+        },
+        bn: {
+          partnerSub: 'Pariseva পার্টনার · সল্টলেক',
+          tabJobs: 'কাজ',
+          tabServices: 'সার্ভিস',
+          tabSchedule: 'শিডিউল',
+          tabEarnings: 'আয়',
+          tabProfile: 'প্রোফাইল',
+          online: 'অনলাইন',
+          offline: 'অফলাইন',
+          goOnline: 'অনলাইন হন',
+          goOffline: 'অফলাইন হন',
+          onlineMsg: 'অনলাইন — কাজের অ্যালার্ট চালু',
+          offlineMsg: 'অফলাইন — কাজ পেতে অনলাইন হন',
+          accept: 'গ্রহণ ₹549',
+          decline: 'বাতিল',
+          netPayout: 'নিট আয়',
+          customerTotal: 'কাস্টমার বিল',
+          platformFee: 'প্ল্যাটফর্ম ফি',
+        },
+      };
+
+      const CATALOG_CATEGORIES = [
+        {
+          id: 'cat-ac',
+          name: 'AC & Appliances',
+          sub: 'Foam jet, cooling & gas',
+          tint: '#FCF1EA',
+          icon: './icons/cat-ac.svg',
+        },
+        {
+          id: 'cat-plumbing',
+          name: 'Plumbing',
+          sub: 'Taps, mixers & drains',
+          tint: '#E8F7FC',
+          icon: './icons/cat-plumbing.svg',
+        },
+        {
+          id: 'cat-electrical',
+          name: 'Electrical',
+          sub: 'MCB, fans & wiring',
+          tint: '#FFF4ED',
+          icon: './icons/cat-electrician.svg',
+        },
+        {
+          id: 'cat-cleaning',
+          name: 'Home Cleaning',
+          sub: 'Deep clean & kitchen',
+          tint: '#EDF9F0',
+          icon: './icons/svc-cleaning.svg',
+        },
+      ];
+
+      const SERVICE_AREAS = [
+        {
+          id: 'area-saltlake',
+          name: 'Salt Lake (Bidhannagar)',
+          type: 'Municipality',
+          pincodes: ['700091', '700064', '700098'],
+        },
+        {
+          id: 'area-newtown',
+          name: 'New Town Action Area I–III',
+          type: 'Township',
+          pincodes: ['700156', '700135'],
+        },
+        {
+          id: 'area-ballygunge',
+          name: 'Ballygunge & Gariahat',
+          type: 'City Zone',
+          pincodes: ['700019', '700029'],
+        },
+        {
+          id: 'area-howrah',
+          name: 'Howrah Maidan & Shibpur',
+          type: 'City Zone',
+          pincodes: ['711101', '711102'],
+        },
+      ];
+
+      const RATE_CARD_ITEMS = [
+        { id: 'rc-1', title: 'Extra Copper Pipe (1m)', price: 350 },
+        { id: 'rc-2', title: 'R32 Gas Top-up', price: 1200 },
+        { id: 'rc-3', title: 'Drain Pipe Extension', price: 180 },
+      ];
+
+      const EARNINGS_DATA = {
+        today: {
+          jobs: 2,
+          earned: 848,
+          fee: 127,
+          cashHeld: 299,
+          netPayable: 422,
+          payoutDate: 'Wed, 18 Dec',
+        },
+        week: {
+          jobs: 11,
+          earned: 5940,
+          fee: 891,
+          cashHeld: 1450,
+          netPayable: 3599,
+          payoutDate: 'Wed, 18 Dec',
+        },
+        month: {
+          jobs: 44,
+          earned: 24680,
+          fee: 3702,
+          cashHeld: 5200,
+          netPayable: 15778,
+          payoutDate: 'Weekly IMPS',
+        },
+      };
+
+      const LEDGER_ITEMS = [
+        {
+          code: 'PS-4084',
+          service: 'Split AC Foam Jet Servicing',
+          date: 'Today, 11:30 AM',
+          mode: 'UPI',
+          customer: 899,
+          fee: 135,
+          net: 764,
+          settled: 'Queued for Wed',
+        },
+        {
+          code: 'PS-4079',
+          service: 'AC Cooling & Leak Inspection',
+          date: 'Yesterday',
+          mode: 'Cash',
+          customer: 299,
+          fee: 45,
+          net: 254,
+          settled: 'Cash Held',
+        },
+        {
+          code: 'PS-4072',
+          service: 'Split AC Foam Jet + Copper Pipe',
+          date: '14 Dec',
+          mode: 'Online',
+          customer: 999,
+          fee: 150,
+          net: 849,
+          settled: 'Paid via IMPS',
+        },
+        {
+          code: 'PS-4065',
+          service: 'Tap & Mixer Replacement',
+          date: '12 Dec',
+          mode: 'UPI',
+          customer: 399,
+          fee: 60,
+          net: 339,
+          settled: 'Paid via IMPS',
+        },
+      ];
+
+      function t(k) {
+        return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function isSplitPane() {
+        return state.viewport === 'tablet';
+      }
+
+      function hasBottomNav() {
+        return !(state.screen === 'kyc' && state.kycMode === 'login');
+      }
+
+      function getSafeInset() {
+        if (state.viewport !== 'mobile') return 0;
+        return SAFE_INSETS[state.navMode] || 34;
+      }
+
+      function hasActiveJobLock() {
+        return ['on_the_way', 'arrived', 'in_progress'].includes(state.activeJob.status);
+      }
+
+      function showToast(msg, isError = false) {
+        const el = document.getElementById('phone-toast');
+        const msgEl = document.getElementById('phone-toast-msg');
+        const badgeEl = document.getElementById('phone-toast-badge');
+        msgEl.textContent = msg;
+        badgeEl.textContent = isError ? 'ALERT' : 'OK';
+        badgeEl.className = `font-bold text-12 shrink-0 ${isError ? 'text-[#FD6B22]' : 'text-[#4FBF67]'}`;
+        const safe = getSafeInset();
+        const bottomBase = hasBottomNav() ? 78 + safe : 20 + safe;
+        el.style.bottom = `${bottomBase}px`;
+        el.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+      }
+
+      setInterval(() => {
+        if (state.screen === 'jobs' && state.isOnline && state.jobsSubView === 'offer') {
+          state.offerCountdown = state.offerCountdown > 1 ? state.offerCountdown - 1 : 30;
+          const txt = document.getElementById('offer-cd-txt');
+          const bar = document.getElementById('offer-cd-bar');
+          if (txt) txt.textContent = `${state.offerCountdown}s`;
+          if (bar) bar.style.width = `${(state.offerCountdown / 30) * 100}%`;
+        }
+      }, 1000);
+
+      function renderHeader() {
+        const hdr = document.getElementById('phone-header');
+        const isLogin = state.screen === 'kyc' && state.kycMode === 'login';
+
+        if (isLogin) {
+          hdr.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-[#FD6B22] flex items-center justify-center">
+              <img src="./icons/nav-home-white.svg" alt="Pariseva" class="w-4 h-4" />
+            </div>
+            <div>
+              <div class="text-white font-bold text-16 leading-tight">Pariseva Partner</div>
+              <div class="text-12 text-[#8F92A1]">Weekly payouts · Nearby jobs</div>
+            </div>
+          </div>
+          <div class="inline-flex bg-white/10 p-0.5 rounded-full">
+            ${['en', 'hi', 'bn']
+              .map(
+                (l) => `
+              <button onclick="setLanguage('${l}')" class="px-2.5 py-1 rounded-full text-12 font-bold border-0 cursor-pointer ${
+                state.lang === l ? 'bg-[#FD6B22] text-white' : 'bg-transparent text-slate-300'
+              }">${l === 'en' ? 'EN' : l === 'hi' ? 'हि' : 'বাং'}</button>`,
+              )
+              .join('')}
+          </div>
+        `;
+          return;
+        }
+
+        if (state.screen === 'kyc') {
+          hdr.innerHTML = `
+          <button onclick="goScreen('jobs')" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center border-0 cursor-pointer">
+            <img src="./icons/hdr-back.svg" alt="Back" class="w-5 h-5" />
+          </button>
+          <div class="text-center">
+            <div class="text-white font-bold text-16">Partner KYC</div>
+            <div class="text-12 text-[#8F92A1]">Step ${state.kycStep} of 4</div>
+          </div>
+          <button onclick="state.kycMode='tracker'; renderAll();" class="px-3 py-1.5 rounded-full bg-[#FD6B22]/20 text-[#FD6B22] text-12 font-bold border-0 cursor-pointer">
+            KYC Pending
+          </button>
+        `;
+          return;
+        }
+
+        const locked = hasActiveJobLock();
+        hdr.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-[#FCF1EA] text-[#FD6B22] font-extrabold text-14 flex items-center justify-center shrink-0">
+            ${escapeHtml(
+              (state.partnerName || 'RS')
+                .split(' ')
+                .map((w) => w[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase(),
+            )}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-white font-bold text-16 truncate">${escapeHtml(state.partnerName)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#FD6B22]/20 text-[#FD6B22] text-12 font-bold shrink-0">PRO</span>
+            </div>
+            <p class="text-12 text-[#8F92A1] truncate m-0">${t('partnerSub')}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="togglePartnerOnline()" class="px-3.5 py-1.5 rounded-full text-12 font-bold flex items-center gap-1.5 border-0 cursor-pointer ${
+            state.isOnline ? 'bg-[#4FBF67]/20 text-[#4FBF67]' : 'bg-white/10 text-slate-300'
+          }">
+            <span class="w-2 h-2 rounded-full ${state.isOnline ? 'bg-[#4FBF67]' : 'bg-slate-400'}"></span>
+            <span>${state.isOnline ? t('online') : t('offline')}${locked ? ' 🔒' : ''}</span>
+          </button>
+          <button onclick="showToast('2 new dispatch alerts')" class="relative w-9 h-9 rounded-xl flex items-center justify-center bg-transparent border-0 cursor-pointer">
+            <img src="./icons/hdr-notification.svg" alt="Alerts" class="w-6 h-6" />
+          </button>
+        </div>
+      `;
+      }
+
+      function renderBottomNav() {
+        const navEl = document.getElementById('phone-bottom-nav');
+        const safe = getSafeInset();
+        navEl.style.setProperty('--safe-bottom', `${safe}px`);
+
+        if (!hasBottomNav()) {
+          navEl.classList.add('hidden');
+          return;
+        }
+        navEl.classList.remove('hidden');
+
+        const activeKey = state.screen === 'kyc' ? 'profile' : state.screen;
+        const tabs = [
+          {
+            id: 'jobs',
+            label: t('tabJobs'),
+            dot: state.isOnline && state.jobsSubView === 'offer' ? '#4FBF67' : '',
+            renderIcon: (active) => iconlyJobs(active ? '#FD6B22' : '#FFFFFF', 21),
+          },
+          {
+            id: 'services',
+            label: t('tabServices'),
+            dot: state.hasUnsavedServices ? '#FD6B22' : '',
+            renderIcon: (active) => iconlyTag(active ? '#FD6B22' : '#FFFFFF', 21),
+          },
+          {
+            id: 'schedule',
+            label: t('tabSchedule'),
+            dot: '',
+            renderIcon: (active) => iconlyCalendar(active ? '#FD6B22' : '#FFFFFF', 20),
+          },
+          {
+            id: 'earnings',
+            label: t('tabEarnings'),
+            dot: '',
+            renderIcon: (active) => iconlyRupee(active ? '#FD6B22' : '#FFFFFF', 21),
+          },
+          {
+            id: 'profile',
+            label: t('tabProfile'),
+            dot: '#FD6B22',
+            renderIcon: (active) =>
+              active
+                ? `<img src="./icons/nav-profile-active.svg" alt="Profile" class="w-5 h-5" />`
+                : `<img src="./icons/nav-profile-white.svg" alt="Profile" class="w-5 h-5 opacity-90" />`,
+          },
+        ];
+
+        navEl.innerHTML = `
+        <div class="shifty-nav-row">
+          ${tabs
+            .map((tb) => {
+              const active = activeKey === tb.id;
+              return `
+              <button onclick="goScreen('${tb.id}')" class="shifty-nav-btn">
+                ${
+                  active
+                    ? `<div class="shifty-nav-bubble">${tb.renderIcon(true)}</div>
+                       <span class="shifty-nav-label">${escapeHtml(tb.label)}</span>`
+                    : `<div class="relative flex items-center justify-center opacity-90">
+                        ${tb.renderIcon(false)}
+                        ${tb.dot ? `<span class="w-2 h-2 rounded-full absolute -top-1 -right-1.5" style="background:${tb.dot}"></span>` : ''}
+                       </div>`
+                }
+              </button>`;
+            })
+            .join('')}
+        </div>
+      `;
+      }
+
+      function renderSystemNavOverlay() {
+        const overlay = document.getElementById('phone-system-overlay');
+        if (state.viewport !== 'mobile') {
+          overlay.classList.add('hidden');
+          return;
+        }
+        overlay.classList.remove('hidden');
+        const safe = SAFE_INSETS[state.navMode];
+        overlay.style.height = `${safe}px`;
+
+        if (state.navMode === 'ios') {
+          const lightBg = !hasBottomNav();
+          overlay.style.background = 'transparent';
+          overlay.className =
+            'pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center z-30';
+          overlay.innerHTML = `<div class="w-[134px] h-[5px] rounded-full ${lightBg ? 'bg-black/80' : 'bg-white/35'}"></div>`;
+        } else if (state.navMode === 'gesture') {
+          const lightBg = !hasBottomNav();
+          overlay.style.background = 'transparent';
+          overlay.className =
+            'pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center z-30';
+          overlay.innerHTML = `<div class="w-[108px] h-[4px] rounded-full ${lightBg ? 'bg-black/65' : 'bg-white/40'}"></div>`;
+        } else {
+          overlay.style.background = 'rgba(17, 19, 23, 0.96)';
+          overlay.className =
+            'absolute bottom-0 left-0 right-0 flex items-center justify-center z-30';
+          overlay.innerHTML = `
+          <div class="w-full px-10 flex items-center justify-between text-white/80 text-13 font-bold">
+            <button onclick="handleSystemBack()" class="px-4 py-2 bg-transparent border-0 text-white/85 cursor-pointer text-14">◁</button>
+            <button onclick="goScreen('jobs'); showToast('Home')" class="px-4 py-2 bg-transparent border-0 text-white/85 cursor-pointer text-14">○</button>
+            <button onclick="showToast('Recents')" class="px-4 py-2 bg-transparent border-0 text-white/85 cursor-pointer text-14">□</button>
+          </div>
+        `;
+        }
+      }
+
+      function renderKycScreen() {
+        const safePad = getSafeInset();
+        const padBottom = hasBottomNav() ? 24 : Math.max(safePad + 16, 28);
+
+        const modePills = `
+        <div class="flex items-center gap-1.5 bg-[#F6F6F6] p-1.5 rounded-2xl mb-5">
+          <button onclick="state.kycMode='login'; renderAll();" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer transition ${state.kycMode === 'login' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">OTP Login</button>
+          <button onclick="state.kycMode='wizard'; renderAll();" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer transition ${state.kycMode === 'wizard' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">4-Step KYC</button>
+          <button onclick="state.kycMode='tracker'; renderAll();" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer transition ${state.kycMode === 'tracker' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">Review Tracker</button>
+        </div>
+      `;
+
+        if (state.kycMode === 'login') {
+          return `
+          <div class="shifty-sheet px-6 pt-6" style="padding-bottom:${padBottom}px">
+            ${modePills}
+            <div class="max-w-[460px] mx-auto">
+              <div class="w-14 h-14 rounded-2xl bg-[#FCF1EA] flex items-center justify-center mb-4">
+                ${iconlyShield('#FD6B22', 30)}
+              </div>
+              <h2 class="text-[26px] font-bold tracking-tight text-[#1B1D21] mb-1">Partner Sign In</h2>
+              <p class="text-14 text-[#8F92A1] mb-6">Sign in or register with your 10-digit Indian mobile number.</p>
+
+              ${
+                state.loginStep === 'phone'
+                  ? `
+                <label class="block text-13 font-bold text-[#1B1D21] mb-2">Mobile Number</label>
+                <div class="flex items-center bg-[#F6F6F6] rounded-2xl px-4 h-[54px] mb-4">
+                  <span class="text-15 font-bold text-[#8F92A1] pr-3 border-r border-[#E6E8EC]">+91</span>
+                  <input type="tel" value="${escapeHtml(state.phoneInput)}" oninput="state.phoneInput=this.value" placeholder="9876543210" class="w-full pl-3 bg-transparent text-15 font-bold text-[#1B1D21] border-0 outline-none tabular-nums" />
+                </div>
+
+                <label class="flex items-start gap-3 mb-6 cursor-pointer">
+                  <input type="checkbox" ${state.termsAccepted ? 'checked' : ''} onchange="state.termsAccepted=this.checked" class="mt-1 w-4 h-4 accent-[#FD6B22]" />
+                  <span class="text-13 text-[#4A4D57]">I agree to the <strong class="text-[#1B1D21]">Pariseva Partner Terms</strong>, commission policy, and privacy terms.</span>
+                </label>
+
+                <button onclick="state.loginStep='otp'; renderAll(); showToast('OTP sent to +91 ' + state.phoneInput);" class="shifty-btn shifty-btn-orange w-full text-15">
+                  Send OTP
+                </button>
+              `
+                  : `
+                <div class="bg-[#FCF1EA] rounded-2xl p-4 mb-5 flex items-center justify-between gap-2">
+                  <span class="text-13 font-semibold text-[#1B1D21]">OTP sent to <strong>+91 ${escapeHtml(state.phoneInput)}</strong></span>
+                  <button onclick="state.loginStep='phone'; renderAll();" class="text-12 font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">Edit</button>
+                </div>
+
+                <label class="block text-13 font-bold text-[#1B1D21] mb-2">6-Digit OTP</label>
+                <input type="text" maxlength="6" value="${escapeHtml(state.otpInput)}" oninput="state.otpInput=this.value" class="w-full h-[58px] rounded-2xl bg-[#F6F6F6] text-center text-[22px] font-extrabold tracking-[0.4em] text-[#1B1D21] border-0 outline-none tabular-nums mb-5" />
+
+                <button onclick="state.kycMode='wizard'; state.kycStep=1; renderAll(); showToast('Signed in! Complete KYC steps.');" class="shifty-btn shifty-btn-green w-full text-15 mb-3">
+                  Verify &amp; Continue
+                </button>
+                <button onclick="showToast('OTP resent (24s)')" class="shifty-btn shifty-btn-soft w-full text-13">
+                  Resend OTP (24s)
+                </button>
+              `
+              }
+            </div>
+          </div>
+        `;
+        }
+
+        if (state.kycMode === 'tracker') {
+          const docList = [
+            { key: 'aadhaar', label: 'Aadhaar Card' },
+            { key: 'pan', label: 'PAN Card' },
+            { key: 'address_proof', label: 'Address Proof' },
+            { key: 'bank_proof', label: 'Bank Proof (Cheque / Passbook)' },
+          ];
+          return `
+          <div class="shifty-sheet-soft px-5 pt-6" style="padding-bottom:${padBottom}px">
+            ${modePills}
+            <div class="bg-[#FCF1EA] rounded-[24px] p-4 mb-4 flex items-start gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shrink-0">
+                ${iconlyShield('#FD6B22', 22)}
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-15 font-bold text-[#1B1D21]">KYC Verification</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#FD6B22] text-white text-12 font-bold">Action Needed</span>
+                </div>
+                <p class="text-12 text-[#4A4D57] mt-1 mb-0">Tap any status badge to preview Approved, Pending, or Rejected states.</p>
+              </div>
+            </div>
+
+            <div class="${isSplitPane() ? 'grid grid-cols-2 gap-3.5' : 'space-y-3'} mb-5">
+              ${docList
+                .map((d) => {
+                  const doc = state.docs[d.key];
+                  const pillCls =
+                    doc.status === 'approved'
+                      ? 'bg-[#4FBF67]/15 text-[#2F855A]'
+                      : doc.status === 'rejected'
+                        ? 'bg-[#FCE9E9] text-[#D93838]'
+                        : 'bg-[#FCF1EA] text-[#FD6B22]';
+                  const pillTxt =
+                    doc.status === 'approved'
+                      ? 'Approved'
+                      : doc.status === 'rejected'
+                        ? 'Rejected'
+                        : 'Pending';
+                  return `
+                  <div class="bg-white rounded-[24px] p-4 shifty-card-shadow">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-14 font-bold text-[#1B1D21]">${d.label}</span>
+                      <button onclick="cycleDocStatus('${d.key}')" class="px-3 py-1 rounded-full text-12 font-bold border-0 cursor-pointer ${pillCls}">${pillTxt}</button>
+                    </div>
+                    <div class="text-12 text-[#8F92A1] tabular-nums">Ref: ${escapeHtml(doc.number)}</div>
+                    ${
+                      doc.status === 'rejected'
+                        ? `<div class="mt-3 p-3 rounded-2xl bg-[#FCE9E9] text-12 font-semibold text-[#D93838]">${escapeHtml(doc.reason)}</div>
+                           <button onclick="simulateDocUpload('${d.key}')" class="shifty-btn shifty-btn-orange w-full mt-3 !h-11 text-13">Re-upload Document</button>`
+                        : ''
+                    }
+                  </div>`;
+                })
+                .join('')}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="state.kycMode='wizard'; renderAll();" class="shifty-btn shifty-btn-white text-13">Edit Steps</button>
+              <button onclick="goScreen('jobs'); showToast('KYC verified!');" class="shifty-btn shifty-btn-green text-13">Go to Jobs</button>
+            </div>
+          </div>
+        `;
+        }
+
+        const stepsMeta = [
+          { num: 1, title: 'Profile' },
+          { num: 2, title: 'Areas' },
+          { num: 3, title: 'Bank/UPI' },
+          { num: 4, title: 'Docs' },
+        ];
+
+        let stepBody = '';
+        if (state.kycStep === 1) {
+          stepBody = `
+          <h3 class="text-18 font-bold text-[#1B1D21] mb-1">Profile &amp; Skill Categories</h3>
+          <p class="text-13 text-[#8F92A1] mb-4">Your legal name and primary service categories.</p>
+
+          <label class="block text-13 font-bold text-[#1B1D21] mb-1.5">Full Name</label>
+          <input type="text" value="${escapeHtml(state.partnerName)}" oninput="state.partnerName=this.value" class="w-full h-[50px] px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold text-[#1B1D21] border-0 outline-none mb-4" />
+
+          <label class="block text-13 font-bold text-[#1B1D21] mb-2">Skill Categories (${state.selectedCategoryIds.length} active)</label>
+          <div class="grid grid-cols-2 gap-3 mb-6">
+            ${CATALOG_CATEGORIES.map((cat) => {
+              const sel = state.selectedCategoryIds.includes(cat.id);
+              return `
+                <button onclick="toggleKycCategory('${cat.id}')" class="rounded-[22px] p-4 text-left border-2 transition cursor-pointer ${sel ? 'border-[#FD6B22]' : 'border-transparent'}" style="background:${cat.tint}">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center">
+                      <img src="${cat.icon}" alt="" class="w-5 h-5" />
+                    </div>
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-12 font-bold ${sel ? 'bg-[#FD6B22] text-white' : 'bg-white text-transparent'}">✓</span>
+                  </div>
+                  <div class="text-13 font-bold text-[#1B1D21]">${cat.name}</div>
+                  <div class="text-12 text-[#8F92A1]">${cat.sub}</div>
+                </button>`;
+            }).join('')}
+          </div>
+
+          <button onclick="state.kycStep=2; renderAll(); showToast('Profile & skills saved');" class="shifty-btn shifty-btn-orange w-full">Save &amp; Continue</button>
+        `;
+        } else if (state.kycStep === 2) {
+          stepBody = `
+          <h3 class="text-18 font-bold text-[#1B1D21] mb-1">Service Areas &amp; Pincodes</h3>
+          <p class="text-13 text-[#8F92A1] mb-4">Choose localities where you accept nearby bookings.</p>
+
+          <div class="flex gap-2 mb-4">
+            <input type="text" value="${escapeHtml(state.areaSearch)}" oninput="state.areaSearch=this.value" placeholder="Enter 6-digit pincode (e.g. 700091)" class="flex-1 h-[48px] px-4 rounded-2xl bg-[#F6F6F6] text-14 text-[#1B1D21] border-0 outline-none" />
+            <button onclick="simulatePincodeCheck()" class="shifty-btn shifty-btn-dark px-5 !h-[48px] text-13 shrink-0">Check</button>
+          </div>
+
+          <div class="${isSplitPane() ? 'grid grid-cols-2 gap-3' : 'space-y-2.5'} mb-6">
+            ${SERVICE_AREAS.map((area) => {
+              const sel = state.selectedAreaIds.includes(area.id);
+              return `
+                <button onclick="toggleKycArea('${area.id}')" class="w-full text-left p-4 rounded-[22px] bg-white shifty-card-shadow border-2 transition cursor-pointer ${sel ? 'border-[#FD6B22]' : 'border-transparent'}">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-14 font-bold text-[#1B1D21]">${area.name}</span>
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-12 font-bold ${sel ? 'bg-[#FD6B22] text-white' : 'bg-[#F6F6F6] text-transparent'}">✓</span>
+                  </div>
+                  <div class="text-12 text-[#8F92A1] tabular-nums">${area.type} · ${area.pincodes.join(', ')}</div>
+                </button>`;
+            }).join('')}
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="state.kycStep=1; renderAll();" class="shifty-btn shifty-btn-soft">Back</button>
+            <button onclick="state.kycStep=3; renderAll(); showToast('Service areas saved');" class="shifty-btn shifty-btn-orange col-span-2">Continue</button>
+          </div>
+        `;
+        } else if (state.kycStep === 3) {
+          stepBody = `
+          <h3 class="text-18 font-bold text-[#1B1D21] mb-1">Bank &amp; UPI Payouts</h3>
+          <p class="text-13 text-[#8F92A1] mb-4">Weekly Wednesday IMPS transfers directly to your bank.</p>
+
+          <div class="bg-[#EDF9F0] rounded-2xl p-3.5 mb-4 flex items-center gap-3">
+            <img src="./icons/pay-wallet.svg" alt="" class="w-6 h-6" />
+            <div class="text-12 font-semibold text-[#1B1D21]">Saved: ${escapeHtml(state.bank.holder)} · ••••4821 (${escapeHtml(state.bank.ifsc)})</div>
+          </div>
+
+          <div class="space-y-3 mb-6">
+            <div>
+              <label class="block text-12 font-bold text-[#8F92A1] mb-1">Account Holder Name</label>
+              <input type="text" value="${escapeHtml(state.bank.holder)}" oninput="state.bank.holder=this.value" class="w-full h-[48px] px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold border-0 outline-none" />
+            </div>
+            <div>
+              <label class="block text-12 font-bold text-[#8F92A1] mb-1">Account Number</label>
+              <input type="text" value="${escapeHtml(state.bank.number)}" oninput="state.bank.number=this.value" class="w-full h-[48px] px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold tabular-nums border-0 outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-12 font-bold text-[#8F92A1] mb-1">IFSC Code</label>
+                <input type="text" value="${escapeHtml(state.bank.ifsc)}" oninput="state.bank.ifsc=this.value.toUpperCase()" class="w-full h-[48px] px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold uppercase tabular-nums border-0 outline-none" />
+              </div>
+              <div>
+                <label class="block text-12 font-bold text-[#8F92A1] mb-1">UPI ID</label>
+                <input type="text" value="${escapeHtml(state.bank.upi)}" oninput="state.bank.upi=this.value" class="w-full h-[48px] px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold border-0 outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="state.kycStep=2; renderAll();" class="shifty-btn shifty-btn-soft">Back</button>
+            <button onclick="state.kycStep=4; renderAll(); showToast('Bank & UPI saved');" class="shifty-btn shifty-btn-orange col-span-2">Continue</button>
+          </div>
+        `;
+        } else {
+          const docList = [
+            { key: 'aadhaar', label: 'Aadhaar Card' },
+            { key: 'pan', label: 'PAN Card' },
+            { key: 'address_proof', label: 'Address Proof' },
+            { key: 'bank_proof', label: 'Bank Proof' },
+          ];
+          stepBody = `
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-18 font-bold text-[#1B1D21] m-0">KYC Documents</h3>
+            <span class="px-3 py-1 rounded-full bg-[#4FBF67]/15 text-[#2F855A] text-12 font-bold">4 / 4 uploaded</span>
+          </div>
+          <p class="text-13 text-[#8F92A1] mb-4">Tap any status badge to test Approved, Pending, or Rejected.</p>
+
+          <div class="${isSplitPane() ? 'grid grid-cols-2 gap-3' : 'space-y-2.5'} mb-4">
+            ${docList
+              .map((d) => {
+                const doc = state.docs[d.key];
+                const pillCls =
+                  doc.status === 'approved'
+                    ? 'bg-[#4FBF67]/15 text-[#2F855A]'
+                    : doc.status === 'rejected'
+                      ? 'bg-[#FCE9E9] text-[#D93838]'
+                      : 'bg-[#FCF1EA] text-[#FD6B22]';
+                const pillTxt =
+                  doc.status === 'approved'
+                    ? 'Approved'
+                    : doc.status === 'rejected'
+                      ? 'Rejected'
+                      : 'Pending';
+                return `
+                <div class="bg-[#F6F6F6] rounded-[20px] p-3.5">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-14 font-bold text-[#1B1D21]">${d.label}</span>
+                    <button onclick="cycleDocStatus('${d.key}')" class="px-2.5 py-0.5 rounded-full text-12 font-bold border-0 cursor-pointer ${pillCls}">${pillTxt}</button>
+                  </div>
+                  ${doc.reason ? `<div class="mb-2 p-2.5 rounded-xl bg-[#FCE9E9] text-12 font-semibold text-[#D93838]">${escapeHtml(doc.reason)}</div>` : ''}
+                  <div class="flex gap-2">
+                    <input type="text" value="${escapeHtml(doc.number)}" oninput="state.docs['${d.key}'].number=this.value" class="flex-1 h-[40px] px-3 rounded-xl bg-white text-13 font-semibold tabular-nums border-0 outline-none" />
+                    <button onclick="simulateDocUpload('${d.key}')" class="px-3.5 h-[40px] rounded-xl bg-white text-12 font-bold text-[#1B1D21] border-0 cursor-pointer shrink-0">
+                      ${doc.status === 'rejected' ? 'Re-upload' : 'Replace'}
+                    </button>
+                  </div>
+                </div>`;
+              })
+              .join('')}
+          </div>
+
+          <label class="flex items-start gap-2.5 mb-5 cursor-pointer">
+            <input type="checkbox" ${state.kycTermsAccepted ? 'checked' : ''} onchange="state.kycTermsAccepted=this.checked" class="mt-1 w-4 h-4 accent-[#FD6B22]" />
+            <span class="text-12 text-[#4A4D57]">I confirm all uploaded KYC documents are genuine and accept Partner Terms.</span>
+          </label>
+
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="state.kycStep=3; renderAll();" class="shifty-btn shifty-btn-soft">Back</button>
+            <button onclick="state.kycMode='tracker'; renderAll(); showToast('KYC submitted for review!');" class="shifty-btn shifty-btn-green col-span-2">Submit KYC</button>
+          </div>
+        `;
+        }
+
+        return `
+        <div class="shifty-sheet px-5 pt-6" style="padding-bottom:${padBottom}px">
+          ${modePills}
+          <div class="grid grid-cols-4 gap-2 mb-5">
+            ${stepsMeta
+              .map((s) => {
+                const active = s.num === state.kycStep;
+                const done = s.num < state.kycStep;
+                return `
+                <button onclick="state.kycStep=${s.num}; renderAll();" class="p-2.5 rounded-2xl border-0 cursor-pointer text-left transition ${
+                  active
+                    ? 'bg-[#FD6B22] text-white'
+                    : done
+                      ? 'bg-[#EDF9F0] text-[#2F855A]'
+                      : 'bg-[#F6F6F6] text-[#8F92A1]'
+                }">
+                  <div class="text-12 font-bold">${s.num}. ${s.title}</div>
+                </button>`;
+              })
+              .join('')}
+          </div>
+          ${stepBody}
+        </div>
+      `;
+      }
+
+      // =========================================================================
+      // 2. JOBS & ACTIVE EXECUTION
+      // =========================================================================
+      function renderActiveJobCard() {
+        const job = state.activeJob;
+        const extrasSum = job.extras.reduce((a, b) => a + b.qty * b.price, 0);
+        const totalBill = job.baseTotalRupees + extrasSum;
+        const stepIdxMap = {
+          assigned: -1,
+          on_the_way: 0,
+          arrived: 1,
+          in_progress: 2,
+          completed: 3,
+        };
+        const curIdx = stepIdxMap[job.status];
+        const steps = [
+          { k: 'on_the_way', lbl: 'Travel' },
+          { k: 'arrived', lbl: 'Arrived' },
+          { k: 'in_progress', lbl: 'Work' },
+          { k: 'completed', lbl: 'Done' },
+        ];
+
+        let actionBody = '';
+        if (job.status === 'assigned') {
+          actionBody = `
+          <button onclick="advanceActiveJob()" class="shifty-btn shifty-btn-orange w-full">
+            Start Travel (${job.distanceKm} km)
+          </button>`;
+        } else if (job.status === 'on_the_way') {
+          actionBody = `
+          <div class="bg-[#EDF9F0] rounded-2xl p-3.5 mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-13 font-bold text-[#1B1D21]">
+              ${iconlyRadar('#4FBF67', 22)}
+              <span>Live GPS sharing active · 6 min away</span>
+            </div>
+            <button onclick="showToast('Location ping sent')" class="px-3 py-1.5 rounded-xl bg-white text-12 font-bold text-[#1B1D21] border-0 cursor-pointer">Ping</button>
+          </div>
+          <button onclick="advanceActiveJob()" class="shifty-btn shifty-btn-orange w-full">Mark Arrived</button>
+        `;
+        } else if (job.status === 'arrived') {
+          actionBody = `
+          <div class="bg-[#FCF1EA] rounded-[22px] p-4">
+            <div class="flex items-center gap-2 text-13 font-bold text-[#1B1D21] mb-2">
+              ${iconlyShield('#FD6B22', 20)}
+              <span>Verify Start OTP (try 4821)</span>
+            </div>
+            <div class="flex gap-2 mb-3">
+              <input type="text" maxlength="6" value="${escapeHtml(job.startOtp)}" oninput="state.activeJob.startOtp=this.value" placeholder="••••" class="flex-1 h-[48px] rounded-2xl bg-white text-center text-18 font-extrabold tracking-[0.25em] border-0 outline-none tabular-nums" />
+              <button onclick="state.activeJob.startOtp='4821'; renderAll();" class="px-4 h-[48px] rounded-2xl bg-white text-[#FD6B22] text-12 font-bold border-0 cursor-pointer">Auto</button>
+            </div>
+            <button onclick="advanceActiveJob()" class="shifty-btn shifty-btn-orange w-full">Verify Start OTP &amp; Begin</button>
+          </div>
+        `;
+        } else if (job.status === 'in_progress') {
+          actionBody = `
+          <div class="space-y-3">
+            <div class="bg-[#F6F6F6] rounded-[22px] p-3.5">
+              <div class="flex items-center gap-2 text-13 font-bold text-[#1B1D21] mb-2.5">
+                ${iconlyCamera('#1B1D21', 18)}
+                <span>Before &amp; After Work Photos</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="state.activeJob.beforePhotos++; renderAll(); showToast('Before photo saved');" class="h-11 rounded-2xl bg-white text-13 font-bold text-[#1B1D21] border-0 cursor-pointer">+ Before (${job.beforePhotos})</button>
+                <button onclick="state.activeJob.afterPhotos++; renderAll(); showToast('After photo saved');" class="h-11 rounded-2xl bg-white text-13 font-bold text-[#FD6B22] border-0 cursor-pointer">+ After (${job.afterPhotos})</button>
+              </div>
+            </div>
+
+            <div class="bg-[#F6F6F6] rounded-[22px] p-3.5 space-y-2">
+              <div class="text-13 font-bold text-[#1B1D21]">Quality Checklist</div>
+              ${[
+                ['tools', 'Verified tools & spare parts'],
+                ['safety', 'Followed safety & hygiene protocol'],
+                ['workArea', 'Cleaned work area after service'],
+                ['tested', 'Tested cooling & drainage with customer'],
+              ]
+                .map(
+                  ([k, lbl]) => `
+                <label class="flex items-center gap-2.5 text-13 text-[#1B1D21] cursor-pointer">
+                  <input type="checkbox" ${job.checklist[k] ? 'checked' : ''} onchange="state.activeJob.checklist['${k}']=this.checked" class="w-4 h-4 accent-[#4FBF67]" />
+                  <span>${lbl}</span>
+                </label>`,
+                )
+                .join('')}
+            </div>
+
+            <div class="bg-[#F6F6F6] rounded-[22px] p-3.5">
+              <div class="text-13 font-bold text-[#1B1D21] mb-2">Add Rate-Card Extra Item</div>
+              <div class="flex flex-wrap gap-1.5 mb-2.5">
+                ${RATE_CARD_ITEMS.map(
+                  (rc) => `
+                  <button onclick="pickRateCard('${rc.id}')" class="px-3 py-1 rounded-full text-12 font-semibold border-0 cursor-pointer ${
+                    state.extraDraft.rateCardId === rc.id
+                      ? 'bg-[#FD6B22] text-white'
+                      : 'bg-white text-[#1B1D21]'
+                  }">${rc.title} · ₹${rc.price}</button>`,
+                ).join('')}
+              </div>
+              <div class="grid grid-cols-3 gap-2 mb-2">
+                <input type="text" value="${escapeHtml(state.extraDraft.title)}" oninput="state.extraDraft.title=this.value" placeholder="Extra item..." class="col-span-2 h-10 px-3 rounded-xl bg-white text-13 border-0 outline-none" />
+                <input type="number" value="${escapeHtml(state.extraDraft.price)}" oninput="state.extraDraft.price=this.value" placeholder="₹" class="h-10 px-3 rounded-xl bg-white text-13 font-bold tabular-nums border-0 outline-none" />
+              </div>
+              <button onclick="addExtraItem()" class="w-full h-10 rounded-xl bg-[#1B1D21] text-white text-13 font-bold border-0 cursor-pointer">+ Add Extra Item</button>
+              ${
+                job.extras.length > 0
+                  ? `<div class="mt-2.5 pt-2 border-t border-white space-y-1">
+                      ${job.extras.map((ex) => `<div class="flex justify-between text-12 font-bold text-[#1B1D21]"><span>${escapeHtml(ex.title)} × ${ex.qty}</span><span class="tabular-nums">₹${ex.qty * ex.price}</span></div>`).join('')}
+                    </div>`
+                  : ''
+              }
+            </div>
+
+            <div class="bg-[#EDF9F0] rounded-[22px] p-4">
+              <div class="flex items-center gap-2 text-13 font-bold text-[#1B1D21] mb-2">
+                ${iconlyShield('#4FBF67', 20)}
+                <span>Verify End OTP to Complete (try 7390)</span>
+              </div>
+              <div class="flex gap-2 mb-3">
+                <input type="text" maxlength="6" value="${escapeHtml(job.endOtp)}" oninput="state.activeJob.endOtp=this.value" placeholder="••••" class="flex-1 h-[48px] rounded-2xl bg-white text-center text-18 font-extrabold tracking-[0.25em] border-0 outline-none tabular-nums" />
+                <button onclick="state.activeJob.endOtp='7390'; renderAll();" class="px-4 h-[48px] rounded-2xl bg-white text-[#4FBF67] text-12 font-bold border-0 cursor-pointer">Auto</button>
+              </div>
+              <button onclick="advanceActiveJob()" class="shifty-btn shifty-btn-green w-full">Complete &amp; End OTP (₹${totalBill})</button>
+            </div>
+          </div>
+        `;
+        } else {
+          actionBody = `
+          <div class="bg-[#EDF9F0] rounded-[24px] p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2 text-15 font-bold text-[#1B1D21]">
+                ${iconlyRupee('#4FBF67', 22)}
+                <span>Collect Payment</span>
+              </div>
+              <span class="text-20 font-extrabold text-[#2F855A] tabular-nums">₹${totalBill}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-3">
+              <button onclick="state.activeJob.paymentMethod='upi'; renderAll();" class="bg-white rounded-2xl p-3 flex flex-col items-center gap-1.5 cursor-pointer border-2 ${job.paymentMethod === 'upi' ? 'border-[#FD6B22]' : 'border-transparent'}">
+                <img src="./icons/pay-card.svg" alt="UPI" class="w-6 h-6" />
+                <span class="text-12 font-bold text-[#1B1D21]">UPI</span>
+              </button>
+              <button onclick="state.activeJob.paymentMethod='cash'; renderAll();" class="bg-white rounded-2xl p-3 flex flex-col items-center gap-1.5 cursor-pointer border-2 ${job.paymentMethod === 'cash' ? 'border-[#FD6B22]' : 'border-transparent'}">
+                <img src="./icons/pay-wallet.svg" alt="Cash" class="w-6 h-6" />
+                <span class="text-12 font-bold text-[#1B1D21]">Cash</span>
+              </button>
+            </div>
+            ${
+              job.paymentRecorded
+                ? `<div class="bg-white rounded-2xl p-3 text-center">
+                    <div class="text-14 font-bold text-[#2F855A]">✓ ₹${totalBill} Recorded (${job.paymentMethod.toUpperCase()})</div>
+                    <button onclick="state.activeJob.status='assigned'; state.activeJob.paymentRecorded=false; state.activeJob.startOtp=''; state.activeJob.endOtp=''; state.jobsSubView='offer'; renderAll();" class="mt-2 px-4 py-1.5 rounded-xl bg-[#F6F6F6] text-12 font-bold text-[#1B1D21] border-0 cursor-pointer">Done · Back to Offers</button>
+                  </div>`
+                : `<button onclick="state.activeJob.paymentRecorded=true; renderAll(); showToast('₹${totalBill} recorded!');" class="shifty-btn shifty-btn-green w-full">Record ₹${totalBill} ${job.paymentMethod.toUpperCase()}</button>`
+            }
+          </div>
+        `;
+        }
+
+        return `
+        <div class="bg-white rounded-[28px] p-5 shifty-card-shadow">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <span class="text-12 font-bold uppercase tracking-wider text-[#FD6B22]">Active Job · #${job.bookingCode}</span>
+              <h3 class="text-18 font-bold text-[#1B1D21] m-0 mt-0.5">${escapeHtml(job.serviceTitle)}</h3>
+              <p class="text-12 text-[#8F92A1] m-0 mt-0.5">${escapeHtml(job.customerName)} · ${job.slotTime}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-[#4FBF67]/15 text-[#2F855A] text-14 font-extrabold tabular-nums shrink-0">₹${totalBill}</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-[#F6F6F6] rounded-2xl p-3 mb-3 text-12 font-semibold text-[#1B1D21]">
+            <img src="./icons/pin-green.svg" alt="" class="w-4 h-4 shrink-0" />
+            <span>${escapeHtml(job.address)}</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <button onclick="showToast('Calling ${escapeHtml(job.customerName)}...')" class="h-11 rounded-2xl bg-[#F6F6F6] text-12 font-bold text-[#1B1D21] border-0 cursor-pointer flex items-center justify-center gap-1.5">
+              <img src="./icons/prof-support.svg" alt="" class="w-4 h-4" />
+              Call
+            </button>
+            <button onclick="showToast('Navigating to Salt Lake Sector V')" class="h-11 rounded-2xl bg-[#E8F7FC] text-12 font-bold text-[#1B1D21] border-0 cursor-pointer flex items-center justify-center gap-1.5">
+              <img src="./icons/pin-blue.svg" alt="" class="w-4 h-4" />
+              Map
+            </button>
+            <button onclick="showToast('24x7 Safety SOS Alert sent!', true)" class="h-11 rounded-2xl bg-[#FCE9E9] text-12 font-bold text-[#D93838] border-0 cursor-pointer flex items-center justify-center gap-1.5">
+              ${iconlySos('#D93838', 16)}
+              SOS
+            </button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 mb-4">
+            ${steps
+              .map((st, idx) => {
+                const done = curIdx > idx || job.status === 'completed';
+                const cur = curIdx === idx && job.status !== 'completed';
+                return `<button onclick="state.activeJob.status='${st.k}'; renderAll();" class="py-2 rounded-xl text-12 font-bold border-0 cursor-pointer ${
+                  done
+                    ? 'bg-[#EDF9F0] text-[#2F855A]'
+                    : cur
+                      ? 'bg-[#FD6B22] text-white'
+                      : 'bg-[#F6F6F6] text-[#8F92A1]'
+                }">${st.lbl}</button>`;
+              })
+              .join('')}
+          </div>
+
+          ${actionBody}
+        </div>
+      `;
+      }
+
+      function renderJobsScreen() {
+        const subPills = `
+        <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl shifty-card-shadow mb-4">
+          <button onclick="setJobsSubView('offer')" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer transition ${state.jobsSubView === 'offer' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">Incoming Offer</button>
+          <button onclick="setJobsSubView('empty')" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer transition ${state.jobsSubView === 'empty' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">Empty Scanning</button>
+          <button onclick="setJobsSubView('active')" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer transition ${state.jobsSubView === 'active' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">Active Execution</button>
+        </div>
+      `;
+
+        const statusCard = `
+        <div class="bg-white rounded-[24px] p-4 mb-4 shifty-card-shadow flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${state.isOnline ? 'bg-[#EDF9F0]' : 'bg-[#F6F6F6]'}">
+              ${iconlyRadar(state.isOnline ? '#4FBF67' : '#8F92A1', 24)}
+            </div>
+            <div class="min-w-0">
+              <div class="text-14 font-bold text-[#1B1D21] truncate">${state.isOnline ? t('onlineMsg') : t('offlineMsg')}</div>
+              <div class="text-12 text-[#8F92A1]">Salt Lake &amp; New Town · 3 services</div>
+            </div>
+          </div>
+          <button onclick="togglePartnerOnline()" class="px-4 py-2 rounded-2xl text-12 font-bold border-0 cursor-pointer shrink-0 ${
+            state.isOnline ? 'bg-[#F6F6F6] text-[#1B1D21]' : 'bg-[#4FBF67] text-white'
+          }">${state.isOnline ? t('goOffline') : t('goOnline')}</button>
+        </div>
+      `;
+
+        const offerCard = `
+        <div class="bg-white rounded-[28px] p-5 shifty-card-shadow">
+          <div class="flex items-center justify-between text-12 font-bold mb-2">
+            <span class="text-[#FD6B22] uppercase tracking-wider">Incoming Offer · #PS-4088</span>
+            <span id="offer-cd-txt" class="px-2.5 py-0.5 rounded-full bg-[#FCF1EA] text-[#FD6B22] tabular-nums">${state.offerCountdown}s</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#F6F6F6] rounded-full overflow-hidden mb-3.5">
+            <div id="offer-cd-bar" class="h-full bg-[#FD6B22] rounded-full transition-all duration-1000" style="width:${(state.offerCountdown / 30) * 100}%"></div>
+          </div>
+
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-18 font-bold text-[#1B1D21] m-0">Split AC Foam Jet Servicing</h3>
+              <p class="text-12 text-[#8F92A1] m-0 mt-0.5">Today · 2:00 PM – 3:00 PM</p>
+            </div>
+            <div class="px-3.5 py-2 rounded-2xl bg-[#EDF9F0] text-right shrink-0">
+              <div class="text-12 font-semibold text-[#2F855A]">${t('netPayout')}</div>
+              <div class="text-20 font-extrabold text-[#2F855A] tabular-nums leading-tight">₹549</div>
+            </div>
+          </div>
+
+          <div class="relative h-28 rounded-[20px] overflow-hidden bg-[#EEF2F7] mb-3.5">
+            <img src="./icons/map-card.svg" alt="Salt Lake map" class="w-full h-full object-cover" />
+            <img src="./icons/pin-blue.svg" alt="" class="w-7 h-7 absolute left-1/3 top-7" />
+            <img src="./icons/pin-green.svg" alt="" class="w-6 h-6 absolute right-1/4 top-12" />
+            <span class="absolute top-2.5 right-2.5 bg-white px-3 py-1 rounded-full text-12 font-bold text-[#1B1D21] shadow-sm">1.8 km away</span>
+          </div>
+
+          <div class="text-13 font-semibold text-[#1B1D21] mb-3 flex items-center gap-2">
+            <img src="./icons/pin-green.svg" alt="" class="w-4 h-4 shrink-0" />
+            <span>Salt Lake Sector V, Block BP · 700091</span>
+          </div>
+
+          <div class="bg-[#F6F6F6] rounded-2xl p-3.5 mb-4 space-y-1.5 text-13">
+            <div class="flex justify-between">
+              <span class="text-[#8F92A1]">${t('customerTotal')}</span>
+              <span class="font-bold text-[#1B1D21] tabular-nums">₹649</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#8F92A1]">${t('platformFee')} (15.4%)</span>
+              <span class="font-bold text-[#FD6B22] tabular-nums">-₹100</span>
+            </div>
+            <div class="pt-1.5 border-t border-white flex justify-between font-bold text-[#2F855A]">
+              <span>${t('netPayout')}</span>
+              <span class="tabular-nums">₹549</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="setJobsSubView('empty'); showToast('Offer declined');" class="shifty-btn shifty-btn-soft">${t('decline')}</button>
+            <button onclick="acceptOffer()" class="shifty-btn shifty-btn-green col-span-2">${t('accept')}</button>
+          </div>
+        </div>
+      `;
+
+        const emptyCard = `
+        <div class="bg-white rounded-[28px] p-8 text-center shifty-card-shadow">
+          <div class="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+            <span class="absolute inset-0 rounded-full bg-[#FD6B22]/20 radar-wave"></span>
+            <span class="absolute inset-2 rounded-full bg-[#4FBF67]/20 radar-wave-2"></span>
+            <div class="relative w-14 h-14 rounded-full bg-[#FCF1EA] flex items-center justify-center">
+              ${iconlyRadar('#FD6B22', 28)}
+            </div>
+          </div>
+          <h3 class="text-18 font-bold text-[#1B1D21] mb-1">${state.isOnline ? 'Scanning for nearby jobs...' : 'You are Offline'}</h3>
+          <p class="text-13 text-[#8F92A1] max-w-[280px] mx-auto mb-5">
+            ${state.isOnline ? 'Stay online to receive live alerts across Salt Lake & New Town.' : 'Switch Online above to receive matched bookings.'}
+          </p>
+          <button onclick="setJobsSubView('offer'); showToast('1 nearby job found!');" class="shifty-btn shifty-btn-orange px-8">Refresh Feed</button>
+        </div>
+      `;
+
+        const bodyHtml = isSplitPane()
+          ? `<div class="grid grid-cols-12 gap-5 items-start">
+            <div class="col-span-6">
+              ${statusCard}
+              ${!state.isOnline || state.jobsSubView === 'empty' ? emptyCard : offerCard}
+            </div>
+            <div class="col-span-6">${renderActiveJobCard()}</div>
+          </div>`
+          : `${statusCard}${!state.isOnline && state.jobsSubView !== 'active' ? emptyCard : state.jobsSubView === 'offer' ? offerCard : state.jobsSubView === 'empty' ? emptyCard : renderActiveJobCard()}`;
+
+        return `
+        <div class="shifty-sheet-soft px-5 pt-5 pb-8">
+          ${subPills}
+          ${bodyHtml}
+        </div>
+      `;
+      }
+
+      function renderServicesScreen() {
+        const activeCount = state.services.filter((s) => s.isActive).length;
+        const cats = [
+          { id: 'all', name: 'All Categories', active: activeCount, total: state.services.length },
+          {
+            id: 'cat-ac',
+            name: 'AC & Appliances',
+            active: state.services.filter((s) => s.categoryId === 'cat-ac' && s.isActive).length,
+            total: 2,
+          },
+          {
+            id: 'cat-plumbing',
+            name: 'Plumbing',
+            active: state.services.filter((s) => s.categoryId === 'cat-plumbing' && s.isActive)
+              .length,
+            total: 2,
+          },
+        ];
+        const visible =
+          state.selectedServiceCat === 'all'
+            ? state.services
+            : state.services.filter((s) => s.categoryId === state.selectedServiceCat);
+
+        const kpiBar = `
+        <div class="grid grid-cols-3 gap-2.5 mb-4">
+          <div class="bg-[#EDF9F0] rounded-[20px] p-3.5">
+            <div class="text-12 font-semibold text-[#2F855A]">Active</div>
+            <div class="text-20 font-extrabold text-[#2F855A] tabular-nums">${activeCount}</div>
+          </div>
+          <div class="bg-[#FCF1EA] rounded-[20px] p-3.5">
+            <div class="text-12 font-semibold text-[#FD6B22]">Catalog</div>
+            <div class="text-20 font-extrabold text-[#FD6B22] tabular-nums">${state.services.length}</div>
+          </div>
+          <div class="bg-white rounded-[20px] p-3.5 shifty-card-shadow">
+            <div class="text-12 font-semibold text-[#8F92A1]">Categories</div>
+            <div class="text-20 font-extrabold text-[#1B1D21] tabular-nums">2</div>
+          </div>
+        </div>
+      `;
+
+        const catFilter = isSplitPane()
+          ? `<div class="space-y-2.5">
+            ${cats
+              .map((c) => {
+                const sel = state.selectedServiceCat === c.id;
+                return `<button onclick="state.selectedServiceCat='${c.id}'; renderAll();" class="w-full text-left p-4 rounded-[22px] border-0 cursor-pointer transition ${
+                  sel ? 'bg-[#1B1D21] text-white' : 'bg-white text-[#1B1D21] shifty-card-shadow'
+                }">
+                  <div class="text-14 font-bold">${c.name}</div>
+                  <div class="text-12 ${sel ? 'text-white/70' : 'text-[#8F92A1]'} mt-0.5">${c.active} of ${c.total} active</div>
+                </button>`;
+              })
+              .join('')}
+          </div>`
+          : `<div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+            ${cats
+              .map((c) => {
+                const sel = state.selectedServiceCat === c.id;
+                return `<button onclick="state.selectedServiceCat='${c.id}'; renderAll();" class="shrink-0 px-4 py-2 rounded-full text-12 font-bold border-0 cursor-pointer ${
+                  sel ? 'bg-[#FD6B22] text-white' : 'bg-white text-[#1B1D21] shifty-card-shadow'
+                }">${c.name} (${c.active}/${c.total})</button>`;
+              })
+              .join('')}
+          </div>`;
+
+        const renderCard = (svc) => {
+          const p = parseFloat(svc.price);
+          const bad = svc.isActive && (!Number.isFinite(p) || p < svc.minPrice || p > svc.maxPrice);
+          const pct = Number.isFinite(p)
+            ? Math.max(0, Math.min(100, ((p - svc.minPrice) / (svc.maxPrice - svc.minPrice)) * 100))
+            : 0;
+          return `
+          <div class="bg-white rounded-[26px] p-4 mb-3.5 shifty-card-shadow ${svc.isActive ? '' : 'opacity-70'}">
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <div>
+                <h3 class="text-16 font-bold text-[#1B1D21] m-0">${escapeHtml(svc.nameEn)}</h3>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#F6F6F6] text-12 font-semibold text-[#8F92A1]">Std: ${svc.standardMins}m</span>
+                  ${svc.visitingCharge > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-[#FCF1EA] text-12 font-bold text-[#FD6B22]">+₹${svc.visitingCharge} visit</span>` : ''}
+                </div>
+              </div>
+              <button onclick="toggleService('${svc.id}')" class="px-3.5 py-1.5 rounded-full text-12 font-bold border-0 cursor-pointer shrink-0 ${
+                svc.isActive ? 'bg-[#4FBF67]/15 text-[#2F855A]' : 'bg-[#F6F6F6] text-[#8F92A1]'
+              }">${svc.isActive ? 'Offering' : 'Paused'}</button>
+            </div>
+
+            <p class="text-13 text-[#8F92A1] mb-3">${escapeHtml(svc.description)}</p>
+
+            <div class="bg-[#F6F6F6] rounded-2xl p-3 mb-3">
+              <div class="flex justify-between text-12 font-bold mb-2">
+                <span class="text-[#1B1D21]">Admin Range: ₹${svc.minPrice} – ₹${svc.maxPrice}</span>
+                <span id="svc-guard-${svc.id}" class="${bad ? 'text-[#D93838]' : 'text-[#2F855A]'}">${bad ? 'Out of range' : 'Valid ✓'}</span>
+              </div>
+              <div class="shifty-range-track">
+                <div class="h-full rounded-full bg-[#FD6B22]/30 w-full"></div>
+                <div id="svc-dot-${svc.id}" class="w-4 h-4 rounded-full bg-[#FD6B22] border-2 border-white shadow absolute -top-1.5 transition-all" style="left:calc(${pct}% - 8px)"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+              <div>
+                <label class="block text-12 font-bold text-[#8F92A1] mb-1">My Price (₹)</label>
+                <input type="number" value="${escapeHtml(svc.price)}" oninput="editService('${svc.id}', 'price', this.value)" class="w-full h-11 px-3.5 rounded-2xl text-14 font-bold tabular-nums border-0 outline-none ${bad ? 'bg-[#FCE9E9] text-[#D93838]' : 'bg-[#F6F6F6] text-[#1B1D21]'}" />
+              </div>
+              <div>
+                <label class="block text-12 font-bold text-[#8F92A1] mb-1">Duration (mins)</label>
+                <input type="number" value="${escapeHtml(svc.duration)}" oninput="editService('${svc.id}', 'duration', this.value)" class="w-full h-11 px-3.5 rounded-2xl bg-[#F6F6F6] text-14 font-bold tabular-nums text-[#1B1D21] border-0 outline-none" />
+              </div>
+            </div>
+
+            <label class="block text-12 font-bold text-[#8F92A1] mb-1">Custom Highlights</label>
+            <textarea rows="2" oninput="editService('${svc.id}', 'notes', this.value)" class="w-full p-3 rounded-2xl bg-[#F6F6F6] text-13 text-[#1B1D21] border-0 outline-none">${escapeHtml(svc.notes)}</textarea>
+          </div>
+        `;
+        };
+
+        return `
+        <div class="shifty-sheet-soft px-5 pt-5 pb-8">
+          <h2 class="text-20 font-bold text-[#1B1D21] mb-1">My Services &amp; Pricing</h2>
+          <p class="text-13 text-[#8F92A1] mb-4">Customize your ₹ rate within Admin min/max guardrails.</p>
+          ${kpiBar}
+          ${
+            isSplitPane()
+              ? `<div class="grid grid-cols-12 gap-5 items-start">
+                  <div class="col-span-4">${catFilter}</div>
+                  <div class="col-span-8">${visible.map(renderCard).join('')}</div>
+                </div>`
+              : `${catFilter}${visible.map(renderCard).join('')}`
+          }
+          <div class="mt-4">
+            <button onclick="saveServices()" class="shifty-btn shifty-btn-orange w-full">
+              Save Service Catalog (${activeCount} Active)
+            </button>
+          </div>
+        </div>
+      `;
+      }
+
+      function renderScheduleScreen() {
+        const activeDays = state.weeklyDays.filter((d) => d.enabled).length;
+
+        const availCard = `
+        <div class="bg-white rounded-[28px] p-5 shifty-card-shadow mb-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-16 font-bold text-[#1B1D21] m-0">Weekly Availability</h3>
+              <p class="text-12 text-[#8F92A1] m-0">${activeDays} days active this week</p>
+            </div>
+            <button onclick="applyMonSat()" class="px-3.5 py-1.5 rounded-full bg-[#FCF1EA] text-[#FD6B22] text-12 font-bold border-0 cursor-pointer">Apply Mon–Sat</button>
+          </div>
+
+          <div class="bg-[#F6F6F6] rounded-2xl p-3 mb-3 flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-12 font-bold text-[#1B1D21]">Working Window</span>
+            <div class="flex items-center gap-2">
+              <input type="time" value="${state.workWindowStart}" onchange="state.workWindowStart=this.value" class="px-2.5 py-1 rounded-xl bg-white text-12 font-bold border-0 tabular-nums" />
+              <span class="text-12 text-[#8F92A1]">to</span>
+              <input type="time" value="${state.workWindowEnd}" onchange="state.workWindowEnd=this.value" class="px-2.5 py-1 rounded-xl bg-white text-12 font-bold border-0 tabular-nums" />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            ${state.weeklyDays
+              .map(
+                (d, idx) => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#F6F6F6]">
+                <div class="flex items-center gap-3">
+                  <button onclick="toggleDay(${idx})" class="w-11 h-6 rounded-full p-0.5 border-0 cursor-pointer transition ${d.enabled ? 'bg-[#4FBF67]' : 'bg-[#D9D9D9]'}">
+                    <span class="block w-5 h-5 rounded-full bg-white transition-transform ${d.enabled ? 'translate-x-5' : 'translate-x-0'}"></span>
+                  </button>
+                  <div>
+                    <div class="text-13 font-bold text-[#1B1D21]">${d.label}</div>
+                    <div class="text-12 text-[#8F92A1]">${d.enabled ? `${d.slots} slots open` : 'Day off'}</div>
+                  </div>
+                </div>
+                ${
+                  d.enabled
+                    ? `<div class="flex items-center gap-1 text-12 font-bold tabular-nums">
+                        <input type="time" value="${d.start}" onchange="state.weeklyDays[${idx}].start=this.value" class="px-2 py-1 rounded-xl bg-white text-12 font-bold border-0" />
+                        <span class="text-[#8F92A1]">–</span>
+                        <input type="time" value="${d.end}" onchange="state.weeklyDays[${idx}].end=this.value" class="px-2 py-1 rounded-xl bg-white text-12 font-bold border-0" />
+                      </div>`
+                    : `<span class="text-12 font-semibold text-[#8F92A1] pr-2">Off</span>`
+                }
+              </div>`,
+              )
+              .join('')}
+          </div>
+
+          <button onclick="showToast('Weekly working hours saved!')" class="shifty-btn shifty-btn-orange w-full mt-4">Save Weekly Hours</button>
+        </div>
+      `;
+
+        const bookingsCard = `
+        <div class="space-y-3">
+          <h3 class="text-16 font-bold text-[#1B1D21] px-1">Upcoming &amp; Completed</h3>
+          ${state.scheduledBookings
+            .map((b) => {
+              const badgeCls =
+                b.status === 'completed'
+                  ? 'bg-[#1B1D21] text-white'
+                  : b.status === 'assigned'
+                    ? 'bg-[#4FBF67] text-white'
+                    : 'bg-[#FD6B22] text-white';
+              return `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-14 font-bold text-[#1B1D21]">#${b.code} · ${escapeHtml(b.service)}</span>
+                  <span class="px-3 py-0.5 rounded-full text-12 font-bold capitalize ${badgeCls}">${b.status}</span>
+                </div>
+                <div class="text-12 text-[#8F92A1] mb-2">${b.date} · ${b.time} · ${escapeHtml(b.area)}</div>
+                <div class="flex items-center gap-2 text-12 font-semibold text-[#1B1D21] mb-3">
+                  <img src="./icons/pin-green.svg" alt="" class="w-4 h-4" />
+                  <span>${escapeHtml(b.address)}</span>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-[#F1F3F5]">
+                  <span class="text-15 font-extrabold text-[#2F855A] tabular-nums">₹${b.earning}</span>
+                  <button onclick="state.jobsSubView='active'; goScreen('jobs');" class="px-4 py-2 rounded-xl bg-[#F6F6F6] text-12 font-bold text-[#1B1D21] border-0 cursor-pointer">Open in Jobs →</button>
+                </div>
+              </div>`;
+            })
+            .join('')}
+        </div>
+      `;
+
+        return `
+        <div class="shifty-sheet-soft px-5 pt-5 pb-8">
+          <h2 class="text-20 font-bold text-[#1B1D21] mb-1">Weekly Schedule</h2>
+          <p class="text-13 text-[#8F92A1] mb-4">Availability windows and assigned bookings.</p>
+          ${
+            isSplitPane()
+              ? `<div class="grid grid-cols-12 gap-5 items-start">
+                  <div class="col-span-6">${availCard}</div>
+                  <div class="col-span-6">${bookingsCard}</div>
+                </div>`
+              : `${availCard}${bookingsCard}`
+          }
+        </div>
+      `;
+      }
+
+      function renderEarningsScreen() {
+        const ed = EARNINGS_DATA[state.earningsPeriod];
+
+        const subToggle = isSplitPane()
+          ? ''
+          : `<div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl shifty-card-shadow mb-4">
+            <button onclick="state.earningsSubView='ledger'; renderAll();" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer ${state.earningsSubView === 'ledger' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">Earnings &amp; Ledger</button>
+            <button onclick="state.earningsSubView='tickets'; renderAll();" class="flex-1 py-2 rounded-xl text-12 font-bold border-0 cursor-pointer ${state.earningsSubView === 'tickets' ? 'bg-[#1B1D21] text-white' : 'bg-transparent text-[#8F92A1]'}">Support (${state.tickets.length})</button>
+          </div>`;
+
+        const earningsSummary = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-[28px] p-5 shifty-card-shadow">
+            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+              <div>
+                <span class="text-12 font-bold uppercase tracking-wider text-[#8F92A1]">Net Payable</span>
+                <div class="text-[28px] font-extrabold text-[#2F855A] tabular-nums leading-tight">₹${ed.netPayable.toLocaleString('en-IN')}</div>
+              </div>
+              <div class="inline-flex bg-[#F6F6F6] p-1 rounded-xl">
+                ${[
+                  ['today', 'Today'],
+                  ['week', 'Week'],
+                  ['month', 'Month'],
+                ]
+                  .map(
+                    ([k, lbl]) => `
+                  <button onclick="state.earningsPeriod='${k}'; renderAll();" class="px-3 py-1 rounded-lg text-12 font-bold border-0 cursor-pointer ${
+                    state.earningsPeriod === k
+                      ? 'bg-[#FD6B22] text-white'
+                      : 'bg-transparent text-[#8F92A1]'
+                  }">${lbl}</button>`,
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="bg-[#EDF9F0] rounded-2xl p-3.5 mb-4 flex items-center justify-between text-12 font-bold text-[#1B1D21]">
+              <span>Next Payout: ${ed.payoutDate}</span>
+              <span class="text-[#2F855A]">SBI ••••4821</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-[#F6F6F6] rounded-2xl p-3.5">
+                <div class="text-12 text-[#8F92A1]">Completed Jobs</div>
+                <div class="text-18 font-extrabold text-[#1B1D21] tabular-nums">${ed.jobs}</div>
+              </div>
+              <div class="bg-[#F6F6F6] rounded-2xl p-3.5">
+                <div class="text-12 text-[#8F92A1]">Total Billed</div>
+                <div class="text-18 font-extrabold text-[#1B1D21] tabular-nums">₹${ed.earned.toLocaleString('en-IN')}</div>
+              </div>
+              <div class="bg-[#FCF1EA] rounded-2xl p-3.5">
+                <div class="text-12 text-[#FD6B22]">Commission (15%)</div>
+                <div class="text-18 font-extrabold text-[#FD6B22] tabular-nums">-₹${ed.fee.toLocaleString('en-IN')}</div>
+              </div>
+              <div class="bg-[#E8F7FC] rounded-2xl p-3.5">
+                <div class="text-12 text-[#3F8CFF]">Cash Held</div>
+                <div class="text-18 font-extrabold text-[#1B1D21] tabular-nums">₹${ed.cashHeld.toLocaleString('en-IN')}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-[28px] p-5 shifty-card-shadow">
+            <h3 class="text-16 font-bold text-[#1B1D21] mb-3">Payout Ledger</h3>
+            <div class="space-y-2.5">
+              ${LEDGER_ITEMS.map(
+                (r) => `
+                <div class="bg-[#F6F6F6] rounded-2xl p-3.5">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-13 font-bold text-[#1B1D21]">#${r.code} · ${escapeHtml(r.service)}</span>
+                    <span class="text-14 font-extrabold text-[#2F855A] tabular-nums">+₹${r.net}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-12 text-[#8F92A1]">
+                    <span>${r.date} · ${r.mode}</span>
+                    <span class="tabular-nums">Bill ₹${r.customer} · Fee -₹${r.fee}</span>
+                  </div>
+                  <div class="mt-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-12 font-bold ${r.settled.includes('Paid') ? 'bg-[#4FBF67]/15 text-[#2F855A]' : 'bg-[#FCF1EA] text-[#FD6B22]'}">${r.settled}</span>
+                  </div>
+                </div>`,
+              ).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+        const ticketsSection = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-[28px] p-5 shifty-card-shadow">
+            <h3 class="text-16 font-bold text-[#1B1D21] mb-3">Raise Support Ticket</h3>
+            <input type="text" value="${escapeHtml(state.ticketSubject)}" oninput="state.ticketSubject=this.value" placeholder="Subject (e.g. Payout query)" class="w-full h-11 px-4 rounded-2xl bg-[#F6F6F6] text-14 border-0 outline-none mb-2.5" />
+            <textarea rows="2" oninput="state.ticketMessage=this.value" placeholder="Describe your issue..." class="w-full p-3.5 rounded-2xl bg-[#F6F6F6] text-14 border-0 outline-none mb-3">${escapeHtml(state.ticketMessage)}</textarea>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              ${['low', 'normal', 'high', 'urgent']
+                .map(
+                  (pr) => `
+                <button onclick="state.ticketPriority='${pr}'; renderAll();" class="px-3 py-1 rounded-full text-12 font-bold capitalize border-0 cursor-pointer ${
+                  state.ticketPriority === pr
+                    ? 'bg-[#FD6B22] text-white'
+                    : 'bg-[#F6F6F6] text-[#8F92A1]'
+                }">${pr}</button>`,
+                )
+                .join('')}
+            </div>
+            <button onclick="submitTicket()" class="shifty-btn shifty-btn-orange w-full">Submit Ticket</button>
+          </div>
+
+          ${state.tickets
+            .map(
+              (tkt) => `
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div>
+                  <div class="text-14 font-bold text-[#1B1D21]">${escapeHtml(tkt.subject)}</div>
+                  <div class="text-12 text-[#8F92A1]">${tkt.id} · ${tkt.createdAt}</div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-12 font-bold capitalize ${tkt.status === 'resolved' ? 'bg-[#4FBF67]/15 text-[#2F855A]' : 'bg-[#FCF1EA] text-[#FD6B22]'}">${tkt.status}</span>
+              </div>
+              <div class="space-y-1.5 mb-3">
+                ${tkt.messages
+                  .map(
+                    (m) => `
+                  <div class="rounded-2xl p-3 text-13 ${m.sender === 'You' ? 'bg-[#F6F6F6] text-[#1B1D21]' : 'bg-[#FCF1EA] text-[#1B1D21]'}">
+                    <span class="font-bold">${m.sender}:</span> ${escapeHtml(m.text)}
+                  </div>`,
+                  )
+                  .join('')}
+              </div>
+              <div class="flex gap-2">
+                <input type="text" value="${escapeHtml(state.ticketReplies[tkt.id] || '')}" oninput="state.ticketReplies['${tkt.id}']=this.value" placeholder="Write a reply..." class="flex-1 h-10 px-3.5 rounded-xl bg-[#F6F6F6] text-13 border-0 outline-none" />
+                <button onclick="replyTicket('${tkt.id}')" class="px-4 h-10 rounded-xl bg-[#1B1D21] text-white text-12 font-bold border-0 cursor-pointer">Reply</button>
+              </div>
+            </div>`,
+            )
+            .join('')}
+        </div>
+      `;
+
+        return `
+        <div class="shifty-sheet-soft px-5 pt-5 pb-8">
+          ${subToggle}
+          ${
+            isSplitPane()
+              ? `<div class="grid grid-cols-12 gap-5 items-start">
+                  <div class="col-span-6">${earningsSummary}</div>
+                  <div class="col-span-6">${ticketsSection}</div>
+                </div>`
+              : state.earningsSubView === 'ledger'
+                ? earningsSummary
+                : ticketsSection
+          }
+        </div>
+      `;
+      }
+
+      function renderProfileScreen() {
+        return `
+        <div class="shifty-sheet px-6 pt-7 pb-8">
+          <div class="flex flex-col items-center text-center mb-6">
+            <div class="w-20 h-20 rounded-[26px] bg-[#FCF1EA] flex items-center justify-center mb-3 text-[24px] font-extrabold text-[#FD6B22]">
+              ${escapeHtml(
+                (state.partnerName || 'RS')
+                  .split(' ')
+                  .map((w) => w[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase(),
+              )}
+            </div>
+            <h2 class="text-18 font-bold text-[#1B1D21] m-0">${escapeHtml(state.partnerName)}</h2>
+            <p class="text-13 font-semibold text-[#FD6B22] mt-0.5 mb-2">+91 ${escapeHtml(state.phoneInput)}</p>
+            <span class="px-3.5 py-1 rounded-full bg-[#4FBF67]/15 text-[#2F855A] text-12 font-bold">Active Pro Partner</span>
+          </div>
+
+          <div class="${isSplitPane() ? 'grid grid-cols-2 gap-6' : 'space-y-6'}">
+            <div>
+              <div class="text-12 font-bold uppercase tracking-wider text-[#FD6B22] mb-2">Partner Shortcuts</div>
+              <div class="divide-y divide-[#F1F3F5]">
+                <button onclick="state.kycMode='wizard'; goScreen('kyc');" class="w-full py-3.5 flex items-center gap-3.5 bg-transparent border-0 cursor-pointer text-left">
+                  ${iconlyShield('#FD6B22', 20)}
+                  <div class="flex-1">
+                    <div class="text-14 font-bold text-[#1B1D21]">KYC &amp; Verification Docs</div>
+                    <div class="text-12 text-[#8F92A1]">Aadhaar, PAN, Bank &amp; Service Areas</div>
+                  </div>
+                  <img src="./icons/prof-forward.svg" alt="" class="w-4 h-4" />
+                </button>
+                <button onclick="goScreen('services')" class="w-full py-3.5 flex items-center gap-3.5 bg-transparent border-0 cursor-pointer text-left">
+                  ${iconlyTag('#3F8CFF', 20)}
+                  <div class="flex-1">
+                    <div class="text-14 font-bold text-[#1B1D21]">My Services &amp; Pricing</div>
+                    <div class="text-12 text-[#8F92A1]">${state.services.filter((s) => s.isActive).length} active services configured</div>
+                  </div>
+                  <img src="./icons/prof-forward.svg" alt="" class="w-4 h-4" />
+                </button>
+                <button onclick="state.earningsSubView='tickets'; goScreen('earnings');" class="w-full py-3.5 flex items-center gap-3.5 bg-transparent border-0 cursor-pointer text-left">
+                  <img src="./icons/prof-support.svg" alt="" class="w-5 h-5" />
+                  <div class="flex-1">
+                    <div class="text-14 font-bold text-[#1B1D21]">Partner Support Desk</div>
+                    <div class="text-12 text-[#8F92A1]">${state.tickets.length} tickets · 24×7 help</div>
+                  </div>
+                  <img src="./icons/prof-forward.svg" alt="" class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-12 font-bold uppercase tracking-wider text-[#FD6B22] mb-2">Account &amp; Language</div>
+              <label class="block text-12 font-bold text-[#8F92A1] mb-1">Full Name</label>
+              <input type="text" value="${escapeHtml(state.partnerName)}" oninput="state.partnerName=this.value" class="w-full h-11 px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold border-0 outline-none mb-3" />
+
+              <label class="block text-12 font-bold text-[#8F92A1] mb-1">Email</label>
+              <input type="email" value="${escapeHtml(state.partnerEmail)}" oninput="state.partnerEmail=this.value" class="w-full h-11 px-4 rounded-2xl bg-[#F6F6F6] text-14 font-semibold border-0 outline-none mb-3" />
+
+              <button onclick="renderAll(); showToast('Profile updated');" class="shifty-btn shifty-btn-orange w-full !h-11 mb-4">Save Profile</button>
+
+              <label class="block text-12 font-bold text-[#8F92A1] mb-2">App Language</label>
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                ${[
+                  ['en', 'English'],
+                  ['hi', 'हिंदी'],
+                  ['bn', 'বাংলা'],
+                ]
+                  .map(
+                    ([code, lbl]) => `
+                  <button onclick="setLanguage('${code}')" class="h-10 rounded-xl text-13 font-bold border-0 cursor-pointer ${
+                    state.lang === code ? 'bg-[#1B1D21] text-white' : 'bg-[#F6F6F6] text-[#1B1D21]'
+                  }">${lbl}</button>`,
+                  )
+                  .join('')}
+              </div>
+
+              <button onclick="state.kycMode='login'; state.loginStep='phone'; goScreen('kyc'); showToast('Logged out');" class="w-full py-3 flex items-center justify-center gap-2 rounded-2xl bg-[#FCE9E9] text-[#D93838] text-14 font-bold border-0 cursor-pointer">
+                <img src="./icons/prof-logout.svg" alt="" class="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      }
+
+      window.goScreen = (scr) => {
+        state.screen = scr;
+        renderAll();
+        document.getElementById('phone-body').scrollTop = 0;
+      };
+
+      window.setLanguage = (l) => {
+        state.lang = l;
+        renderAll();
+        showToast(`Language: ${l === 'en' ? 'English' : l === 'hi' ? 'हिंदी' : 'বাংলা'}`);
+      };
+
+      window.setViewport = (vp) => {
+        state.viewport = vp;
+        renderAll();
+      };
+
+      window.setNavMode = (mode) => {
+        state.navMode = mode;
+        if (state.viewport !== 'mobile') state.viewport = 'mobile';
+        renderAll();
+        showToast(`Phone Nav: ${SAFE_INSETS[mode]}px safe area`);
+      };
+
+      window.handleSystemBack = () => {
+        if (state.screen === 'kyc' && state.kycMode === 'wizard' && state.kycStep > 1) {
+          state.kycStep--;
+          renderAll();
+        } else if (state.screen === 'jobs' && state.jobsSubView === 'active') {
+          state.jobsSubView = 'offer';
+          renderAll();
+        } else {
+          showToast('System Back');
+        }
+      };
+
+      window.togglePartnerOnline = () => {
+        if (hasActiveJobLock()) {
+          showToast('Online status locked during active job', true);
+          return;
+        }
+        state.isOnline = !state.isOnline;
+        renderAll();
+        showToast(state.isOnline ? 'You are Online' : 'You are Offline');
+      };
+
+      window.setJobsSubView = (v) => {
+        state.jobsSubView = v;
+        if (v === 'offer' || v === 'empty') state.isOnline = true;
+        renderAll();
+      };
+
+      window.acceptOffer = () => {
+        state.activeJob.status = 'assigned';
+        state.jobsSubView = 'active';
+        renderAll();
+        showToast('Job #PS-4088 accepted!');
+      };
+
+      window.advanceActiveJob = () => {
+        const s = state.activeJob.status;
+        if (s === 'assigned') {
+          state.activeJob.status = 'on_the_way';
+          showToast('On the way · Live GPS active');
+        } else if (s === 'on_the_way') {
+          state.activeJob.status = 'arrived';
+          showToast('Arrived · Enter Start OTP');
+        } else if (s === 'arrived') {
+          if (!/^\d{4,6}$/.test(state.activeJob.startOtp.trim())) {
+            showToast('Enter 4–6 digit Start OTP (try 4821)', true);
+            return;
+          }
+          state.activeJob.status = 'in_progress';
+          showToast('Start OTP verified · Job in progress');
+        } else if (s === 'in_progress') {
+          if (!/^\d{4,6}$/.test(state.activeJob.endOtp.trim())) {
+            showToast('Enter 4–6 digit End OTP (try 7390)', true);
+            return;
+          }
+          state.activeJob.status = 'completed';
+          showToast('Completed! Record Cash/UPI below.');
+        }
+        renderAll();
+      };
+
+      window.pickRateCard = (id) => {
+        const item = RATE_CARD_ITEMS.find((r) => r.id === id);
+        if (!item) return;
+        state.extraDraft.rateCardId = id;
+        state.extraDraft.title = item.title;
+        state.extraDraft.price = String(item.price);
+        renderAll();
+      };
+
+      window.addExtraItem = () => {
+        const title = state.extraDraft.title.trim();
+        const price = parseFloat(state.extraDraft.price);
+        if (title.length < 2 || !Number.isFinite(price) || price <= 0) {
+          showToast('Pick a rate-card item or enter valid ₹ price', true);
+          return;
+        }
+        state.activeJob.extras.push({ title, qty: 1, price });
+        state.extraDraft = { title: '', qty: '1', price: '', rateCardId: null };
+        renderAll();
+        showToast('Extra item added to invoice');
+      };
+
+      window.toggleKycCategory = (id) => {
+        const idx = state.selectedCategoryIds.indexOf(id);
+        if (idx >= 0) {
+          if (state.selectedCategoryIds.length === 1)
+            return showToast('Select at least 1 skill', true);
+          state.selectedCategoryIds.splice(idx, 1);
+        } else {
+          state.selectedCategoryIds.push(id);
+        }
+        renderAll();
+      };
+
+      window.toggleKycArea = (id) => {
+        const idx = state.selectedAreaIds.indexOf(id);
+        if (idx >= 0) state.selectedAreaIds.splice(idx, 1);
+        else state.selectedAreaIds.push(id);
+        renderAll();
+      };
+
+      window.simulatePincodeCheck = () => {
+        const pin = state.areaSearch.trim();
+        if (!/^\d{6}$/.test(pin)) return showToast('Enter valid 6-digit pincode', true);
+        state.areaSearch = '';
+        renderAll();
+        showToast(`Pincode ${pin} is serviceable!`);
+      };
+
+      window.cycleDocStatus = (key) => {
+        const order = ['approved', 'pending', 'rejected'];
+        const cur = state.docs[key].status;
+        const next = order[(order.indexOf(cur) + 1) % order.length];
+        state.docs[key].status = next;
+        state.docs[key].reason =
+          next === 'rejected' ? 'Photo glare detected. Re-upload in daylight.' : '';
+        renderAll();
+      };
+
+      window.simulateDocUpload = (key) => {
+        state.docs[key].status = 'pending';
+        state.docs[key].reason = '';
+        renderAll();
+        showToast('Document uploaded');
+      };
+
+      window.toggleService = (id) => {
+        const s = state.services.find((x) => x.id === id);
+        if (s) {
+          s.isActive = !s.isActive;
+          state.hasUnsavedServices = true;
+          renderAll();
+        }
+      };
+
+      window.editService = (id, field, val) => {
+        const s = state.services.find((x) => x.id === id);
+        if (!s) return;
+        s[field] = val;
+        state.hasUnsavedServices = true;
+        if (field === 'price') {
+          const p = parseFloat(val);
+          const bad = !Number.isFinite(p) || p < s.minPrice || p > s.maxPrice;
+          const gEl = document.getElementById(`svc-guard-${id}`);
+          const dEl = document.getElementById(`svc-dot-${id}`);
+          if (gEl) {
+            gEl.textContent = bad ? 'Out of range' : 'Valid ✓';
+            gEl.className = bad ? 'text-[#D93838]' : 'text-[#2F855A]';
+          }
+          if (dEl && Number.isFinite(p)) {
+            const pct = Math.max(
+              0,
+              Math.min(100, ((p - s.minPrice) / (s.maxPrice - s.minPrice)) * 100),
+            );
+            dEl.style.left = `calc(${pct}% - 8px)`;
+          }
+        }
+      };
+
+      window.saveServices = () => {
+        const bad = state.services.find(
+          (s) =>
+            s.isActive &&
+            (!Number.isFinite(parseFloat(s.price)) ||
+              parseFloat(s.price) < s.minPrice ||
+              parseFloat(s.price) > s.maxPrice),
+        );
+        if (bad)
+          return showToast(`Fix price for ${bad.nameEn} (₹${bad.minPrice}–₹${bad.maxPrice})`, true);
+        state.hasUnsavedServices = false;
+        renderAll();
+        showToast('Service catalog & ₹ prices saved!');
+      };
+
+      window.toggleDay = (idx) => {
+        state.weeklyDays[idx].enabled = !state.weeklyDays[idx].enabled;
+        renderAll();
+      };
+
+      window.applyMonSat = () => {
+        state.weeklyDays.forEach((d, i) => {
+          if (i < 6) {
+            d.enabled = true;
+            d.start = state.workWindowStart;
+            d.end = state.workWindowEnd;
+          }
+        });
+        renderAll();
+        showToast('Applied working hours to Mon–Sat');
+      };
+
+      window.submitTicket = () => {
+        if (state.ticketSubject.trim().length < 3 || state.ticketMessage.trim().length < 3) {
+          return showToast('Enter subject & message (min 3 chars)', true);
+        }
+        state.tickets.unshift({
+          id: `TKT-${1052 + state.tickets.length}`,
+          subject: state.ticketSubject.trim(),
+          status: 'open',
+          priority: state.ticketPriority,
+          createdAt: 'Just now',
+          messages: [{ sender: 'You', text: state.ticketMessage.trim() }],
+        });
+        state.ticketSubject = '';
+        state.ticketMessage = '';
+        renderAll();
+        showToast('Support ticket submitted');
+      };
+
+      window.replyTicket = (id) => {
+        const txt = (state.ticketReplies[id] || '').trim();
+        if (!txt) return;
+        const tkt = state.tickets.find((x) => x.id === id);
+        if (tkt) {
+          tkt.messages.push({ sender: 'You', text: txt });
+          state.ticketReplies[id] = '';
+          renderAll();
+          showToast('Reply sent');
+        }
+      };
+
+      function renderStudioChrome() {
+        ['kyc', 'jobs', 'services', 'schedule', 'earnings', 'profile'].forEach((sc) => {
+          const el = document.getElementById(`tab-pill-${sc}`);
+          el.className = `shrink-0 px-3 py-1.5 rounded-xl text-12 font-semibold cursor-pointer transition border-0 ${
+            state.screen === sc
+              ? 'bg-[#FD6B22] text-white'
+              : 'bg-transparent text-slate-300 hover:text-white'
+          }`;
+        });
+        ['en', 'hi', 'bn'].forEach((l) => {
+          const el = document.getElementById(`studio-lang-${l}`);
+          el.className = `px-2.5 py-1 rounded-lg text-12 font-semibold border-0 cursor-pointer ${
+            state.lang === l ? 'bg-[#FD6B22] text-white' : 'bg-transparent text-slate-300'
+          }`;
+        });
+        const vpMob = document.getElementById('vp-mobile-btn');
+        const vpTab = document.getElementById('vp-tablet-btn');
+        vpMob.className = `px-3 py-1 rounded-lg text-12 font-semibold border-0 cursor-pointer ${
+          state.viewport === 'mobile' ? 'bg-[#FD6B22] text-white' : 'bg-transparent text-slate-300'
+        }`;
+        vpTab.className = `px-3 py-1 rounded-lg text-12 font-semibold border-0 cursor-pointer ${
+          state.viewport === 'tablet' ? 'bg-[#FD6B22] text-white' : 'bg-transparent text-slate-300'
+        }`;
+
+        document.getElementById('nav-mode').value = state.navMode;
+        document.getElementById('device-frame').className =
+          `device-frame ${state.viewport === 'mobile' ? 'device-mobile' : 'device-tablet'}`;
+      }
+
+      function renderAll() {
+        renderStudioChrome();
+        renderHeader();
+        const body = document.getElementById('phone-body');
+        if (state.screen === 'kyc') body.innerHTML = renderKycScreen();
+        else if (state.screen === 'jobs') body.innerHTML = renderJobsScreen();
+        else if (state.screen === 'services') body.innerHTML = renderServicesScreen();
+        else if (state.screen === 'schedule') body.innerHTML = renderScheduleScreen();
+        else if (state.screen === 'earnings') body.innerHTML = renderEarningsScreen();
+        else body.innerHTML = renderProfileScreen();
+
+        renderBottomNav();
+        renderSystemNavOverlay();
+      }
+
+      renderAll();
+    </script>
+  </body>
+</html>

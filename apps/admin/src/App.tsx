@@ -13,6 +13,7 @@ import {
   loadAuthSession,
   saveAuthSession,
 } from './auth';
+import { AdminIcon, getAdminNavIconName } from './components/AdminIcon';
 import { HealthIndicator } from './components/HealthIndicator';
 import { ToastContainer, ToastHandler, ToastItem, ToastType } from './components/ToastContainer';
 import {
@@ -22,6 +23,7 @@ import {
   formatRoleLabel,
   getNavItemById,
   getVisibleNavItems,
+  shouldUseDrawerNav,
 } from './navigation';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { AreasCatalogPage } from './pages/AreasCatalogPage';
@@ -67,13 +69,27 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
     if (!mobileNavOpen) {
       return;
     }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileNavOpen(false);
       }
     };
+    const handleResize = () => {
+      if (!shouldUseDrawerNav(window.innerWidth)) {
+        setMobileNavOpen(false);
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
   }, [mobileNavOpen]);
 
   const updateSession = useCallback((nextSession: AdminSession | null) => {
@@ -294,12 +310,18 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
           id="admin-sidebar"
           className={`sidebar${mobileNavOpen ? ' open' : ''}`}
           aria-label="Admin navigation"
+          aria-modal={mobileNavOpen || undefined}
         >
           <div className="sidebar-brand">
             <div className="sidebar-brand-row">
-              <div>
-                <span className="badge">Admin Console</span>
-                <h1>Pariseva</h1>
+              <div className="sidebar-brand-lockup">
+                <span className="sidebar-brand-mark">
+                  <AdminIcon name="hdr-category" size={18} color="#FFFFFF" />
+                </span>
+                <div>
+                  <span className="badge">Admin Console</span>
+                  <h1>Pariseva</h1>
+                </div>
               </div>
               <button
                 type="button"
@@ -329,7 +351,14 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
                           className={`nav-item ${currentNavId === item.id ? 'active' : ''}`}
                           onClick={() => handleSelectNav(item.id)}
                         >
-                          <span>{item.label}</span>
+                          <span className="nav-item-label">
+                            <AdminIcon
+                              name={getAdminNavIconName(item.id)}
+                              size={17}
+                              color={currentNavId === item.id ? '#FFFFFF' : '#A4ACB6'}
+                            />
+                            <span>{item.label}</span>
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -351,7 +380,21 @@ export function App({ apiUrl = DEFAULT_API_URL }: { apiUrl?: string }) {
                 aria-controls="admin-sidebar"
                 onClick={() => setMobileNavOpen((prev) => !prev)}
               >
-                <span aria-hidden="true">☰</span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                  className="hamburger-icon"
+                >
+                  <path
+                    d="M2 4h12M2 8h12M2 12h12"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                </svg>
                 <span>Menu</span>
               </button>
               <div className="topbar-title">

@@ -13,9 +13,12 @@ import {
   ProviderDocument,
   ProviderJobSummary,
   ProviderOnboardingStatus,
+  ProviderServiceCatalogItem,
   ServiceArea,
   UpdateMeBody,
   UpdateMeBodySchema,
+  UpsertProviderServiceItem,
+  UpsertProviderServiceItemSchema,
 } from '@pariseva/shared';
 import { formatTemplate, PartnerTranslations, TranslationKey } from './i18n';
 
@@ -562,4 +565,282 @@ export function formatJobPayoutBreakdown(
     platformFeeFormatted: `-${formatPaise(safeCommissionPaise)}`,
     netPayoutFormatted: formatPaise(job.providerEarningPaise),
   };
+}
+
+/**
+ * Converts integer paise into a clean rupee string suitable for text inputs (e.g. 50000 -> "500", 50050 -> "500.50").
+ */
+export function paiseToRupeesInput(paise: number | null | undefined): string {
+  if (typeof paise !== 'number' || !Number.isFinite(paise) || paise < 0) {
+    return '';
+  }
+  const rounded = Math.round(paise);
+  if (rounded % 100 === 0) {
+    return String(rounded / 100);
+  }
+  return (rounded / 100).toFixed(2);
+}
+
+/**
+ * Parses a rupee input string into integer paise, returning null when empty or invalid.
+ */
+export function rupeesInputToPaise(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || !/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    return null;
+  }
+  const rupees = Number(trimmed);
+  if (!Number.isFinite(rupees) || rupees < 0) {
+    return null;
+  }
+  return Math.round(rupees * 100);
+}
+
+/**
+ * Formats optional Admin-configured min/max price bounds into a localized guidance string.
+ */
+export function formatServicePriceBounds(
+  minPricePaise: number | null | undefined,
+  maxPricePaise: number | null | undefined,
+  t: Pick<
+    PartnerTranslations,
+    'servicesBoundsBothTemplate' | 'servicesBoundsMinTemplate' | 'servicesBoundsMaxTemplate'
+  >,
+): string | null {
+  const hasMin = typeof minPricePaise === 'number' && Number.isFinite(minPricePaise);
+  const hasMax = typeof maxPricePaise === 'number' && Number.isFinite(maxPricePaise);
+  if (hasMin && hasMax) {
+    return formatTemplate(t.servicesBoundsBothTemplate, {
+      min: formatPaise(minPricePaise as number),
+      max: formatPaise(maxPricePaise as number),
+    });
+  }
+  if (hasMin) {
+    return formatTemplate(t.servicesBoundsMinTemplate, {
+      min: formatPaise(minPricePaise as number),
+    });
+  }
+  if (hasMax) {
+    return formatTemplate(t.servicesBoundsMaxTemplate, {
+      max: formatPaise(maxPricePaise as number),
+    });
+  }
+  return null;
+}
+
+export interface ServiceOfferingDraft {
+  serviceId: string;
+  isActive: boolean;
+  priceRupees: string;
+  durationMinutes: string;
+  customNotes: string;
+}
+
+export interface ServiceDraftFieldErrors {
+  priceError?: string;
+  durationError?: string;
+  notesError?: string;
+}
+
+export type ServiceCatalogValidationTexts = Pick<
+  PartnerTranslations,
+  | 'servicesInvalidPriceError'
+  | 'servicesPriceBelowMinError'
+  | 'servicesPriceAboveMaxError'
+  | 'servicesInvalidDurationError'
+  | 'servicesNotesTooLongError'
+>;
+
+/**
+ * Builds editable form drafts from the backend `getProviderServices()` catalog response.
+ */
+export function createInitialServiceDrafts(
+  items: ProviderServiceCatalogItem[],
+): Record<string, ServiceOfferingDraft> {
+  const drafts: Record<string, ServiceOfferingDraft> = {};
+  for (const item of items) {
+    const offering = item.offering;
+    drafts[item.serviceId] = {
+      serviceId: item.serviceId,
+      isActive: offering ? offering.isActive : false,
+      priceRupees: offering
+        ? paiseToRupeesInput(offering.customPricePaise)
+        : paiseToRupeesInput(item.minPricePaise),
+      durationMinutes: offering?.customDurationMinutes
+        ? String(offering.customDurationMinutes)
+        : String(item.durationMinutes),
+      customNotes: offering?.customNotes ?? '',
+    };
+  }
+  return drafts;
+}
+
+/**
+ * Validates one service offering draft against Admin price bounds and shared schema limits.
+ */
+export function validateServiceOfferingDraft(
+  item: ProviderServiceCatalogItem,
+  draft: ServiceOfferingDraft,
+  t: ServiceCatalogValidationTexts,
+):
+  | { ok: true; payload: UpsertProviderServiceItem | null }
+  | { ok: false; errors: ServiceDraftFieldErrors } {
+  const hasExistingOffering = item.offering !== null;
+  const trimmedNotes = draft.customNotes.trim();
+  const trimmedDuration = draft.durationMinutes.trim();
+
+  if (!draft.isActive && !hasExistingOffering) {
+    return { ok: true, payload: null };
+  }
+
+  const errors: ServiceDraftFieldErrors = {};
+
+  let parsedPaise = rupeesInputToPaise(draft.priceRupees);
+  if (!draft.isActive && hasExistingOffering && parsedPaise === null) {
+    parsedPaise = item.offering!.customPricePaise;
+  }
+
+  if (parsedPaise === null) {
+    errors.priceError = t.servicesInvalidPriceError;
+  } else if (draft.isActive) {
+    if (
+      typeof item.minPricePaise === 'number' &&
+      Number.isFinite(item.minPricePaise) &&
+      parsedPaise < item.minPricePaise
+    ) {
+      errors.priceError = formatTemplate(t.servicesPriceBelowMinError, {
+        min: formatPaise(item.minPricePaise),
+      });
+    } else if (
+      typeof item.maxPricePaise === 'number' &&
+      Number.isFinite(item.maxPricePaise) &&
+      parsedPaise > item.maxPricePaise
+    ) {
+      errors.priceError = formatTemplate(t.servicesPriceAboveMaxError, {
+        max: formatPaise(item.maxPricePaise),
+      });
+    }
+  }
+
+  let parsedDuration: number | null = null;
+  if (trimmedDuration.length > 0) {
+    if (!/^\d+$/.test(trimmedDuration)) {
+      errors.durationError = t.servicesInvalidDurationError;
+    } else {
+      const minutes = Number.parseInt(trimmedDuration, 10);
+      if (minutes < 1 || minutes > 480) {
+        errors.durationError = t.servicesInvalidDurationError;
+      } else {
+        parsedDuration = minutes;
+      }
+    }
+  }
+
+  if (trimmedNotes.length > 500) {
+    errors.notesError = t.servicesNotesTooLongError;
+  }
+
+  if (errors.priceError || errors.durationError || errors.notesError) {
+    return { ok: false, errors };
+  }
+
+  const candidate: UpsertProviderServiceItem = {
+    serviceId: item.serviceId,
+    customPricePaise: parsedPaise!,
+    customDurationMinutes: parsedDuration,
+    customNotes: trimmedNotes.length > 0 ? trimmedNotes : null,
+    isActive: draft.isActive,
+  };
+
+  const schemaResult = UpsertProviderServiceItemSchema.safeParse(candidate);
+  if (!schemaResult.success) {
+    return {
+      ok: false,
+      errors: { priceError: t.servicesInvalidPriceError },
+    };
+  }
+
+  return { ok: true, payload: schemaResult.data };
+}
+
+/**
+ * Validates all service drafts and constructs the `offerings` array for `updateProviderServices`.
+ */
+export function validateAndBuildServiceOfferingsPayload(
+  items: ProviderServiceCatalogItem[],
+  drafts: Record<string, ServiceOfferingDraft>,
+  t: ServiceCatalogValidationTexts,
+):
+  | { ok: true; offerings: UpsertProviderServiceItem[] }
+  | {
+      ok: false;
+      fieldErrors: Record<string, ServiceDraftFieldErrors>;
+      firstErrorServiceId: string;
+    } {
+  const offerings: UpsertProviderServiceItem[] = [];
+  const fieldErrors: Record<string, ServiceDraftFieldErrors> = {};
+  let firstErrorServiceId = '';
+
+  for (const item of items) {
+    const draft = drafts[item.serviceId] ?? {
+      serviceId: item.serviceId,
+      isActive: false,
+      priceRupees: '',
+      durationMinutes: String(item.durationMinutes),
+      customNotes: '',
+    };
+
+    const result = validateServiceOfferingDraft(item, draft, t);
+    if (!result.ok) {
+      fieldErrors[item.serviceId] = result.errors;
+      if (!firstErrorServiceId) {
+        firstErrorServiceId = item.serviceId;
+      }
+    } else if (result.payload) {
+      offerings.push(result.payload);
+    }
+  }
+
+  if (firstErrorServiceId) {
+    return { ok: false, fieldErrors, firstErrorServiceId };
+  }
+
+  return { ok: true, offerings };
+}
+
+export interface ProviderServiceCategoryGroup {
+  categoryId: string;
+  categoryName: string;
+  items: ProviderServiceCatalogItem[];
+}
+
+/**
+ * Groups Admin-defined catalog services cleanly by category while preserving order.
+ */
+export function groupProviderServicesByCategory(
+  items: ProviderServiceCatalogItem[],
+): ProviderServiceCategoryGroup[] {
+  const groups = new Map<string, ProviderServiceCategoryGroup>();
+  for (const item of items) {
+    const categoryId = item.categoryId;
+    const categoryName = item.categoryName?.trim() || 'Services';
+    const existing = groups.get(categoryId);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      groups.set(categoryId, {
+        categoryId,
+        categoryName,
+        items: [item],
+      });
+    }
+  }
+  return Array.from(groups.values());
+}
+
+/**
+ * Counts how many Admin-defined services the partner currently offers as active.
+ */
+export function countActivePricedServices(items: ProviderServiceCatalogItem[]): number {
+  return items.filter((item) => item.offering?.isActive).length;
 }

@@ -7,14 +7,22 @@ import {
   ServiceDetail,
 } from '@pariseva/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   calculateCartCheckoutPricing,
-  calculateCartItemUnitPaise,
   CustomerCartState,
   getCartItemKey,
   isConfirmedSlotValid,
+  resolveCartLinePaiseList,
 } from '../cart';
+import {
+  ActionButton,
+  SectionHeader,
+  SkeletonBlock,
+  SkeletonCardList,
+  StatusPill,
+  StatusPillTone,
+} from '../components/UiKit';
 import {
   AuthedRunner,
   extractErrorMessage,
@@ -25,7 +33,8 @@ import {
   ShowToastFn,
 } from '../helpers';
 import { CustomerTranslations } from '../i18n';
-import { COLORS, sharedStyles } from '../theme';
+import { useResponsiveLayout } from '../responsive';
+import { CARD_SHADOW, COLORS, sharedStyles } from '../theme';
 
 interface CheckoutScreenProps {
   t: CustomerTranslations;
@@ -41,6 +50,17 @@ interface CheckoutScreenProps {
   onShowToast: ShowToastFn;
 }
 
+function getTierPillTone(tier: string): StatusPillTone {
+  const normalized = tier.trim().toLowerCase();
+  if (normalized === 'gold') {
+    return 'gold';
+  }
+  if (normalized === 'silver') {
+    return 'accent';
+  }
+  return 'neutral';
+}
+
 export function CheckoutScreen({
   t,
   language,
@@ -51,6 +71,7 @@ export function CheckoutScreen({
   onBookingCreated,
   onShowToast,
 }: CheckoutScreenProps) {
+  const layout = useResponsiveLayout();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
 
@@ -68,6 +89,12 @@ export function CheckoutScreen({
     () =>
       confirmedSlot ? (addresses.find((a) => a.id === confirmedSlot.addressId) ?? null) : null,
     [addresses, confirmedSlot],
+  );
+
+  const serviceIdsList = useMemo(() => cart.items.map((item) => item.service.id), [cart.items]);
+  const serviceIdsKey = useMemo(
+    () => Array.from(new Set(serviceIdsList)).sort().join(','),
+    [serviceIdsList],
   );
 
   // Load saved addresses on mount
@@ -99,7 +126,7 @@ export function CheckoutScreen({
     };
   }, [onShowToast, runAuthed, t.genericError]);
 
-  // Fetch available providers once address & slot are present on Checkout
+  // Fetch available providers with cart serviceIds once address & slot are present
   useEffect(() => {
     if (loadingInitial || !confirmedSlot) {
       return;
@@ -114,6 +141,7 @@ export function CheckoutScreen({
       client.listAvailableProviders({
         areaId: activeSlot.areaId,
         categoryId: activeSlot.categoryId,
+        serviceIds: serviceIdsList,
         slotDate: activeSlot.slotDate,
         slotStart: activeSlot.slotStart,
         lat: confirmedAddress?.lat,
@@ -150,17 +178,11 @@ export function CheckoutScreen({
     confirmedSlot,
     loadingInitial,
     runAuthed,
+    serviceIdsList,
     t.genericError,
   ]);
 
   // Ensure cart items have area-specific pricing matching the confirmedSlot's areaId
-  const serviceIdsKey = useMemo(
-    () =>
-      Array.from(new Set(cart.items.map((item) => item.service.id)))
-        .sort()
-        .join(','),
-    [cart.items],
-  );
   const needsAreaPriceRefresh = useMemo(
     () =>
       Boolean(
@@ -202,7 +224,29 @@ export function CheckoutScreen({
     };
   }, [confirmedSlot, needsAreaPriceRefresh, onRefreshAreaPricing, runAuthed, serviceIdsKey]);
 
-  const checkoutPricing = useMemo(() => calculateCartCheckoutPricing(cart), [cart]);
+  const selectedProvider = useMemo(
+    () =>
+      preferredProviderId
+        ? (providers.find((p) => p.providerId === preferredProviderId) ?? null)
+        : null,
+    [preferredProviderId, providers],
+  );
+
+  const linePaiseList = useMemo(
+    () => resolveCartLinePaiseList(cart, selectedProvider),
+    [cart, selectedProvider],
+  );
+
+  const checkoutPricing = useMemo(
+    () => calculateCartCheckoutPricing(cart, selectedProvider),
+    [cart, selectedProvider],
+  );
+
+  const hasPartnerCustomPrice = Boolean(
+    selectedProvider &&
+    (selectedProvider.estimatedSubtotalPaise != null ||
+      (selectedProvider.serviceOfferings?.length ?? 0) > 0),
+  );
 
   const handlePlaceBooking = useCallback(async () => {
     setCheckoutError(null);
@@ -220,7 +264,7 @@ export function CheckoutScreen({
       slotEnd: confirmedSlot.slotEnd,
       items: cart.items.map((item) => ({
         serviceId: item.service.id,
-        quantity: item.quantity,
+        quantity: 1,
         optionIds: item.selectedOptionIds,
       })),
       preferredProviderId,
@@ -258,196 +302,304 @@ export function CheckoutScreen({
     t.genericError,
   ]);
 
-  return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={sharedStyles.card}>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.title}>{t.checkoutTitle}</Text>
-          <Pressable style={sharedStyles.secondaryButton} onPress={onBack} testID="checkout-back">
-            <Text style={sharedStyles.secondaryButtonText}>{t.backToCart}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* 1. Selected Cart Services */}
-      <View style={sharedStyles.card}>
-        <Text style={sharedStyles.sectionTitle}>{t.selectedServicesLabel}</Text>
-        {cart.items.map((item) => {
-          const itemKey = getCartItemKey(item.service.id, item.selectedOptionIds);
-          const unitPaise = calculateCartItemUnitPaise(item);
-          const optionNames = item.service.options
-            .filter((opt) => item.selectedOptionIds.includes(opt.id))
-            .map((opt) => opt.name);
-          return (
-            <View key={itemKey} style={sharedStyles.subCard}>
-              <View style={sharedStyles.rowBetween}>
-                <Text style={styles.itemTitle}>
-                  {getLocalizedName(item.service.nameEn, item.service.nameLocal, language)} ×{' '}
-                  {item.quantity}
-                </Text>
-                <Text style={styles.priceText}>{formatPaise(unitPaise * item.quantity)}</Text>
-              </View>
-              {optionNames.length > 0 ? (
-                <Text style={sharedStyles.mutedText}>{optionNames.join(' · ')}</Text>
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
-
-      {/* 2. Locked Address & Confirmed Timeslot */}
-      <View style={sharedStyles.card}>
-        <View style={[sharedStyles.rowBetween, styles.lockedHeader]}>
-          <Text style={sharedStyles.sectionTitle}>{t.timeslotConfirmedLabel}</Text>
-          <Pressable
-            style={sharedStyles.secondaryButton}
+  const headerCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.checkoutTitle}
+        rightSlot={
+          <ActionButton
+            label={t.backToCart}
+            variant="secondary"
+            compact
             onPress={onBack}
-            testID="checkout-change-slot"
-          >
-            <Text style={sharedStyles.secondaryButtonText}>{t.changeLabel}</Text>
-          </Pressable>
-        </View>
+            testID="checkout-back"
+          />
+        }
+      />
+    </View>
+  );
 
-        {loadingInitial ? (
-          <ActivityIndicator size="small" color={COLORS.primary} />
-        ) : confirmedSlot ? (
-          <View style={styles.confirmedBox} testID="checkout-confirmed-slot">
-            <Text style={styles.confirmedBadgeText}>
-              ✓ {confirmedSlot.slotDate} · {confirmedSlot.slotStart}–{confirmedSlot.slotEnd}
-            </Text>
-            {confirmedAddress ? (
-              <Text style={sharedStyles.metaText}>
-                {t.addressLabels[confirmedAddress.label]} · {confirmedAddress.houseNo},{' '}
-                {confirmedAddress.street}
-                {confirmedAddress.landmark ? ` (${confirmedAddress.landmark})` : ''} ·{' '}
-                {confirmedAddress.pincode}
+  const servicesCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.selectedServicesLabel}
+        rightSlot={
+          hasPartnerCustomPrice && selectedProvider ? (
+            <StatusPill label={t.partnerCustomQuoteLabel} tone="accent" />
+          ) : undefined
+        }
+      />
+      {cart.items.map((item, idx) => {
+        const itemKey = getCartItemKey(item.service.id, item.selectedOptionIds);
+        const linePaise = linePaiseList[idx] ?? 0;
+        const selectedOptionObjects = item.service.options.filter((opt) =>
+          item.selectedOptionIds.includes(opt.id),
+        );
+        return (
+          <View key={itemKey} style={sharedStyles.subCard}>
+            <View style={sharedStyles.rowBetween}>
+              <Text style={styles.itemTitle}>
+                {getLocalizedName(item.service.nameEn, item.service.nameLocal, language)}
               </Text>
+              <Text style={styles.priceText}>{formatPaise(linePaise)}</Text>
+            </View>
+            {selectedOptionObjects.length > 0 ? (
+              <View style={[sharedStyles.rowWrap, styles.optionPillsRow]}>
+                {selectedOptionObjects.map((opt) => (
+                  <StatusPill key={opt.id} label={opt.name} tone="accent" />
+                ))}
+              </View>
             ) : null}
           </View>
-        ) : (
-          <Text style={sharedStyles.errorBanner}>{t.confirmTimeslotFirstError}</Text>
-        )}
-      </View>
+        );
+      })}
+    </View>
+  );
 
-      {/* 3. Choose Your Service Provider */}
-      <View style={sharedStyles.card} testID="provider-selection-card">
-        <Text style={sharedStyles.sectionTitle}>{t.chooseProviderTitle}</Text>
+  const slotCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.timeslotConfirmedLabel}
+        rightSlot={
+          <ActionButton
+            label={t.changeLabel}
+            variant="secondary"
+            compact
+            onPress={onBack}
+            testID="checkout-change-slot"
+          />
+        }
+      />
 
-        <Pressable
-          style={[
-            sharedStyles.subCard,
-            preferredProviderId === undefined && sharedStyles.subCardSelected,
-          ]}
-          onPress={() => setPreferredProviderId(undefined)}
-          testID="provider-option-auto"
-        >
-          <View style={sharedStyles.rowBetween}>
-            <Text style={styles.providerOptionTitle}>{t.fastestAvailableProvider}</Text>
-            {preferredProviderId === undefined ? <Text style={styles.selectedMark}>✓</Text> : null}
-          </View>
-          <Text style={sharedStyles.mutedText}>{t.fastestAvailableProviderDesc}</Text>
-        </Pressable>
-
-        {loadingProviders ? (
-          <View style={styles.loadingProvidersRow}>
-            <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={sharedStyles.metaText}>{t.loadingLabel}</Text>
-          </View>
-        ) : providersError ? (
-          <Text style={sharedStyles.warnBanner}>{providersError}</Text>
-        ) : providers.length === 0 ? (
-          <Text style={sharedStyles.mutedText}>{t.noSpecificProvidersAvailable}</Text>
-        ) : (
-          providers.map((provider) => {
-            const selected = preferredProviderId === provider.providerId;
-            const formatted = formatProviderDetails(provider, {
-              fromPrefix: t.providerFromPrefix,
-              kmAwaySuffix: t.providerKmAwaySuffix,
-              jobsDoneSuffix: t.providerJobsDoneSuffix,
-              reliableSuffix: t.providerReliableSuffix,
-            });
-            return (
-              <Pressable
-                key={provider.providerId}
-                style={[sharedStyles.subCard, selected && sharedStyles.subCardSelected]}
-                onPress={() => setPreferredProviderId(provider.providerId)}
-                testID={`provider-option-${provider.providerId}`}
-              >
-                <View style={sharedStyles.rowBetween}>
-                  <Text style={styles.providerOptionTitle}>{provider.fullName}</Text>
-                  <Text style={styles.tierBadge}>{formatted.tierLabel}</Text>
-                </View>
-                {formatted.originDistanceText ? (
-                  <Text style={sharedStyles.metaText}>{formatted.originDistanceText}</Text>
-                ) : null}
-                <Text style={sharedStyles.mutedText}>
-                  {formatted.experienceText ? `${formatted.experienceText} · ` : ''}
-                  {formatted.reliabilityText}
-                </Text>
-              </Pressable>
-            );
-          })
-        )}
-      </View>
-
-      {/* 4. Special Notes */}
-      <View style={sharedStyles.card}>
-        <Text style={sharedStyles.fieldLabel}>{t.notesLabel}</Text>
-        <TextInput
-          style={[sharedStyles.input, sharedStyles.textArea, styles.notesInput]}
-          value={notes}
-          onChangeText={setNotes}
-          placeholder={t.notesPlaceholder}
-          placeholderTextColor={COLORS.placeholder}
-          multiline
-          maxLength={1000}
-          testID="checkout-notes-input"
-        />
-      </View>
-
-      {/* 5. Price Summary & Place Booking */}
-      <View style={sharedStyles.card}>
-        <Text style={sharedStyles.sectionTitle}>{t.priceSummaryTitle}</Text>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.metaText}>{t.subtotalLabel}</Text>
-          <Text style={styles.priceText}>{formatPaise(checkoutPricing.subtotalPaise)}</Text>
-        </View>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.metaText}>{t.visitingCharge}</Text>
-          <Text style={styles.priceText}>{formatPaise(checkoutPricing.visitingChargePaise)}</Text>
-        </View>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.metaText}>{t.gstLabel}</Text>
-          <Text style={styles.priceText}>{formatPaise(checkoutPricing.gstPaise)}</Text>
-        </View>
-        <View style={sharedStyles.divider} />
-        <View style={[sharedStyles.rowBetween, styles.totalRow]}>
-          <Text style={styles.totalLabel}>{t.totalLabel}</Text>
-          <Text style={styles.totalValue} testID="checkout-total">
-            {formatPaise(checkoutPricing.totalPaise)}
+      {loadingInitial ? (
+        <SkeletonBlock width="100%" height={48} borderRadius={10} />
+      ) : confirmedSlot ? (
+        <View style={styles.confirmedBox} testID="checkout-confirmed-slot">
+          <Text style={styles.confirmedBadgeText}>
+            ✓ {confirmedSlot.slotDate} · {confirmedSlot.slotStart}–{confirmedSlot.slotEnd}
           </Text>
+          {confirmedAddress ? (
+            <Text style={sharedStyles.metaText}>
+              {t.addressLabels[confirmedAddress.label]} · {confirmedAddress.houseNo},{' '}
+              {confirmedAddress.street}
+              {confirmedAddress.landmark ? ` (${confirmedAddress.landmark})` : ''} ·{' '}
+              {confirmedAddress.pincode}
+            </Text>
+          ) : null}
         </View>
+      ) : (
+        <Text style={sharedStyles.errorBanner}>{t.confirmTimeslotFirstError}</Text>
+      )}
+    </View>
+  );
 
-        <Text style={sharedStyles.successBanner} testID="checkout-pay-after-service-note">
-          {t.payAfterServiceNote}
+  const providerCard = (
+    <View
+      style={[sharedStyles.card, { padding: layout.cardPadding }]}
+      testID="provider-selection-card"
+    >
+      <SectionHeader title={t.chooseProviderTitle} />
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.providerCard,
+          preferredProviderId === undefined && styles.providerCardSelected,
+          pressed && styles.pressedScale,
+        ]}
+        onPress={() => setPreferredProviderId(undefined)}
+        testID="provider-option-auto"
+      >
+        <View style={sharedStyles.rowBetween}>
+          <Text style={styles.providerOptionTitle}>{t.fastestAvailableProvider}</Text>
+          {preferredProviderId === undefined ? <StatusPill label="✓" tone="accent" /> : null}
+        </View>
+        <Text style={[sharedStyles.mutedText, styles.providerAutoDesc]}>
+          {t.fastestAvailableProviderDesc}
         </Text>
+      </Pressable>
 
-        {checkoutError ? <Text style={sharedStyles.errorBanner}>{checkoutError}</Text> : null}
+      {loadingProviders ? (
+        <SkeletonCardList count={2} compact={layout.isCompact} />
+      ) : providersError ? (
+        <Text style={sharedStyles.warnBanner}>{providersError}</Text>
+      ) : providers.length === 0 ? (
+        <Text style={sharedStyles.mutedText}>{t.noSpecificProvidersAvailable}</Text>
+      ) : (
+        providers.map((provider) => {
+          const selected = preferredProviderId === provider.providerId;
+          const formatted = formatProviderDetails(provider, {
+            fromPrefix: t.providerFromPrefix,
+            kmAwaySuffix: t.providerKmAwaySuffix,
+            jobsDoneSuffix: t.providerJobsDoneSuffix,
+            reliableSuffix: t.providerReliableSuffix,
+          });
+          const travelEtaMins =
+            typeof provider.distanceKm === 'number' && Number.isFinite(provider.distanceKm)
+              ? Math.max(5, Math.round((provider.distanceKm / 25) * 60))
+              : null;
+          const highlights = provider.customHighlights?.filter((note) => note.trim().length > 0);
 
-        <Pressable
-          style={[sharedStyles.primaryButton, placingBooking && sharedStyles.buttonDisabled]}
-          onPress={() => void handlePlaceBooking()}
-          disabled={placingBooking}
-          testID="place-booking-button"
-        >
-          {placingBooking ? (
-            <ActivityIndicator color={COLORS.white} />
-          ) : (
-            <Text style={sharedStyles.primaryButtonText}>{t.placeBookingButton}</Text>
-          )}
-        </Pressable>
+          return (
+            <Pressable
+              key={provider.providerId}
+              style={({ pressed }) => [
+                styles.providerCard,
+                selected && styles.providerCardSelected,
+                pressed && styles.pressedScale,
+              ]}
+              onPress={() => setPreferredProviderId(provider.providerId)}
+              testID={`provider-option-${provider.providerId}`}
+            >
+              {/* Top: Name + Tier + Verified + Partner Quote Price */}
+              <View style={styles.providerTopRow}>
+                <View style={styles.providerIdentityCol}>
+                  <View style={[sharedStyles.rowWrap, styles.providerBadgeRow]}>
+                    <Text style={styles.providerOptionTitle}>{provider.fullName}</Text>
+                    <StatusPill label={`✓ ${t.verifiedBadge}`} tone="success" />
+                    <StatusPill label={formatted.tierLabel} tone={getTierPillTone(provider.tier)} />
+                  </View>
+                </View>
+
+                <View style={styles.providerQuoteCol}>
+                  {provider.estimatedSubtotalPaise != null ? (
+                    <Text
+                      style={styles.providerQuotePrice}
+                      testID={`provider-price-${provider.providerId}`}
+                    >
+                      {formatPaise(provider.estimatedSubtotalPaise)}
+                    </Text>
+                  ) : null}
+                  {provider.customDurationMinutes != null ? (
+                    <Text style={sharedStyles.mutedText}>
+                      {provider.customDurationMinutes} {t.durationMins}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+
+              {/* Metrics row: Rating, Completed Jobs, Reliability */}
+              <Text style={styles.providerMetricsText}>
+                {formatted.experienceText ? `${formatted.experienceText} · ` : ''}
+                {formatted.reliabilityText}
+              </Text>
+
+              {/* Origin Area & Distance / ETA */}
+              {formatted.originDistanceText ? (
+                <Text style={sharedStyles.metaText}>
+                  {formatted.originDistanceText}
+                  {travelEtaMins !== null ? ` · ~${travelEtaMins} ${t.etaMinutesSuffix}` : ''}
+                </Text>
+              ) : null}
+
+              {/* Custom Partner Highlights */}
+              {highlights && highlights.length > 0 ? (
+                <View style={styles.highlightsBox}>
+                  <Text style={styles.highlightsLabel}>{t.partnerHighlightsTitle}</Text>
+                  {highlights.map((note, idx) => (
+                    <Text key={idx} style={styles.highlightItem}>
+                      • {note}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+            </Pressable>
+          );
+        })
+      )}
+    </View>
+  );
+
+  const notesCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <Text style={sharedStyles.fieldLabel}>{t.notesLabel}</Text>
+      <TextInput
+        style={[sharedStyles.input, sharedStyles.textArea, styles.notesInput]}
+        value={notes}
+        onChangeText={setNotes}
+        placeholder={t.notesPlaceholder}
+        placeholderTextColor={COLORS.placeholder}
+        multiline
+        maxLength={1000}
+        testID="checkout-notes-input"
+      />
+    </View>
+  );
+
+  const summaryCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.priceSummaryTitle}
+        rightSlot={
+          hasPartnerCustomPrice && selectedProvider ? (
+            <StatusPill
+              label={`${t.partnerCustomQuoteLabel}: ${selectedProvider.fullName}`}
+              tone="accent"
+              testID="checkout-partner-quote-badge"
+            />
+          ) : undefined
+        }
+      />
+      <View style={sharedStyles.rowBetween}>
+        <Text style={sharedStyles.metaText}>{t.subtotalLabel}</Text>
+        <Text style={styles.priceText} testID="checkout-subtotal">
+          {formatPaise(checkoutPricing.subtotalPaise)}
+        </Text>
       </View>
+      <View style={sharedStyles.rowBetween}>
+        <Text style={sharedStyles.metaText}>{t.visitingCharge}</Text>
+        <Text style={styles.priceText}>{formatPaise(checkoutPricing.visitingChargePaise)}</Text>
+      </View>
+      <View style={sharedStyles.rowBetween}>
+        <Text style={sharedStyles.metaText}>{t.gstLabel}</Text>
+        <Text style={styles.priceText}>{formatPaise(checkoutPricing.gstPaise)}</Text>
+      </View>
+      <View style={sharedStyles.divider} />
+      <View style={[sharedStyles.rowBetween, styles.totalRow]}>
+        <Text style={styles.totalLabel}>{t.totalLabel}</Text>
+        <Text style={styles.totalValue} testID="checkout-total">
+          {formatPaise(checkoutPricing.totalPaise)}
+        </Text>
+      </View>
+
+      <Text style={sharedStyles.successBanner} testID="checkout-pay-after-service-note">
+        {t.payAfterServiceNote}
+      </Text>
+
+      {checkoutError ? <Text style={sharedStyles.errorBanner}>{checkoutError}</Text> : null}
+
+      <ActionButton
+        label={t.placeBookingButton}
+        busyLabel={t.placingBooking}
+        busy={placingBooking}
+        variant="primary"
+        onPress={() => void handlePlaceBooking()}
+        testID="place-booking-button"
+      />
+    </View>
+  );
+
+  return (
+    <View style={[styles.container, { maxWidth: layout.contentMaxWidth }]}>
+      {headerCard}
+      {layout.isSplitPane ? (
+        <View style={styles.splitContainer}>
+          <View style={styles.splitLeft}>
+            {servicesCard}
+            {slotCard}
+            {providerCard}
+            {notesCard}
+          </View>
+          <View style={styles.splitRight}>{summaryCard}</View>
+        </View>
+      ) : (
+        <>
+          {servicesCard}
+          {slotCard}
+          {providerCard}
+          {notesCard}
+          {summaryCard}
+        </>
+      )}
     </View>
   );
 }
@@ -457,20 +609,32 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
+  splitContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  splitLeft: {
+    flex: 1.35,
+  },
+  splitRight: {
+    flex: 1,
+  },
   itemTitle: {
     fontSize: 14,
     fontWeight: '700',
     color: COLORS.text,
     flex: 1,
   },
-  lockedHeader: {
-    marginBottom: 8,
+  optionPillsRow: {
+    marginTop: 8,
   },
   confirmedBox: {
     backgroundColor: COLORS.successBg,
     borderWidth: 1,
     borderColor: COLORS.successBorder,
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 12,
     gap: 6,
   },
@@ -479,38 +643,85 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.successText,
   },
-  loadingProvidersRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
+  providerCard: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    padding: 14,
+    backgroundColor: COLORS.surface,
+    marginBottom: 10,
+    gap: 6,
+    ...CARD_SHADOW,
   },
-  providerOptionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
+  providerCardSelected: {
+    borderColor: COLORS.accent,
+    borderWidth: 1.5,
+    backgroundColor: COLORS.accentSoft,
+  },
+  pressedScale: {
+    opacity: 0.94,
+    transform: [{ scale: 0.99 }],
+  },
+  providerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  providerIdentityCol: {
     flex: 1,
   },
-  selectedMark: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.accent,
+  providerBadgeRow: {
+    gap: 6,
   },
-  tierBadge: {
+  providerOptionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  providerQuoteCol: {
+    alignItems: 'flex-end',
+  },
+  providerQuotePrice: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.accentDark,
+  },
+  providerAutoDesc: {
+    marginTop: 2,
+  },
+  providerMetricsText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  highlightsBox: {
+    marginTop: 4,
+    backgroundColor: COLORS.bg,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 10,
+    gap: 3,
+  },
+  highlightsLabel: {
     fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.accent,
-    backgroundColor: COLORS.accentBadge,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
+    fontWeight: '800',
+    color: COLORS.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  highlightItem: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.text,
   },
   notesInput: {
     marginBottom: 0,
   },
   priceText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
   },
   totalRow: {
@@ -518,12 +729,12 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   totalValue: {
     fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.accent,
+    fontWeight: '800',
+    color: COLORS.accentDark,
   },
 });

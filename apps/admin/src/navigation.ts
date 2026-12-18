@@ -32,6 +32,12 @@ export interface AdminNavItem {
   description: string;
 }
 
+export const MOBILE_NAV_BREAKPOINT_PX = 900;
+
+export function shouldUseDrawerNav(viewportWidth: number): boolean {
+  return viewportWidth <= MOBILE_NAV_BREAKPOINT_PX;
+}
+
 export const ALL_ADMIN_ROLES: readonly AdminSubRole[] = [
   'super_admin',
   'operations',
@@ -73,10 +79,11 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     id: 'catalog',
-    label: 'Catalog & Pricing',
+    label: 'Catalog & Templates',
     section: 'marketplace',
     allowedRoles: ['super_admin', 'catalog'],
-    description: 'Configure categories, services, options, area prices, rate cards, and banners.',
+    description:
+      'Define categories, service templates with optional price guardrails, rate cards, and banners.',
   },
   {
     id: 'providers',

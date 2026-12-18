@@ -8,7 +8,8 @@ import {
   ServiceArea,
 } from '@pariseva/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { ActionButton, SkeletonCardList, StatusPill } from '../components/UiKit';
 import { pickUploadFilePayload } from '../filePicker';
 import {
   extractErrorMessage,
@@ -26,6 +27,7 @@ import {
   validatePincodeInput,
 } from '../helpers';
 import { formatTemplate, TranslationKey } from '../i18n';
+import { useResponsiveLayout } from '../responsive';
 import { partnerStyles as styles } from '../styles';
 import { PartnerScreenBaseProps } from '../types';
 
@@ -35,6 +37,8 @@ export interface KycOnboardingScreenProps extends PartnerScreenBaseProps {
   onStatusUpdated: (status: ProviderStatusResponse) => void;
   onProfileNameUpdated?: (fullName: string) => void;
   onBack?: () => void;
+  hasConfiguredServices?: boolean | null;
+  onOpenServices?: () => void;
 }
 
 const DOC_LABEL_KEYS: Record<ProviderDocType, TranslationKey> = {
@@ -63,7 +67,10 @@ export function KycOnboardingScreen({
   onStatusUpdated,
   onProfileNameUpdated,
   onBack,
+  hasConfiguredServices,
+  onOpenServices,
 }: KycOnboardingScreenProps) {
+  const layout = useResponsiveLayout();
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<OnboardingWizardStep>(1);
   const [editingRejectedDetails, setEditingRejectedDetails] = useState(false);
@@ -395,29 +402,17 @@ export function KycOnboardingScreen({
   const showTracker = shouldShowVerificationTracker(onboardingStatus) && !editingRejectedDetails;
 
   const renderStatusBadge = () => (
-    <View
-      style={[
-        styles.onboardingBadge,
+    <StatusPill
+      label={t[getOnboardingStatusKey(onboardingStatus)]}
+      tone={
         onboardingStatus === 'active' || onboardingStatus === 'approved'
-          ? styles.statusBadgeApproved
+          ? 'success'
           : onboardingStatus === 'rejected' || onboardingStatus === 'suspended'
-            ? styles.statusBadgeRejected
-            : null,
-      ]}
-    >
-      <Text
-        style={[
-          styles.onboardingBadgeText,
-          onboardingStatus === 'active' || onboardingStatus === 'approved'
-            ? styles.statusBadgeApprovedText
-            : onboardingStatus === 'rejected' || onboardingStatus === 'suspended'
-              ? styles.statusBadgeRejectedText
-              : null,
-        ]}
-      >
-        {t[getOnboardingStatusKey(onboardingStatus)]}
-      </Text>
-    </View>
+            ? 'danger'
+            : 'warning'
+      }
+      compact
+    />
   );
 
   const renderDocCard = (docType: ProviderDocType, allowUpload: boolean) => {
@@ -585,19 +580,39 @@ export function KycOnboardingScreen({
           <Text style={styles.sectionSubtitle}>{t.kycSubtitle}</Text>
         </View>
         {onBack ? (
-          <Pressable style={styles.smallButton} onPress={onBack} testID="kyc-back-button">
-            <Text style={styles.smallButtonText}>{t.backToDashboardButton}</Text>
-          </Pressable>
+          <ActionButton
+            label={t.backToDashboardButton}
+            onPress={onBack}
+            variant="secondary"
+            size="sm"
+            testID="kyc-back-button"
+          />
         ) : null}
       </View>
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#5b21b6" />
-          <Text style={styles.loadingText}>{t.loadingLabel}</Text>
-        </View>
+        <SkeletonCardList count={3} compact={layout.compact} testID="kyc-skeleton" />
       ) : showTracker ? (
-        renderVerificationTracker()
+        <View>
+          {renderVerificationTracker()}
+          {selectedCategoryIds.length > 0 && hasConfiguredServices === false && onOpenServices ? (
+            <View style={[styles.infoBox, { marginTop: 12 }]} testID="kyc-services-nudge">
+              <Text style={[styles.metaValue, { color: '#5b21b6', marginBottom: 4 }]}>
+                {t.kycServicesNudgeTitle}
+              </Text>
+              <Text style={[styles.infoText, { marginBottom: 10 }]}>
+                {t.kycServicesNudgeSubtitle}
+              </Text>
+              <ActionButton
+                label={t.servicesSetupBannerButton}
+                onPress={onOpenServices}
+                variant="primary"
+                size="sm"
+                testID="kyc-open-services-button"
+              />
+            </View>
+          ) : null}
+        </View>
       ) : (
         <View testID="kyc-wizard">
           {/* Wizard Progress Header */}
@@ -640,13 +655,17 @@ export function KycOnboardingScreen({
               />
 
               <Text style={styles.fieldLabel}>{t.kycCategoriesTitle}</Text>
-              <View style={styles.selectableList}>
+              <View style={layout.isSplitPane ? styles.twoColGrid : styles.selectableList}>
                 {categories.map((cat) => {
                   const selected = selectedCategoryIds.includes(cat.id);
                   return (
                     <Pressable
                       key={cat.id}
-                      style={[styles.selectableCard, selected && styles.selectableCardSelected]}
+                      style={[
+                        styles.selectableCard,
+                        layout.isSplitPane && styles.twoColItem,
+                        selected && styles.selectableCardSelected,
+                      ]}
                       onPress={() => toggleCategory(cat.id)}
                       testID={`kyc-category-${cat.slug}`}
                     >
@@ -671,16 +690,15 @@ export function KycOnboardingScreen({
                 })}
               </View>
 
-              <Pressable
-                style={[styles.primaryButton, savingStep && styles.buttonDisabled]}
+              <ActionButton
+                label={savingStep ? t.kycSavingButton : t.kycSavePrefsButton}
                 onPress={() => void handleStep1Continue()}
+                variant="primary"
+                loading={savingStep}
                 disabled={savingStep}
+                style={{ marginTop: 6 }}
                 testID="kyc-step-next-button"
-              >
-                <Text style={styles.primaryButtonText}>
-                  {savingStep ? t.kycSavingButton : t.kycSavePrefsButton}
-                </Text>
-              </Pressable>
+              />
             </View>
           ) : null}
 
@@ -689,6 +707,26 @@ export function KycOnboardingScreen({
             <View testID="kyc-step-2">
               <Text style={styles.subSectionTitle}>{t.kycStep2Title}</Text>
               <Text style={styles.sectionSubtitle}>{t.kycStep2Subtitle}</Text>
+
+              {selectedCategoryIds.length > 0 &&
+              hasConfiguredServices === false &&
+              onOpenServices ? (
+                <View style={styles.infoBox} testID="kyc-step2-services-nudge">
+                  <Text style={[styles.metaValue, { color: '#5b21b6', marginBottom: 4 }]}>
+                    {t.kycServicesNudgeTitle}
+                  </Text>
+                  <Text style={[styles.infoText, { marginBottom: 8 }]}>
+                    {t.kycServicesNudgeSubtitle}
+                  </Text>
+                  <ActionButton
+                    label={t.servicesSetupBannerButton}
+                    onPress={onOpenServices}
+                    variant="secondary"
+                    size="sm"
+                    testID="kyc-step2-open-services-button"
+                  />
+                </View>
+              ) : null}
 
               <View style={[styles.row, { marginBottom: 10 }]}>
                 <TextInput

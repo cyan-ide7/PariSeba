@@ -1,6 +1,10 @@
 import {
+  AuthConfigResponseSchema,
+  FirebaseAuthVerifyBodySchema,
+  LanguageCode,
   LogoutBodySchema,
   LogoutResponseSchema,
+  MobileRole,
   OtpRequestBodySchema,
   OtpRequestResponseSchema,
   OtpVerifyBodySchema,
@@ -21,6 +25,7 @@ import {
   signAccessToken,
   verifySha256Hex,
 } from '../../services/crypto.js';
+import type { FirebaseIdTokenVerifier } from '../../services/firebaseAuth.js';
 import type { SmsSender } from '../../services/sms.js';
 
 const OTP_EXPIRY_SECONDS = 300;
@@ -33,14 +38,86 @@ export interface AuthRouterDeps {
   authStore: AuthStore;
   smsSender: SmsSender;
   jwtSecret: string;
+  firebaseVerifier?: FirebaseIdTokenVerifier;
+  firebasePhoneAuthEnabled?: boolean;
+}
+
+async function completeMobileSignIn(params: {
+  authStore: AuthStore;
+  jwtSecret: string;
+  phone: string;
+  role: MobileRole;
+  preferredLanguage?: LanguageCode;
+}) {
+  const { authStore, jwtSecret, phone, role, preferredLanguage } = params;
+  let user = await authStore.findUserByPhone(phone);
+  let isNewUser = false;
+
+  if (!user) {
+    user = await authStore.createMobileUser({
+      phone,
+      role,
+      preferredLanguage,
+    });
+    isNewUser = true;
+  } else {
+    if (user.primaryRole !== role) {
+      throw new HttpError(
+        403,
+        'ROLE_MISMATCH',
+        'This mobile number is registered under a different account type.',
+      );
+    }
+    if (user.status !== 'active') {
+      throw new HttpError(403, 'USER_SUSPENDED', 'User account is suspended');
+    }
+    if (preferredLanguage && preferredLanguage !== user.preferredLanguage) {
+      user = await authStore.updateUserPreferredLanguage(user.id, preferredLanguage);
+    }
+  }
+
+  const tokens = await issueSessionTokens({
+    authStore,
+    jwtSecret,
+    user,
+    adminRoles: [],
+  });
+
+  return {
+    ...tokens,
+    user: toUserSummary(user),
+    isNewUser,
+  };
 }
 
 export function createAuthRouter(deps: AuthRouterDeps): Router {
   const router = Router();
-  const { authStore, smsSender, jwtSecret } = deps;
+  const {
+    authStore,
+    smsSender,
+    jwtSecret,
+    firebaseVerifier,
+    firebasePhoneAuthEnabled = false,
+  } = deps;
+
+  router.get('/config', (_req, res) => {
+    const payload = AuthConfigResponseSchema.parse({
+      otpProvider: firebasePhoneAuthEnabled ? 'firebase' : 'server',
+      firebasePhoneAuthEnabled,
+    });
+    res.status(200).json(payload);
+  });
 
   router.post('/otp/request', async (req, res, next) => {
     try {
+      if (firebasePhoneAuthEnabled) {
+        throw new HttpError(
+          400,
+          'FIREBASE_OTP_REQUIRED',
+          'Phone OTP must be verified through Firebase Phone Auth.',
+        );
+      }
+
       const { phone, role } = OtpRequestBodySchema.parse(req.body);
       const now = Date.now();
       const windowStart = new Date(now - OTP_RATE_LIMIT_WINDOW_MS);
@@ -106,44 +183,41 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
 
       await authStore.consumeOtpRequest(otpRecord.id, now);
 
-      let user = await authStore.findUserByPhone(phone);
-      let isNewUser = false;
-
-      if (!user) {
-        user = await authStore.createMobileUser({
-          phone,
-          role,
-          preferredLanguage,
-        });
-        isNewUser = true;
-      } else {
-        if (user.primaryRole !== role) {
-          throw new HttpError(
-            403,
-            'ROLE_MISMATCH',
-            'This mobile number is registered under a different account type.',
-          );
-        }
-        if (user.status !== 'active') {
-          throw new HttpError(403, 'USER_SUSPENDED', 'User account is suspended');
-        }
-        if (preferredLanguage && preferredLanguage !== user.preferredLanguage) {
-          user = await authStore.updateUserPreferredLanguage(user.id, preferredLanguage);
-        }
-      }
-
-      const tokens = await issueSessionTokens({
+      const signInPayload = await completeMobileSignIn({
         authStore,
         jwtSecret,
-        user,
-        adminRoles: [],
+        phone,
+        role,
+        preferredLanguage,
       });
 
-      res.status(200).json({
-        ...tokens,
-        user: toUserSummary(user),
-        isNewUser,
+      res.status(200).json(signInPayload);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/firebase/verify', async (req, res, next) => {
+    try {
+      const { idToken, role, preferredLanguage } = FirebaseAuthVerifyBodySchema.parse(req.body);
+      if (!firebaseVerifier) {
+        throw new HttpError(
+          503,
+          'FIREBASE_AUTH_NOT_CONFIGURED',
+          'Firebase Phone Auth is not configured on this server.',
+        );
+      }
+
+      const verified = await firebaseVerifier.verifyPhoneIdToken(idToken);
+      const signInPayload = await completeMobileSignIn({
+        authStore,
+        jwtSecret,
+        phone: verified.phoneNumber,
+        role,
+        preferredLanguage,
       });
+
+      res.status(200).json(signInPayload);
     } catch (error) {
       next(error);
     }

@@ -1,6 +1,7 @@
 import { BookingDetail, ProviderJobSummary } from '@pariseva/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { ActionButton, EmptyStateCard, SkeletonCardList, StatusPill } from '../components/UiKit';
 import {
   extractErrorMessage,
   formatJobDistanceLabel,
@@ -18,6 +19,7 @@ import {
   OfflineQueueStorage,
   QueuedJobStatusAction,
 } from '../offlineQueue';
+import { useResponsiveLayout } from '../responsive';
 import { partnerStyles as styles } from '../styles';
 import { PartnerScreenBaseProps } from '../types';
 import { ActiveJobPanel } from './ActiveJobPanel';
@@ -30,6 +32,8 @@ export interface JobsFeedScreenProps extends PartnerScreenBaseProps {
   queueStorage: OfflineQueueStorage;
   selectedBookingId: string | null;
   onClearSelectedBooking: () => void;
+  hasConfiguredServices?: boolean | null;
+  onOpenServices?: () => void;
 }
 
 export function JobsFeedScreen({
@@ -45,7 +49,10 @@ export function JobsFeedScreen({
   queueStorage,
   selectedBookingId,
   onClearSelectedBooking,
+  hasConfiguredServices,
+  onOpenServices,
 }: JobsFeedScreenProps) {
+  const layout = useResponsiveLayout();
   const [loading, setLoading] = useState(true);
   const [togglingOnline, setTogglingOnline] = useState(false);
   const [jobs, setJobs] = useState<ProviderJobSummary[]>([]);
@@ -204,41 +211,120 @@ export function JobsFeedScreen({
     }
   };
 
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeaderRow}>
-        <View style={styles.flex1}>
-          <Text style={styles.sectionTitle}>{t.jobsTitle}</Text>
-          <Text style={styles.sectionSubtitle}>{t.jobsSubtitle}</Text>
-        </View>
-        <Pressable
-          style={styles.smallButton}
-          onPress={() => void loadJobs()}
-          testID="refresh-jobs-button"
-        >
-          <Text style={styles.smallButtonText}>{t.refreshButton}</Text>
-        </Pressable>
-      </View>
+  const renderOfferCard = (job: ProviderJobSummary, useHalfWidth = false) => {
+    const busy = busyBookingId === job.bookingId;
+    const hasDistance =
+      typeof job.distanceKm === 'number' && Number.isFinite(job.distanceKm) && job.distanceKm >= 0;
+    const distanceLabel = formatJobDistanceLabel(job.distanceKm, t);
+    const localityLabel = formatJobLocality(job);
+    const payout = formatJobPayoutBreakdown(job);
 
+    return (
+      <View
+        key={job.bookingId}
+        style={[styles.jobOfferCard, useHalfWidth && styles.twoColItem]}
+        testID={`job-offer-${job.bookingCode}`}
+      >
+        <View style={styles.jobOfferHeroRow}>
+          <View style={styles.flex1}>
+            <Text style={styles.metaValue} numberOfLines={2}>
+              #{job.bookingCode} · {job.categoryName}
+            </Text>
+            <View style={styles.jobMetaChipRow}>
+              <View
+                style={[styles.distanceBadge, !hasDistance && styles.distanceBadgePending]}
+                testID={`job-distance-${job.bookingCode}`}
+              >
+                <Text
+                  style={[
+                    styles.distanceBadgeText,
+                    !hasDistance && styles.distanceBadgeTextPending,
+                  ]}
+                >
+                  {distanceLabel}
+                </Text>
+              </View>
+              <View style={styles.slotPill}>
+                <Text style={styles.slotPillText}>
+                  {job.slotDate} · {job.slotStart}–{job.slotEnd}
+                </Text>
+              </View>
+              <StatusPill label={t[getJobStatusLabelKey(job.status)]} tone="warning" compact />
+            </View>
+          </View>
+
+          <View style={styles.jobNetHeroBadge}>
+            <Text style={styles.jobNetHeroLabel}>{t.netPayoutLabel}</Text>
+            <Text style={styles.jobNetHeroValue}>{payout.netPayoutFormatted}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.jobLocalityText} testID={`job-locality-${job.bookingCode}`}>
+          📍 {localityLabel}
+        </Text>
+
+        <View style={styles.payoutBox} testID={`job-payout-box-${job.bookingCode}`}>
+          <View style={styles.payoutRow}>
+            <Text style={styles.payoutLabel}>{t.bookingTotalLabel}</Text>
+            <Text style={styles.payoutValue}>{payout.customerTotalFormatted}</Text>
+          </View>
+          <View style={styles.payoutRow}>
+            <Text style={styles.payoutLabel}>{t.platformFeeLabel}</Text>
+            <Text style={styles.payoutFeeValue}>{payout.platformFeeFormatted}</Text>
+          </View>
+          <View style={styles.payoutNetRow}>
+            <Text style={styles.payoutNetLabel}>{t.netPayoutLabel}</Text>
+            <Text style={styles.payoutNetValue} testID={`job-net-payout-${job.bookingCode}`}>
+              {payout.netPayoutFormatted}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.row}>
+          <ActionButton
+            label={busy ? t.updatingLabel : t.acceptJobButton}
+            onPress={() => void handleAcceptJob(job.bookingId)}
+            variant="success"
+            loading={busy}
+            disabled={busy}
+            style={styles.flex1}
+            testID={`accept-job-${job.bookingCode}`}
+          />
+          <ActionButton
+            label={t.declineJobButton}
+            onPress={() => void handleDeclineJob(job.bookingId)}
+            variant="secondary"
+            disabled={busy}
+            testID={`decline-job-${job.bookingCode}`}
+          />
+        </View>
+      </View>
+    );
+  };
+
+  const renderFeedBody = () => (
+    <View>
       {/* Online / Offline Toggle Card */}
       <View style={styles.metaCard}>
         <View style={styles.metaRow}>
           <View style={styles.flex1}>
-            <Text style={styles.metaValue}>{isOnline ? t.onlineLabel : t.offlineLabel}</Text>
+            <StatusPill
+              label={isOnline ? t.onlineLabel : t.offlineLabel}
+              tone={isOnline ? 'success' : 'neutral'}
+              showDot
+            />
           </View>
-          <Pressable
-            style={[
-              isOnline ? styles.secondaryButton : styles.successButton,
-              (togglingOnline || hasActiveJob) && styles.buttonDisabled,
-            ]}
+          <ActionButton
+            label={
+              togglingOnline ? t.updatingLabel : isOnline ? t.goOfflineButton : t.goOnlineButton
+            }
             onPress={() => void handleToggleOnline()}
+            variant={isOnline ? 'secondary' : 'success'}
+            size="sm"
+            loading={togglingOnline}
             disabled={togglingOnline || hasActiveJob}
             testID="toggle-online-button"
-          >
-            <Text style={isOnline ? styles.secondaryButtonText : styles.successButtonText}>
-              {togglingOnline ? t.updatingLabel : isOnline ? t.goOfflineButton : t.goOnlineButton}
-            </Text>
-          </Pressable>
+          />
         </View>
         {hasActiveJob ? (
           <View style={styles.onlineLockNoticeBox} testID="online-lock-notice">
@@ -247,27 +333,43 @@ export function JobsFeedScreen({
         ) : null}
       </View>
 
+      {/* Nudge to set up services & pricing if partner has 0 active services */}
+      {hasConfiguredServices === false && onOpenServices ? (
+        <View style={styles.infoBox} testID="jobs-setup-services-banner">
+          <Text style={[styles.metaValue, { color: '#5b21b6', marginBottom: 4 }]}>
+            {t.servicesSetupBannerTitle}
+          </Text>
+          <Text style={[styles.infoText, { marginBottom: 10 }]}>
+            {t.servicesSetupBannerSubtitle}
+          </Text>
+          <ActionButton
+            label={t.servicesSetupBannerButton}
+            onPress={onOpenServices}
+            variant="primary"
+            size="sm"
+            testID="jobs-open-services-button"
+          />
+        </View>
+      ) : null}
+
       {/* Offline Queue Banner */}
       {offlineQueue.length > 0 ? (
         <View style={styles.warningBox} testID="offline-queue-banner">
           <Text style={styles.warningText}>
             {formatTemplate(t.offlineQueueBannerTemplate, { count: offlineQueue.length })}
           </Text>
-          <Pressable
-            style={[styles.primaryButton, syncingQueue && styles.buttonDisabled]}
+          <ActionButton
+            label={syncingQueue ? t.syncingQueueButton : t.syncQueueButton}
             onPress={() => void handleSyncQueue()}
-            disabled={syncingQueue}
+            variant="primary"
+            size="sm"
+            loading={syncingQueue}
             testID="sync-offline-queue-button"
-          >
-            <Text style={styles.primaryButtonText}>
-              {syncingQueue ? t.syncingQueueButton : t.syncQueueButton}
-            </Text>
-          </Pressable>
+          />
         </View>
       ) : null}
 
-      {/* Active Job Execution Panel */}
-      {activeJob ? (
+      {!layout.isSplitPane && activeJob ? (
         <ActiveJobPanel
           t={t}
           runAuthenticated={runAuthenticated}
@@ -293,111 +395,37 @@ export function JobsFeedScreen({
       ) : null}
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#5b21b6" />
-          <Text style={styles.loadingText}>{t.loadingLabel}</Text>
-        </View>
+        <SkeletonCardList count={3} compact={layout.compact} testID="jobs-skeleton" />
       ) : (
         <View>
           {/* Nearby Offers */}
           <Text style={styles.subSectionTitle}>{t.nearbyJobsTitle}</Text>
           {jobs.length === 0 ? (
-            <View style={styles.metaCard}>
-              <Text style={styles.mutedText}>{t.noNearbyJobs}</Text>
-            </View>
+            hasConfiguredServices === false && onOpenServices ? (
+              <EmptyStateCard
+                iconName="part-tag-active"
+                title={t.jobsNoServicesEmptyTitle}
+                description={t.jobsNoServicesEmptySubtitle}
+                actionLabel={t.servicesSetupBannerButton}
+                onAction={onOpenServices}
+                secondaryActionLabel={t.refreshButton}
+                onSecondaryAction={() => void loadJobs()}
+                testID="jobs-no-services-empty"
+              />
+            ) : (
+              <EmptyStateCard
+                iconName="part-radar"
+                title={t.jobsNoOffersEmptyTitle}
+                description={t.jobsNoOffersEmptySubtitle}
+                actionLabel={t.refreshButton}
+                onAction={() => void loadJobs()}
+                testID="jobs-no-offers-empty"
+              />
+            )
+          ) : layout.isSplitPane && !activeJob && jobs.length > 1 ? (
+            <View style={styles.twoColGrid}>{jobs.map((job) => renderOfferCard(job, true))}</View>
           ) : (
-            jobs.map((job) => {
-              const busy = busyBookingId === job.bookingId;
-              const hasDistance =
-                typeof job.distanceKm === 'number' &&
-                Number.isFinite(job.distanceKm) &&
-                job.distanceKm >= 0;
-              const distanceLabel = formatJobDistanceLabel(job.distanceKm, t);
-              const localityLabel = formatJobLocality(job);
-              const payout = formatJobPayoutBreakdown(job);
-
-              return (
-                <View
-                  key={job.bookingId}
-                  style={styles.itemCard}
-                  testID={`job-offer-${job.bookingCode}`}
-                >
-                  <View style={styles.metaRow}>
-                    <Text style={[styles.metaValue, styles.flex1]}>
-                      #{job.bookingCode} · {job.categoryName}
-                    </Text>
-                    <View style={styles.jobBadgeGroup}>
-                      <View
-                        style={[styles.distanceBadge, !hasDistance && styles.distanceBadgePending]}
-                        testID={`job-distance-${job.bookingCode}`}
-                      >
-                        <Text
-                          style={[
-                            styles.distanceBadgeText,
-                            !hasDistance && styles.distanceBadgeTextPending,
-                          ]}
-                        >
-                          {distanceLabel}
-                        </Text>
-                      </View>
-                      <View style={styles.onboardingBadge}>
-                        <Text style={styles.onboardingBadgeText}>
-                          {t[getJobStatusLabelKey(job.status)]}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  <Text style={styles.jobLocalityText} testID={`job-locality-${job.bookingCode}`}>
-                    {localityLabel}
-                  </Text>
-                  <Text style={[styles.mutedText, { marginTop: 2 }]}>
-                    {job.slotDate} · {job.slotStart}–{job.slotEnd}
-                  </Text>
-
-                  <View style={styles.payoutBox} testID={`job-payout-box-${job.bookingCode}`}>
-                    <View style={styles.payoutRow}>
-                      <Text style={styles.payoutLabel}>{t.bookingTotalLabel}</Text>
-                      <Text style={styles.payoutValue}>{payout.customerTotalFormatted}</Text>
-                    </View>
-                    <View style={styles.payoutRow}>
-                      <Text style={styles.payoutLabel}>{t.platformFeeLabel}</Text>
-                      <Text style={styles.payoutFeeValue}>{payout.platformFeeFormatted}</Text>
-                    </View>
-                    <View style={styles.payoutNetRow}>
-                      <Text style={styles.payoutNetLabel}>{t.netPayoutLabel}</Text>
-                      <Text
-                        style={styles.payoutNetValue}
-                        testID={`job-net-payout-${job.bookingCode}`}
-                      >
-                        {payout.netPayoutFormatted}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.row}>
-                    <Pressable
-                      style={[styles.successButton, styles.flex1, busy && styles.buttonDisabled]}
-                      onPress={() => void handleAcceptJob(job.bookingId)}
-                      disabled={busy}
-                      testID={`accept-job-${job.bookingCode}`}
-                    >
-                      <Text style={styles.successButtonText}>
-                        {busy ? t.updatingLabel : t.acceptJobButton}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      style={[styles.secondaryButton, busy && styles.buttonDisabled]}
-                      onPress={() => void handleDeclineJob(job.bookingId)}
-                      disabled={busy}
-                      testID={`decline-job-${job.bookingCode}`}
-                    >
-                      <Text style={styles.secondaryButtonText}>{t.declineJobButton}</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })
+            jobs.map((job) => renderOfferCard(job, false))
           )}
 
           {/* Assigned / Active Jobs */}
@@ -409,36 +437,84 @@ export function JobsFeedScreen({
                 return (
                   <View key={job.bookingId} style={styles.itemCard}>
                     <View style={styles.metaRow}>
-                      <Text style={styles.metaValue}>
+                      <Text style={[styles.metaValue, styles.flex1]}>
                         #{job.bookingCode} · {job.categoryName}
                       </Text>
-                      <View style={styles.onboardingBadge}>
-                        <Text style={styles.onboardingBadgeText}>
-                          {t[getJobStatusLabelKey(job.status)]}
-                        </Text>
-                      </View>
+                      <StatusPill
+                        label={t[getJobStatusLabelKey(job.status)]}
+                        tone="primary"
+                        compact
+                      />
                     </View>
                     <Text style={[styles.mutedText, { marginTop: 4 }]}>
                       {job.slotDate} · {job.slotStart}–{job.slotEnd} · {job.addressText}
                     </Text>
-                    <Pressable
-                      style={[
-                        styles.primaryButton,
-                        { marginTop: 10 },
-                        busy && styles.buttonDisabled,
-                      ]}
+                    <ActionButton
+                      label={t.openJobButton}
                       onPress={() => void openJobDetail(job.bookingId)}
-                      disabled={busy}
+                      variant="primary"
+                      size="sm"
+                      loading={busy}
+                      style={{ marginTop: 10 }}
                       testID={`open-job-${job.bookingCode}`}
-                    >
-                      <Text style={styles.primaryButtonText}>{t.openJobButton}</Text>
-                    </Pressable>
+                    />
                   </View>
                 );
               })}
             </View>
           ) : null}
         </View>
+      )}
+    </View>
+  );
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeaderRow}>
+        <View style={styles.flex1}>
+          <Text style={styles.sectionTitle}>{t.jobsTitle}</Text>
+          <Text style={styles.sectionSubtitle}>{t.jobsSubtitle}</Text>
+        </View>
+        <ActionButton
+          label={t.refreshButton}
+          onPress={() => void loadJobs()}
+          variant="secondary"
+          size="sm"
+          loading={loading}
+          testID="refresh-jobs-button"
+        />
+      </View>
+
+      {layout.isSplitPane && activeJob ? (
+        <View style={styles.splitPaneContainer} testID="jobs-split-pane">
+          <View style={styles.splitPaneLeft}>{renderFeedBody()}</View>
+          <View style={styles.splitPaneRight}>
+            <ActiveJobPanel
+              t={t}
+              runAuthenticated={runAuthenticated}
+              onError={onError}
+              onSuccess={onSuccess}
+              clearBanners={clearBanners}
+              job={activeJob}
+              queueStorage={queueStorage}
+              onJobUpdated={(updated) => {
+                setActiveJob(updated);
+                setAssignedJobs((prev) =>
+                  updated.status === 'completed' || updated.status === 'cancelled'
+                    ? prev.filter((item) => item.bookingId !== updated.id)
+                    : prev.map((item) =>
+                        item.bookingId === updated.id ? { ...item, status: updated.status } : item,
+                      ),
+                );
+                void loadJobs();
+              }}
+              onQueueChanged={refreshQueueState}
+              onClose={() => setActiveJob(null)}
+            />
+          </View>
+        </View>
+      ) : (
+        renderFeedBody()
       )}
     </View>
   );

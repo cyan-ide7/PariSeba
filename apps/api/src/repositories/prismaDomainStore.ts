@@ -43,9 +43,11 @@ import type {
   PrimaryRole,
   ProviderDocType,
   ProviderDocument,
-  ProviderOnboardingStatus,
   ProviderEarningsResponse,
   ProviderJobSummary,
+  ProviderOnboardingStatus,
+  ProviderServiceCatalogItem,
+  ProviderServiceOffering,
   ProviderStatusResponse,
   RateCardItem,
   Rating,
@@ -62,6 +64,8 @@ import type {
   TicketMessage,
   TicketStatus,
   UpdateServiceAreaBody,
+  UpdateServiceBody,
+  UpsertProviderServiceItem,
   UpsertServicePriceBody,
 } from '@pariseva/shared';
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -76,6 +80,7 @@ import {
   ALLOWED_JOB_TRANSITIONS,
   buildGstBreakup,
   buildLocalityLabel,
+  computeProviderOfferingsSummary,
   computeProviderTier,
   computeReliabilityPercent,
   doTimeSlotsOverlap,
@@ -398,6 +403,39 @@ export class PrismaDomainStore implements DomainStore {
     }
   }
 
+  private async getServiceOfferingStatsMap(
+    serviceIds: string[],
+    areaId?: string,
+  ): Promise<Map<string, { minPartnerPricePaise: number | null; activeProvidersCount: number }>> {
+    if (serviceIds.length === 0) {
+      return new Map();
+    }
+    const groups = await this.prisma.providerServiceOffering.groupBy({
+      by: ['serviceId'],
+      where: {
+        serviceId: { in: serviceIds },
+        isActive: true,
+        provider: {
+          onboardingStatus: 'active',
+          user: { status: 'active' },
+          ...(areaId ? { serviceAreas: { some: { areaId } } } : {}),
+        },
+      },
+      _min: { customPricePaise: true },
+      _count: { _all: true },
+    });
+
+    return new Map(
+      groups.map((g) => [
+        g.serviceId,
+        {
+          minPartnerPricePaise: g._min.customPricePaise ?? null,
+          activeProvidersCount: g._count._all,
+        },
+      ]),
+    );
+  }
+
   async listServices(params: {
     categoryId?: string;
     areaId?: string;
@@ -419,26 +457,38 @@ export class PrismaDomainStore implements DomainStore {
       orderBy: { nameEn: 'asc' },
     });
 
-    return services.map((svc) => ({
-      id: svc.id,
-      categoryId: svc.categoryId,
-      slug: svc.slug,
-      nameEn: svc.nameEn,
-      nameLocal: svc.nameLocal,
-      description: svc.description,
-      durationMinutes: svc.durationMinutes,
-      gstRateBps: svc.gstRateBps,
-      visitingChargePaise: svc.visitingChargePaise,
-      ...(params.areaId
-        ? {
-            areaPricePaise:
-              'prices' in svc && Array.isArray(svc.prices) && svc.prices[0]
-                ? svc.prices[0].basePricePaise
-                : null,
-          }
-        : {}),
-      isActive: svc.isActive,
-    }));
+    const statsMap = await this.getServiceOfferingStatsMap(
+      services.map((s) => s.id),
+      params.areaId,
+    );
+
+    return services.map((svc) => {
+      const stats = statsMap.get(svc.id);
+      return {
+        id: svc.id,
+        categoryId: svc.categoryId,
+        slug: svc.slug,
+        nameEn: svc.nameEn,
+        nameLocal: svc.nameLocal,
+        description: svc.description,
+        durationMinutes: svc.durationMinutes,
+        gstRateBps: svc.gstRateBps,
+        visitingChargePaise: svc.visitingChargePaise,
+        ...(params.areaId
+          ? {
+              areaPricePaise:
+                'prices' in svc && Array.isArray(svc.prices) && svc.prices[0]
+                  ? svc.prices[0].basePricePaise
+                  : null,
+            }
+          : {}),
+        minPricePaise: svc.minPricePaise,
+        maxPricePaise: svc.maxPricePaise,
+        minPartnerPricePaise: stats?.minPartnerPricePaise ?? null,
+        activeProvidersCount: stats?.activeProvidersCount ?? 0,
+        isActive: svc.isActive,
+      };
+    });
   }
 
   async getServiceDetail(id: string, areaId?: string): Promise<ServiceDetail | null> {
@@ -460,6 +510,8 @@ export class PrismaDomainStore implements DomainStore {
       return null;
     }
 
+    const statsMap = await this.getServiceOfferingStatsMap([svc.id], areaId);
+    const stats = statsMap.get(svc.id);
     const prices = 'prices' in svc && Array.isArray(svc.prices) ? svc.prices : undefined;
     return {
       id: svc.id,
@@ -472,6 +524,10 @@ export class PrismaDomainStore implements DomainStore {
       gstRateBps: svc.gstRateBps,
       visitingChargePaise: svc.visitingChargePaise,
       ...(areaId ? { areaPricePaise: prices?.[0]?.basePricePaise ?? null } : {}),
+      minPricePaise: svc.minPricePaise,
+      maxPricePaise: svc.maxPricePaise,
+      minPartnerPricePaise: stats?.minPartnerPricePaise ?? null,
+      activeProvidersCount: stats?.activeProvidersCount ?? 0,
       isActive: svc.isActive,
       inclusions: svc.inclusions,
       exclusions: svc.exclusions,
@@ -503,32 +559,54 @@ export class PrismaDomainStore implements DomainStore {
       orderBy: { nameEn: 'asc' },
     });
 
-    return services.map((svc) => ({
-      id: svc.id,
-      categoryId: svc.categoryId,
-      slug: svc.slug,
-      nameEn: svc.nameEn,
-      nameLocal: svc.nameLocal,
-      description: svc.description,
-      durationMinutes: svc.durationMinutes,
-      gstRateBps: svc.gstRateBps,
-      visitingChargePaise: svc.visitingChargePaise,
-      ...(areaId
-        ? {
-            areaPricePaise:
-              'prices' in svc && Array.isArray(svc.prices) && svc.prices[0]
-                ? svc.prices[0].basePricePaise
-                : null,
-          }
-        : {}),
-      isActive: svc.isActive,
-    }));
+    const statsMap = await this.getServiceOfferingStatsMap(
+      services.map((s) => s.id),
+      areaId,
+    );
+
+    return services.map((svc) => {
+      const stats = statsMap.get(svc.id);
+      return {
+        id: svc.id,
+        categoryId: svc.categoryId,
+        slug: svc.slug,
+        nameEn: svc.nameEn,
+        nameLocal: svc.nameLocal,
+        description: svc.description,
+        durationMinutes: svc.durationMinutes,
+        gstRateBps: svc.gstRateBps,
+        visitingChargePaise: svc.visitingChargePaise,
+        ...(areaId
+          ? {
+              areaPricePaise:
+                'prices' in svc && Array.isArray(svc.prices) && svc.prices[0]
+                  ? svc.prices[0].basePricePaise
+                  : null,
+            }
+          : {}),
+        minPricePaise: svc.minPricePaise,
+        maxPricePaise: svc.maxPricePaise,
+        minPartnerPricePaise: stats?.minPartnerPricePaise ?? null,
+        activeProvidersCount: stats?.activeProvidersCount ?? 0,
+        isActive: svc.isActive,
+      };
+    });
   }
 
   async createService(input: CreateServiceBody): Promise<ServiceDetail> {
     const category = await this.prisma.category.findUnique({ where: { id: input.categoryId } });
     if (!category) {
       throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+
+    const minPricePaise = input.minPricePaise ?? null;
+    const maxPricePaise = input.maxPricePaise ?? null;
+    if (minPricePaise !== null && maxPricePaise !== null && maxPricePaise < minPricePaise) {
+      throw new HttpError(
+        400,
+        'INVALID_PRICE_BOUNDS',
+        'maxPricePaise must be greater than or equal to minPricePaise',
+      );
     }
 
     try {
@@ -545,6 +623,8 @@ export class PrismaDomainStore implements DomainStore {
           durationMinutes: input.durationMinutes,
           gstRateBps: input.gstRateBps,
           visitingChargePaise: input.visitingChargePaise,
+          minPricePaise,
+          maxPricePaise,
           isActive: input.isActive,
         },
         include: { options: true },
@@ -560,6 +640,10 @@ export class PrismaDomainStore implements DomainStore {
         durationMinutes: created.durationMinutes,
         gstRateBps: created.gstRateBps,
         visitingChargePaise: created.visitingChargePaise,
+        minPricePaise: created.minPricePaise,
+        maxPricePaise: created.maxPricePaise,
+        minPartnerPricePaise: null,
+        activeProvidersCount: 0,
         isActive: created.isActive,
         inclusions: created.inclusions,
         exclusions: created.exclusions,
@@ -574,14 +658,23 @@ export class PrismaDomainStore implements DomainStore {
     }
   }
 
-  async updateService(
-    id: string,
-    input: Partial<CreateServiceBody>,
-  ): Promise<ServiceDetail | null> {
+  async updateService(id: string, input: UpdateServiceBody): Promise<ServiceDetail | null> {
     const existing = await this.prisma.service.findUnique({ where: { id } });
     if (!existing) {
       return null;
     }
+    const nextMinPrice =
+      input.minPricePaise !== undefined ? input.minPricePaise : existing.minPricePaise;
+    const nextMaxPrice =
+      input.maxPricePaise !== undefined ? input.maxPricePaise : existing.maxPricePaise;
+    if (nextMinPrice !== null && nextMaxPrice !== null && nextMaxPrice < nextMinPrice) {
+      throw new HttpError(
+        400,
+        'INVALID_PRICE_BOUNDS',
+        'maxPricePaise must be greater than or equal to minPricePaise',
+      );
+    }
+
     try {
       const updated = await this.prisma.service.update({
         where: { id },
@@ -601,10 +694,14 @@ export class PrismaDomainStore implements DomainStore {
           ...(input.visitingChargePaise !== undefined
             ? { visitingChargePaise: input.visitingChargePaise }
             : {}),
+          ...(input.minPricePaise !== undefined ? { minPricePaise: input.minPricePaise } : {}),
+          ...(input.maxPricePaise !== undefined ? { maxPricePaise: input.maxPricePaise } : {}),
           ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         },
         include: { options: true },
       });
+      const statsMap = await this.getServiceOfferingStatsMap([updated.id]);
+      const stats = statsMap.get(updated.id);
       return {
         id: updated.id,
         categoryId: updated.categoryId,
@@ -615,6 +712,10 @@ export class PrismaDomainStore implements DomainStore {
         durationMinutes: updated.durationMinutes,
         gstRateBps: updated.gstRateBps,
         visitingChargePaise: updated.visitingChargePaise,
+        minPricePaise: updated.minPricePaise,
+        maxPricePaise: updated.maxPricePaise,
+        minPartnerPricePaise: stats?.minPartnerPricePaise ?? null,
+        activeProvidersCount: stats?.activeProvidersCount ?? 0,
         isActive: updated.isActive,
         inclusions: updated.inclusions,
         exclusions: updated.exclusions,
@@ -709,6 +810,7 @@ export class PrismaDomainStore implements DomainStore {
   async listAvailableProviders(params: {
     areaId: string;
     categoryId: string;
+    serviceIds?: string[];
     slotDate?: string;
     slotStart?: string;
     lat?: number;
@@ -738,8 +840,16 @@ export class PrismaDomainStore implements DomainStore {
 
     const providerIds = profiles.map((p) => p.userId);
     const slotStartMin = params.slotStart ? parseTimeToMinutes(params.slotStart) : null;
+    const requestedServiceIds = params.serviceIds ? Array.from(new Set(params.serviceIds)) : [];
 
-    const [busyBookings, penaltyGroups, declinedGroups] = await Promise.all([
+    const [
+      busyBookings,
+      penaltyGroups,
+      declinedGroups,
+      providerOfferingRows,
+      requestedServices,
+      areaServicePrices,
+    ] = await Promise.all([
       params.slotDate && slotStartMin !== null
         ? this.prisma.booking.findMany({
             where: {
@@ -760,6 +870,30 @@ export class PrismaDomainStore implements DomainStore {
         where: { providerId: { in: providerIds }, status: 'declined' },
         _count: { _all: true },
       }),
+      requestedServiceIds.length > 0
+        ? this.prisma.providerServiceOffering.findMany({
+            where: {
+              providerId: { in: providerIds },
+              serviceId: { in: requestedServiceIds },
+            },
+          })
+        : Promise.resolve([]),
+      requestedServiceIds.length > 0
+        ? this.prisma.service.findMany({
+            where: { id: { in: requestedServiceIds } },
+            select: { id: true, durationMinutes: true },
+          })
+        : Promise.resolve([]),
+      requestedServiceIds.length > 0
+        ? this.prisma.servicePrice.findMany({
+            where: {
+              serviceId: { in: requestedServiceIds },
+              areaId: params.areaId,
+              isActive: true,
+            },
+            select: { serviceId: true, basePricePaise: true },
+          })
+        : Promise.resolve([]),
     ]);
 
     const busyIds = new Set<string>();
@@ -776,10 +910,29 @@ export class PrismaDomainStore implements DomainStore {
 
     const penaltyMap = new Map(penaltyGroups.map((g) => [g.providerId, g._count._all]));
     const declinedMap = new Map(declinedGroups.map((g) => [g.providerId, g._count._all]));
+    const offeringsByProvider = new Map<string, typeof providerOfferingRows>();
+    for (const row of providerOfferingRows) {
+      const list = offeringsByProvider.get(row.providerId) ?? [];
+      list.push(row);
+      offeringsByProvider.set(row.providerId, list);
+    }
+    const fallbackAreaPrices = new Map(
+      areaServicePrices.map((p) => [p.serviceId, p.basePricePaise]),
+    );
+    const defaultDurations = new Map(requestedServices.map((s) => [s.id, s.durationMinutes]));
 
     const results: AvailableProviderSummary[] = [];
     for (const profile of profiles) {
       if (busyIds.has(profile.userId)) continue;
+
+      const offeringSummary = computeProviderOfferingsSummary({
+        requestedServiceIds,
+        providerOfferings: offeringsByProvider.get(profile.userId) ?? [],
+        fallbackAreaPrices,
+        defaultDurations,
+      });
+      if (offeringSummary.excluded) continue;
+
       const completedJobs = profile.stats?.completedJobs ?? 0;
       const reliabilityPercent = computeReliabilityPercent({
         completedJobs,
@@ -802,6 +955,14 @@ export class PrismaDomainStore implements DomainStore {
         originAreaName,
         distanceKm,
         isOnline: profile.availability?.isOnline ?? false,
+        ...(requestedServiceIds.length > 0
+          ? {
+              estimatedSubtotalPaise: offeringSummary.estimatedSubtotalPaise ?? null,
+              customDurationMinutes: offeringSummary.customDurationMinutes ?? null,
+              customHighlights: offeringSummary.customHighlights ?? [],
+              serviceOfferings: offeringSummary.serviceOfferings ?? [],
+            }
+          : {}),
       });
     }
 
@@ -1058,6 +1219,152 @@ export class PrismaDomainStore implements DomainStore {
       throw new HttpError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
     }
     return status;
+  }
+
+  private mapProviderServiceOffering(row: {
+    id: string;
+    providerId: string;
+    serviceId: string;
+    customPricePaise: number;
+    customDurationMinutes: number | null;
+    customNotes: string | null;
+    isActive: boolean;
+    updatedAt: Date;
+  }): ProviderServiceOffering {
+    return {
+      id: row.id,
+      providerId: row.providerId,
+      serviceId: row.serviceId,
+      customPricePaise: row.customPricePaise,
+      customDurationMinutes: row.customDurationMinutes,
+      customNotes: row.customNotes,
+      isActive: row.isActive,
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async listProviderServiceOfferings(providerId: string): Promise<ProviderServiceCatalogItem[]> {
+    const profile = await this.prisma.providerProfile.findUnique({
+      where: { userId: providerId },
+      include: { categories: { select: { categoryId: true } } },
+    });
+    if (!profile) {
+      throw new HttpError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
+    }
+
+    const enabledCategoryIds = profile.categories.map((c) => c.categoryId);
+    if (enabledCategoryIds.length === 0) {
+      return [];
+    }
+
+    const [services, offerings] = await Promise.all([
+      this.prisma.service.findMany({
+        where: { isActive: true, categoryId: { in: enabledCategoryIds } },
+        include: { category: { select: { nameEn: true } } },
+        orderBy: { nameEn: 'asc' },
+      }),
+      this.prisma.providerServiceOffering.findMany({
+        where: { providerId },
+      }),
+    ]);
+
+    const offeringByService = new Map(offerings.map((o) => [o.serviceId, o]));
+
+    return services.map((svc) => {
+      const existing = offeringByService.get(svc.id);
+      return {
+        serviceId: svc.id,
+        categoryId: svc.categoryId,
+        categoryName: svc.category.nameEn,
+        slug: svc.slug,
+        nameEn: svc.nameEn,
+        nameLocal: svc.nameLocal,
+        description: svc.description,
+        durationMinutes: svc.durationMinutes,
+        gstRateBps: svc.gstRateBps,
+        visitingChargePaise: svc.visitingChargePaise,
+        minPricePaise: svc.minPricePaise,
+        maxPricePaise: svc.maxPricePaise,
+        isActive: svc.isActive,
+        offering: existing ? this.mapProviderServiceOffering(existing) : null,
+      };
+    });
+  }
+
+  async upsertProviderServiceOfferings(
+    providerId: string,
+    offerings: UpsertProviderServiceItem[],
+  ): Promise<ProviderServiceCatalogItem[]> {
+    const profile = await this.prisma.providerProfile.findUnique({
+      where: { userId: providerId },
+      include: { categories: { select: { categoryId: true } } },
+    });
+    if (!profile) {
+      throw new HttpError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
+    }
+
+    const enabledCategoryIds = new Set(profile.categories.map((c) => c.categoryId));
+    const serviceIds = Array.from(new Set(offerings.map((o) => o.serviceId)));
+
+    if (serviceIds.length > 0) {
+      const services = await this.prisma.service.findMany({
+        where: { id: { in: serviceIds }, isActive: true },
+      });
+      const serviceMap = new Map(services.map((s) => [s.id, s]));
+
+      for (const item of offerings) {
+        const svc = serviceMap.get(item.serviceId);
+        if (!svc) {
+          throw new HttpError(404, 'SERVICE_NOT_FOUND', `Service ${item.serviceId} not found`);
+        }
+        if (!enabledCategoryIds.has(svc.categoryId)) {
+          throw new HttpError(
+            400,
+            'CATEGORY_NOT_ENABLED',
+            `Service ${svc.nameEn} belongs to a category not enabled in provider preferences`,
+          );
+        }
+        if (
+          (svc.minPricePaise !== null && item.customPricePaise < svc.minPricePaise) ||
+          (svc.maxPricePaise !== null && item.customPricePaise > svc.maxPricePaise)
+        ) {
+          throw new HttpError(
+            400,
+            'PRICE_OUT_OF_BOUNDS',
+            `Custom price ${item.customPricePaise} is outside allowed bounds [${svc.minPricePaise ?? 0}, ${svc.maxPricePaise ?? 'unlimited'}]`,
+          );
+        }
+      }
+
+      await this.prisma.$transaction(
+        offerings.map((item) =>
+          this.prisma.providerServiceOffering.upsert({
+            where: {
+              providerId_serviceId: {
+                providerId,
+                serviceId: item.serviceId,
+              },
+            },
+            update: {
+              customPricePaise: item.customPricePaise,
+              customDurationMinutes: item.customDurationMinutes ?? null,
+              customNotes: item.customNotes ?? null,
+              isActive: item.isActive,
+            },
+            create: {
+              providerId,
+              serviceId: item.serviceId,
+              customPricePaise: item.customPricePaise,
+              customDurationMinutes: item.customDurationMinutes ?? null,
+              customNotes: item.customNotes ?? null,
+              isActive: item.isActive,
+            },
+          }),
+        ),
+      );
+    }
+
+    return this.listProviderServiceOfferings(providerId);
   }
 
   async listAdminProviders(status?: ProviderOnboardingStatus): Promise<AdminProviderSummary[]> {
@@ -1776,11 +2083,46 @@ export class PrismaDomainStore implements DomainStore {
             `Service ${itemInput.serviceId} is unavailable for this category`,
           );
         }
-        const areaPrice = svc.prices[0];
-        if (!areaPrice) {
+
+        let basePricePaise: number | null = null;
+        if (body.preferredProviderId) {
+          const prefOffering = await tx.providerServiceOffering.findUnique({
+            where: {
+              providerId_serviceId: {
+                providerId: body.preferredProviderId,
+                serviceId: svc.id,
+              },
+            },
+          });
+          if (prefOffering && prefOffering.isActive) {
+            basePricePaise = prefOffering.customPricePaise;
+          }
+        }
+        if (basePricePaise === null) {
+          const areaPrice = svc.prices[0];
+          if (areaPrice) {
+            basePricePaise = areaPrice.basePricePaise;
+          }
+        }
+        if (basePricePaise === null) {
+          const lowestOffering = await tx.providerServiceOffering.aggregate({
+            where: {
+              serviceId: svc.id,
+              isActive: true,
+              provider: {
+                onboardingStatus: 'active',
+                user: { status: 'active' },
+                serviceAreas: { some: { areaId: address.areaId } },
+              },
+            },
+            _min: { customPricePaise: true },
+          });
+          basePricePaise = lowestOffering._min.customPricePaise ?? null;
+        }
+        if (basePricePaise === null) {
           throw new HttpError(
             400,
-            'SERVICE_UNAVAILABLE_IN_AREA',
+            'SERVICE_NOT_PRICED_FOR_AREA',
             `Service ${svc.nameEn} is not priced in this service area`,
           );
         }
@@ -1795,7 +2137,7 @@ export class PrismaDomainStore implements DomainStore {
         });
 
         const optionDelta = selectedOptions.reduce((sum, opt) => sum + opt.priceDeltaPaise, 0);
-        const unitPricePaise = Math.max(0, areaPrice.basePricePaise + optionDelta);
+        const unitPricePaise = Math.max(0, basePricePaise + optionDelta);
         const lineTotalPaise = unitPricePaise * itemInput.quantity;
         subtotalPaise += lineTotalPaise;
         maxVisitingChargePaise = Math.max(maxVisitingChargePaise, svc.visitingChargePaise);

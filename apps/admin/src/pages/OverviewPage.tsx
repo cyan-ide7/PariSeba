@@ -1,5 +1,6 @@
 import { HealthResponse } from '@pariseva/shared';
 import { AdminSession } from '../auth';
+import { AdminIcon, getAdminNavIconName } from '../components/AdminIcon';
 import { HealthIndicator } from '../components/HealthIndicator';
 import { AdminNavId, formatRoleLabel, getVisibleNavItems } from '../navigation';
 
@@ -72,6 +73,7 @@ export function OverviewPage({
           loading={healthLoading}
           onRefresh={onRefreshHealth}
           variant="card"
+          testId="overview-health-status"
         />
       </section>
 
@@ -84,7 +86,12 @@ export function OverviewPage({
             {visibleItems.map((item) => (
               <div key={item.id} className="module-card">
                 <div className="module-card-top">
-                  <h4>{item.label}</h4>
+                  <div className="module-title-row">
+                    <span className="module-icon-badge">
+                      <AdminIcon name={getAdminNavIconName(item.id)} size={18} color="#FD6B22" />
+                    </span>
+                    <h4>{item.label}</h4>
+                  </div>
                   <span className="step-pill active">Available</span>
                 </div>
                 <p className="muted">{item.description}</p>

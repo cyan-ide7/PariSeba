@@ -17,7 +17,7 @@ Concise standard operating procedures (SOPs) for production deployment, disaster
   - `CORS_ORIGIN` (exact Admin Portal and web origins, e.g. `https://admin.pariseva.in`, no `*`)
   - `API_DOMAIN` (e.g. `api.pariseva.in`), `ADMIN_DOMAIN` (e.g. `admin.pariseva.in`), and `ACME_EMAIL`
   - `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`
-  - `OTP_PROVIDER` (`telegram` / `webhook` / `2factor` / `textbelt` / `log`) and its matching credentials
+  - `OTP_PROVIDER` (`firebase` / `telegram` / `webhook` / `2factor` / `textbelt` / `log`) and its matching credentials (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` or `FIREBASE_SERVICE_ACCOUNT_JSON` when using Firebase Phone Auth)
   - `PUSH_PROVIDER=expo` (default in production) and optional `EXPO_ACCESS_TOKEN`
   - `TRUST_PROXY=1` (matches single Caddy hop for real client IP rate limiting)
 
@@ -54,7 +54,7 @@ Concise standard operating procedures (SOPs) for production deployment, disaster
 Both `apps/customer` and `apps/partner` include `eas.json` and `app.config.js` configured for installable Android `.apk` builds and Expo Push Notifications:
 
 1. Update `EXPO_PUBLIC_API_URL` in `apps/customer/eas.json` and `apps/partner/eas.json` (under `preview` / `production-apk` / `production`) to `https://${API_DOMAIN}`.
-2. For real Android FCM v1 push notifications, download `google-services.json` from Firebase Console (package IDs `com.pariseva.customer` and `com.pariseva.partner`) and place it in each app folder (or upload via `eas env:create --name GOOGLE_SERVICES_JSON --type file`).
+2. For Firebase Phone Auth + real Android FCM v1 push notifications, enable **Phone Sign-In** in Firebase Console, add your Android package IDs (`com.pariseva.customer` and `com.pariseva.partner`) + EAS/Play SHA-1 & SHA-256 fingerprints, download `google-services.json`, and place it in each app folder (or upload via `eas env:create --name GOOGLE_SERVICES_JSON --type file`). Set `OTP_PROVIDER=firebase` and configure Firebase Admin credentials in `.env`.
 3. Build directly installable `.apk` files with EAS:
    ```bash
    npx eas-cli build -p android --profile production-apk

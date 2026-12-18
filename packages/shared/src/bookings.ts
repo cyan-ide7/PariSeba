@@ -80,7 +80,7 @@ export type BookingStatus = z.infer<typeof BookingStatusSchema>;
 
 export const BookingItemInputSchema = z.object({
   serviceId: z.string().uuid(),
-  quantity: z.number().int().min(1).max(20).default(1),
+  quantity: z.number().int().min(1).max(1).default(1),
   optionIds: z.array(z.string().uuid()).default([]),
 });
 export type BookingItemInput = z.infer<typeof BookingItemInputSchema>;

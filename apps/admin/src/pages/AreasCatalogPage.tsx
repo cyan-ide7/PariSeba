@@ -3,6 +3,7 @@ import {
   AreaType,
   Banner,
   Category,
+  CategorySchema,
   CreateAreaPincodeBodySchema,
   CreateBannerBodySchema,
   CreateCategoryBodySchema,
@@ -18,8 +19,11 @@ import {
   RateCardItem,
   ServiceArea,
   ServiceDetail,
+  ServiceDetailSchema,
   ServiceSummary,
+  ServiceSummarySchema,
   UpdateServiceAreaBodySchema,
+  UpdateServiceBodySchema,
   UpsertServicePriceBodySchema,
 } from '@pariseva/shared';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -48,6 +52,110 @@ export type ServiceabilityQueryClassification =
   | { kind: 'pincode'; value: string }
   | { kind: 'city'; value: string }
   | { kind: 'empty' | 'invalid'; value: string; error: string };
+
+/** Convert a rupees input string to integer paise, supporting optional empty values. */
+export function parseRupeesToPaise(
+  input: string,
+  options: { required?: boolean; label?: string } = {},
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  const label = options.label ?? 'Amount';
+  const trimmed = input.trim();
+  if (!trimmed) {
+    if (options.required) {
+      return { ok: false, error: `${label} is required.` };
+    }
+    return { ok: true, value: null };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return { ok: false, error: `${label} must be a valid non-negative amount in ₹.` };
+  }
+  return { ok: true, value: Math.round(parsed * 100) };
+}
+
+/** Validate optional Min/Max ₹ price guardrail inputs and convert them to paise. */
+export function parseServicePriceBounds(
+  minRupeesInput: string,
+  maxRupeesInput: string,
+):
+  | { ok: true; minPricePaise: number | null; maxPricePaise: number | null }
+  | { ok: false; error: string } {
+  const minParsed = parseRupeesToPaise(minRupeesInput, { label: 'Min price (₹)' });
+  if (!minParsed.ok) {
+    return minParsed;
+  }
+  const maxParsed = parseRupeesToPaise(maxRupeesInput, { label: 'Max price (₹)' });
+  if (!maxParsed.ok) {
+    return maxParsed;
+  }
+  if (minParsed.value !== null && maxParsed.value !== null && maxParsed.value < minParsed.value) {
+    return {
+      ok: false,
+      error: 'Max price (₹) must be greater than or equal to Min price (₹).',
+    };
+  }
+  return {
+    ok: true,
+    minPricePaise: minParsed.value,
+    maxPricePaise: maxParsed.value,
+  };
+}
+
+/** Format integer paise into a clean numeric rupees input string (e.g. 49900 -> "499"). */
+export function paiseToRupeesInput(paise: number | null | undefined): string {
+  if (paise === null || paise === undefined) {
+    return '';
+  }
+  return Number((paise / 100).toFixed(2)).toString();
+}
+
+/** Format optional min/max price guardrails into a human-readable catalog summary. */
+export function formatPriceGuardrails(
+  minPricePaise: number | null | undefined,
+  maxPricePaise: number | null | undefined,
+): string {
+  const hasMin = minPricePaise !== null && minPricePaise !== undefined;
+  const hasMax = maxPricePaise !== null && maxPricePaise !== undefined;
+  if (hasMin && hasMax) {
+    return `${formatPaise(minPricePaise)} – ${formatPaise(maxPricePaise)}`;
+  }
+  if (hasMin) {
+    return `Min ${formatPaise(minPricePaise)}`;
+  }
+  if (hasMax) {
+    return `Max ${formatPaise(maxPricePaise)}`;
+  }
+  return 'Open (Partner sets price)';
+}
+
+/** Convert a percentage input string (e.g. "18" or "15.5") into basis points. */
+export function percentInputToBps(
+  input: string,
+  maxPercent = 100,
+  label = 'Percentage',
+): { ok: true; value: number } | { ok: false; error: string } {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { ok: false, error: `${label} is required.` };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > maxPercent) {
+    return { ok: false, error: `${label} must be between 0% and ${maxPercent}%.` };
+  }
+  return { ok: true, value: Math.round(parsed * 100) };
+}
+
+/** Format basis points as a clean percentage input string (e.g. 1500 -> "15"). */
+export function bpsToPercentInput(bps: number): string {
+  return Number((bps / 100).toFixed(2)).toString();
+}
+
+function splitLines(text: string): string[] {
+  return text
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 /** Format a verified city response into a human-readable badge label. */
 export function formatVerifiedCityLabel(geo: GeoValidateCityResponse): string {
@@ -135,6 +243,246 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+interface ServiceTemplateFormState {
+  categoryId: string;
+  slug: string;
+  nameEn: string;
+  nameLocal: string;
+  description: string;
+  durationMinutes: string;
+  gstPercent: string;
+  visitingChargeRupees: string;
+  minPriceRupees: string;
+  maxPriceRupees: string;
+  inclusions: string;
+  exclusions: string;
+  isActive: boolean;
+}
+
+function createEmptyServiceForm(categoryId = ''): ServiceTemplateFormState {
+  return {
+    categoryId,
+    slug: '',
+    nameEn: '',
+    nameLocal: '',
+    description: '',
+    durationMinutes: '60',
+    gstPercent: '18',
+    visitingChargeRupees: '0',
+    minPriceRupees: '',
+    maxPriceRupees: '',
+    inclusions: '',
+    exclusions: '',
+    isActive: true,
+  };
+}
+
+function serviceDetailToFormState(detail: ServiceDetail): ServiceTemplateFormState {
+  return {
+    categoryId: detail.categoryId,
+    slug: detail.slug,
+    nameEn: detail.nameEn,
+    nameLocal: detail.nameLocal ?? '',
+    description: detail.description,
+    durationMinutes: String(detail.durationMinutes),
+    gstPercent: bpsToPercentInput(detail.gstRateBps),
+    visitingChargeRupees: paiseToRupeesInput(detail.visitingChargePaise),
+    minPriceRupees: paiseToRupeesInput(detail.minPricePaise),
+    maxPriceRupees: paiseToRupeesInput(detail.maxPricePaise),
+    inclusions: detail.inclusions.join('\n'),
+    exclusions: detail.exclusions.join('\n'),
+    isActive: detail.isActive,
+  };
+}
+
+function ServiceTemplateFields({
+  idPrefix,
+  form,
+  categories,
+  boundsError,
+  onChange,
+}: {
+  idPrefix: string;
+  form: ServiceTemplateFormState;
+  categories: readonly Category[];
+  boundsError: string | null;
+  onChange: (next: ServiceTemplateFormState) => void;
+}) {
+  return (
+    <>
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor={`${idPrefix}-cat`}>Category</label>
+          <select
+            id={`${idPrefix}-cat`}
+            value={form.categoryId}
+            onChange={(e) => onChange({ ...form, categoryId: e.target.value })}
+          >
+            <option value="">Select category</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nameEn}
+                {!c.isActive ? ' (Inactive)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-slug`}>Slug</label>
+          <input
+            id={`${idPrefix}-slug`}
+            type="text"
+            placeholder="tap-repair"
+            value={form.slug}
+            onChange={(e) => onChange({ ...form, slug: e.target.value })}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-name-en`}>Name (English)</label>
+          <input
+            id={`${idPrefix}-name-en`}
+            type="text"
+            placeholder="Tap & Mixer Repair"
+            value={form.nameEn}
+            onChange={(e) => onChange({ ...form, nameEn: e.target.value })}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-name-local`}>Local Name (optional)</label>
+          <input
+            id={`${idPrefix}-name-local`}
+            type="text"
+            placeholder="नल मरम्मत"
+            value={form.nameLocal}
+            onChange={(e) => onChange({ ...form, nameLocal: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor={`${idPrefix}-duration`}>Default Duration (mins)</label>
+          <input
+            id={`${idPrefix}-duration`}
+            type="number"
+            min={1}
+            value={form.durationMinutes}
+            onChange={(e) => onChange({ ...form, durationMinutes: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-gst`}>GST (%)</label>
+          <input
+            id={`${idPrefix}-gst`}
+            type="number"
+            min={0}
+            max={50}
+            step="0.5"
+            placeholder="18"
+            value={form.gstPercent}
+            onChange={(e) => onChange({ ...form, gstPercent: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-visiting`}>Visiting Charge (₹)</label>
+          <input
+            id={`${idPrefix}-visiting`}
+            type="number"
+            min={0}
+            step="1"
+            placeholder="0"
+            value={form.visitingChargeRupees}
+            onChange={(e) => onChange({ ...form, visitingChargeRupees: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor={`${idPrefix}-min-price`}>Optional Min Price (₹)</label>
+          <input
+            id={`${idPrefix}-min-price`}
+            type="number"
+            min={0}
+            step="1"
+            className={boundsError ? 'input-error' : undefined}
+            placeholder="Leave blank for no minimum"
+            value={form.minPriceRupees}
+            onChange={(e) => onChange({ ...form, minPriceRupees: e.target.value })}
+          />
+          <span className="field-hint">Lowest price a partner can set for this service.</span>
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-max-price`}>Optional Max Price (₹)</label>
+          <input
+            id={`${idPrefix}-max-price`}
+            type="number"
+            min={0}
+            step="1"
+            className={boundsError ? 'input-error' : undefined}
+            placeholder="Leave blank for no maximum"
+            value={form.maxPriceRupees}
+            onChange={(e) => onChange({ ...form, maxPriceRupees: e.target.value })}
+          />
+          <span className="field-hint">Highest price cap partners can charge.</span>
+        </div>
+      </div>
+
+      {boundsError && (
+        <span className="field-error" role="alert">
+          {boundsError}
+        </span>
+      )}
+
+      <div className="field">
+        <label htmlFor={`${idPrefix}-desc`}>Description</label>
+        <textarea
+          id={`${idPrefix}-desc`}
+          rows={2}
+          placeholder="Scope of work, standard tools, and service expectations..."
+          value={form.description}
+          onChange={(e) => onChange({ ...form, description: e.target.value })}
+          required
+        />
+      </div>
+
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor={`${idPrefix}-inc`}>Inclusions (one per line)</label>
+          <textarea
+            id={`${idPrefix}-inc`}
+            rows={2}
+            placeholder="Inspection & leak check"
+            value={form.inclusions}
+            onChange={(e) => onChange({ ...form, inclusions: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}-exc`}>Exclusions (one per line)</label>
+          <textarea
+            id={`${idPrefix}-exc`}
+            rows={2}
+            placeholder="Spare parts charged separately"
+            value={form.exclusions}
+            onChange={(e) => onChange({ ...form, exclusions: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <label className="checkbox-item">
+        <input
+          type="checkbox"
+          checked={form.isActive}
+          onChange={(e) => onChange({ ...form, isActive: e.target.checked })}
+        />
+        <span>Service template active (visible to partners &amp; customers)</span>
+      </label>
+    </>
+  );
+}
+
 export function AreasCatalogPage({
   initialTab = 'areas',
   runAuthenticated,
@@ -186,38 +534,49 @@ export function AreasCatalogPage({
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupResult, setLookupResult] = useState<ServiceabilityLookupResult | null>(null);
 
-  // Categories state
+  // Categories state (Create + Edit)
   const [catSlug, setCatSlug] = useState('');
   const [catNameEn, setCatNameEn] = useState('');
   const [catNameLocal, setCatNameLocal] = useState('');
-  const [catCommissionBps, setCatCommissionBps] = useState('1500');
+  const [catCommissionPct, setCatCommissionPct] = useState('15');
   const [catSortOrder, setCatSortOrder] = useState('0');
   const [catActive, setCatActive] = useState(true);
 
-  // Services state
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [editCatSlug, setEditCatSlug] = useState('');
+  const [editCatNameEn, setEditCatNameEn] = useState('');
+  const [editCatNameLocal, setEditCatNameLocal] = useState('');
+  const [editCatCommissionPct, setEditCatCommissionPct] = useState('15');
+  const [editCatSortOrder, setEditCatSortOrder] = useState('0');
+  const [editCatActive, setEditCatActive] = useState(true);
+  const categoryEditorRef = useRef<HTMLElement | null>(null);
+
+  // Services state (Create + Filter + Edit)
   const [serviceFilterCategoryId, setServiceFilterCategoryId] = useState('');
   const [serviceFilterAreaId, setServiceFilterAreaId] = useState('');
-  const [srvCategoryId, setSrvCategoryId] = useState('');
-  const [srvSlug, setSrvSlug] = useState('');
-  const [srvNameEn, setSrvNameEn] = useState('');
-  const [srvNameLocal, setSrvNameLocal] = useState('');
-  const [srvDescription, setSrvDescription] = useState('');
-  const [srvDuration, setSrvDuration] = useState('60');
-  const [srvGstBps, setSrvGstBps] = useState('1800');
-  const [srvVisitingPaise, setSrvVisitingPaise] = useState('0');
-  const [srvInclusions, setSrvInclusions] = useState('');
-  const [srvExclusions, setSrvExclusions] = useState('');
-  const [srvActive, setSrvActive] = useState(true);
+  const [serviceSearchQuery, setServiceSearchQuery] = useState('');
+  const [createServiceForm, setCreateServiceForm] = useState<ServiceTemplateFormState>(() =>
+    createEmptyServiceForm(),
+  );
+  const [createBoundsError, setCreateBoundsError] = useState<string | null>(null);
+  const createServicePanelRef = useRef<HTMLElement | null>(null);
 
-  // Selected service drawer (Options, Area Prices, Checklists)
+  // Selected service drawer (Template Edit, Options, Checklists, Fallback Area Prices)
   const [selectedService, setSelectedService] = useState<ServiceDetail | null>(null);
+  const [editServiceForm, setEditServiceForm] = useState<ServiceTemplateFormState>(() =>
+    createEmptyServiceForm(),
+  );
+  const [editBoundsError, setEditBoundsError] = useState<string | null>(null);
+  const [scrollToServiceTick, setScrollToServiceTick] = useState(0);
+  const serviceEditorPanelRef = useRef<HTMLElement | null>(null);
+
   const [optName, setOptName] = useState('');
   const [optType, setOptType] = useState<'variant' | 'addon'>('addon');
   const [optPriceDelta, setOptPriceDelta] = useState('0');
   const [optDurationDelta, setOptDurationDelta] = useState('0');
 
   const [priceAreaId, setPriceAreaId] = useState('');
-  const [priceBasePaise, setPriceBasePaise] = useState('');
+  const [priceBaseRupees, setPriceBaseRupees] = useState('');
   const [priceActive, setPriceActive] = useState(true);
 
   const [checklistText, setChecklistText] = useState('');
@@ -249,18 +608,41 @@ export function AreasCatalogPage({
     setLoading(true);
     setErrorMessage(null);
     try {
-      const [areaRows, categoryRows, serviceRows, rateRows, bannerRows] = await Promise.all([
+      const [
+        areaRows,
+        rawCategoryRows,
+        rawAdminServices,
+        previewAreaServices,
+        rateRows,
+        bannerRows,
+      ] = await Promise.all([
         runAuthenticated((client) => client.adminListAreas()),
-        runAuthenticated((client) => client.listCategories()),
-        runAuthenticated((client) =>
-          client.listServices({
-            categoryId: serviceFilterCategoryId || undefined,
-            areaId: serviceFilterAreaId || undefined,
-          }),
-        ),
+        runAuthenticated((client) => client.request<Category[]>('/v1/admin/categories')),
+        runAuthenticated((client) => client.request<ServiceSummary[]>('/v1/admin/services')),
+        serviceFilterAreaId
+          ? runAuthenticated((client) =>
+              client.listServices({
+                areaId: serviceFilterAreaId,
+              }),
+            )
+          : Promise.resolve<ServiceSummary[]>([]),
         runAuthenticated((client) => client.listRateCardItems(rcFilterCatId || undefined)),
         runAuthenticated((client) => client.listBanners()),
       ]);
+
+      const categoryRows = rawCategoryRows.map((c) => CategorySchema.parse(c));
+      const areaPriceByServiceId = new Map(
+        previewAreaServices.map((s) => [s.id, s.areaPricePaise ?? null]),
+      );
+      const serviceRows = rawAdminServices.map((s) => {
+        const parsed = ServiceSummarySchema.parse(s);
+        return serviceFilterAreaId
+          ? {
+              ...parsed,
+              areaPricePaise: areaPriceByServiceId.get(parsed.id) ?? parsed.areaPricePaise ?? null,
+            }
+          : parsed;
+      });
 
       setAreas(areaRows);
       setCategories(categoryRows);
@@ -270,7 +652,11 @@ export function AreasCatalogPage({
 
       if (!pincodeAreaId && areaRows[0]) setPincodeAreaId(areaRows[0].id);
       if (!priceAreaId && areaRows[0]) setPriceAreaId(areaRows[0].id);
-      if (!srvCategoryId && categoryRows[0]) setSrvCategoryId(categoryRows[0].id);
+      if (!createServiceForm.categoryId && categoryRows[0]) {
+        setCreateServiceForm((prev) =>
+          prev.categoryId ? prev : { ...prev, categoryId: categoryRows[0]!.id },
+        );
+      }
       if (!rcCategoryId && categoryRows[0]) setRcCategoryId(categoryRows[0].id);
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Failed to load areas and catalog data.'));
@@ -278,14 +664,13 @@ export function AreasCatalogPage({
       setLoading(false);
     }
   }, [
+    createServiceForm.categoryId,
     pincodeAreaId,
     priceAreaId,
     rcCategoryId,
     rcFilterCatId,
     runAuthenticated,
     serviceFilterAreaId,
-    serviceFilterCategoryId,
-    srvCategoryId,
   ]);
 
   useEffect(() => {
@@ -301,6 +686,68 @@ export function AreasCatalogPage({
     () => areas.find((a) => a.id === editingAreaId) ?? null,
     [areas, editingAreaId],
   );
+  const editingCategory = useMemo(
+    () => categories.find((c) => c.id === editingCategoryId) ?? null,
+    [categories, editingCategoryId],
+  );
+
+  const serviceCountByCategoryId = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const srv of services) {
+      counts.set(srv.categoryId, (counts.get(srv.categoryId) ?? 0) + 1);
+    }
+    return counts;
+  }, [services]);
+
+  const filteredServices = useMemo(() => {
+    const q = serviceSearchQuery.trim().toLowerCase();
+    return services.filter((srv) => {
+      if (serviceFilterCategoryId && srv.categoryId !== serviceFilterCategoryId) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        srv.nameEn.toLowerCase().includes(q) ||
+        srv.slug.toLowerCase().includes(q) ||
+        (srv.nameLocal ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [serviceFilterCategoryId, serviceSearchQuery, services]);
+
+  const groupedServiceSections = useMemo(() => {
+    const sortedCategories = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
+    const matchingCategories = serviceFilterCategoryId
+      ? sortedCategories.filter((c) => c.id === serviceFilterCategoryId)
+      : sortedCategories;
+
+    const servicesByCat = new Map<string, ServiceSummary[]>();
+    for (const srv of filteredServices) {
+      const list = servicesByCat.get(srv.categoryId) ?? [];
+      list.push(srv);
+      servicesByCat.set(srv.categoryId, list);
+    }
+
+    const sections: Array<{ category: Category | null; items: ServiceSummary[] }> = [];
+    const seenIds = new Set<string>();
+    const hasSearch = serviceSearchQuery.trim().length > 0;
+
+    for (const cat of matchingCategories) {
+      const items = servicesByCat.get(cat.id) ?? [];
+      seenIds.add(cat.id);
+      if (hasSearch && items.length === 0) {
+        continue;
+      }
+      sections.push({ category: cat, items });
+    }
+
+    const uncategorized = filteredServices.filter((s) => !seenIds.has(s.categoryId));
+    if (uncategorized.length > 0) {
+      sections.push({ category: null, items: uncategorized });
+    }
+    return sections;
+  }, [categories, filteredServices, serviceFilterCategoryId, serviceSearchQuery]);
 
   useEffect(() => {
     if (!editingAreaId || scrollToEditorTick === 0) {
@@ -308,6 +755,13 @@ export function AreasCatalogPage({
     }
     editorPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [editingAreaId, scrollToEditorTick]);
+
+  useEffect(() => {
+    if (!selectedService || scrollToServiceTick === 0) {
+      return;
+    }
+    serviceEditorPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [selectedService, scrollToServiceTick]);
 
   const verifyCityName = useCallback(
     async (
@@ -728,16 +1182,25 @@ export function AreasCatalogPage({
     setErrorMessage(null);
     setSuccessMessage(null);
 
+    const commission = percentInputToBps(catCommissionPct, 100, 'Commission');
+    if (!commission.ok) {
+      setErrorMessage(commission.error);
+      onToast('error', commission.error);
+      return;
+    }
+
     const parsed = CreateCategoryBodySchema.safeParse({
       slug: catSlug,
       nameEn: catNameEn,
       nameLocal: catNameLocal.trim() || null,
-      commissionBps: Number(catCommissionBps || 1500),
+      commissionBps: commission.value,
       sortOrder: Number(catSortOrder || 0),
       isActive: catActive,
     });
     if (!parsed.success) {
-      setErrorMessage(parsed.error.issues[0]?.message ?? 'Invalid category input.');
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid category input.';
+      setErrorMessage(msg);
+      onToast('error', msg);
       return;
     }
 
@@ -748,12 +1211,157 @@ export function AreasCatalogPage({
       setCatSlug('');
       setCatNameEn('');
       setCatNameLocal('');
-      setSuccessMessage(`Created category ${created.nameEn}.`);
+      const msg = `Created category ${created.nameEn}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
     } catch (err) {
-      setErrorMessage(getErrorMessage(err, 'Failed to create category.'));
+      const msg = getErrorMessage(err, 'Failed to create category.');
+      setErrorMessage(msg);
+      onToast('error', msg);
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleStartEditCategory = (cat: Category) => {
+    setEditingCategoryId(cat.id);
+    setEditCatSlug(cat.slug);
+    setEditCatNameEn(cat.nameEn);
+    setEditCatNameLocal(cat.nameLocal ?? '');
+    setEditCatCommissionPct(bpsToPercentInput(cat.commissionBps));
+    setEditCatSortOrder(String(cat.sortOrder));
+    setEditCatActive(cat.isActive);
+    setTimeout(() => {
+      categoryEditorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    }, 0);
+  };
+
+  const handleUpdateCategory = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingCategory) return;
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    const commission = percentInputToBps(editCatCommissionPct, 100, 'Commission');
+    if (!commission.ok) {
+      setErrorMessage(commission.error);
+      onToast('error', commission.error);
+      return;
+    }
+
+    const parsed = CreateCategoryBodySchema.partial().safeParse({
+      slug: editCatSlug,
+      nameEn: editCatNameEn,
+      nameLocal: editCatNameLocal.trim() || null,
+      commissionBps: commission.value,
+      sortOrder: Number(editCatSortOrder || 0),
+      isActive: editCatActive,
+    });
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid category input.';
+      setErrorMessage(msg);
+      onToast('error', msg);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const updatedRaw = await runAuthenticated((client) =>
+        client.request<Category>(`/v1/admin/categories/${editingCategory.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(parsed.data),
+        }),
+      );
+      const updated = CategorySchema.parse(updatedRaw);
+      setCategories((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      setEditingCategoryId(null);
+      const msg = `Updated category ${updated.nameEn}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to update category.');
+      setErrorMessage(msg);
+      onToast('error', msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleCategoryActive = async (cat: Category) => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setBusy(true);
+    try {
+      const updatedRaw = await runAuthenticated((client) =>
+        client.request<Category>(`/v1/admin/categories/${cat.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive: !cat.isActive }),
+        }),
+      );
+      const updated = CategorySchema.parse(updatedRaw);
+      setCategories((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      if (editingCategoryId === updated.id) {
+        setEditCatActive(updated.isActive);
+      }
+      const msg = `${updated.nameEn} is now ${updated.isActive ? 'active' : 'inactive'}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to update category status.');
+      setErrorMessage(msg);
+      onToast('error', msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const buildValidatedServicePayload = (
+    form: ServiceTemplateFormState,
+    setInlineBoundsError: (msg: string | null) => void,
+  ) => {
+    setInlineBoundsError(null);
+
+    const gst = percentInputToBps(form.gstPercent, 50, 'GST');
+    if (!gst.ok) {
+      return { ok: false as const, error: gst.error };
+    }
+
+    const visiting = parseRupeesToPaise(form.visitingChargeRupees || '0', {
+      required: true,
+      label: 'Visiting charge (₹)',
+    });
+    if (!visiting.ok || visiting.value === null) {
+      return {
+        ok: false as const,
+        error: visiting.ok ? 'Visiting charge is required.' : visiting.error,
+      };
+    }
+
+    const bounds = parseServicePriceBounds(form.minPriceRupees, form.maxPriceRupees);
+    if (!bounds.ok) {
+      setInlineBoundsError(bounds.error);
+      return { ok: false as const, error: bounds.error };
+    }
+
+    return {
+      ok: true as const,
+      payload: {
+        categoryId: form.categoryId,
+        slug: form.slug,
+        nameEn: form.nameEn,
+        nameLocal: form.nameLocal.trim() || null,
+        description: form.description,
+        inclusions: splitLines(form.inclusions),
+        exclusions: splitLines(form.exclusions),
+        faqs: [],
+        durationMinutes: Number(form.durationMinutes || 60),
+        gstRateBps: gst.value,
+        visitingChargePaise: visiting.value,
+        minPricePaise: bounds.minPricePaise,
+        maxPricePaise: bounds.maxPricePaise,
+        isActive: form.isActive,
+      },
+    };
   };
 
   const handleCreateService = async (event: FormEvent<HTMLFormElement>) => {
@@ -761,29 +1369,18 @@ export function AreasCatalogPage({
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    const splitLines = (text: string) =>
-      text
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean);
+    const built = buildValidatedServicePayload(createServiceForm, setCreateBoundsError);
+    if (!built.ok) {
+      setErrorMessage(built.error);
+      onToast('error', built.error);
+      return;
+    }
 
-    const parsed = CreateServiceBodySchema.safeParse({
-      categoryId: srvCategoryId,
-      slug: srvSlug,
-      nameEn: srvNameEn,
-      nameLocal: srvNameLocal.trim() || null,
-      description: srvDescription,
-      inclusions: splitLines(srvInclusions),
-      exclusions: splitLines(srvExclusions),
-      faqs: [],
-      durationMinutes: Number(srvDuration || 60),
-      gstRateBps: Number(srvGstBps || 1800),
-      visitingChargePaise: Number(srvVisitingPaise || 0),
-      isActive: srvActive,
-    });
-
+    const parsed = CreateServiceBodySchema.safeParse(built.payload);
     if (!parsed.success) {
-      setErrorMessage(parsed.error.issues[0]?.message ?? 'Invalid service input.');
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid service template input.';
+      setErrorMessage(msg);
+      onToast('error', msg);
       return;
     }
 
@@ -792,15 +1389,17 @@ export function AreasCatalogPage({
       const created = await runAuthenticated((client) => client.adminCreateService(parsed.data));
       setServices((prev) => [created, ...prev]);
       setSelectedService(created);
-      setSrvSlug('');
-      setSrvNameEn('');
-      setSrvNameLocal('');
-      setSrvDescription('');
-      setSrvInclusions('');
-      setSrvExclusions('');
-      setSuccessMessage(`Created service ${created.nameEn}.`);
+      setEditServiceForm(serviceDetailToFormState(created));
+      setEditBoundsError(null);
+      setCreateServiceForm(createEmptyServiceForm(created.categoryId));
+      setCreateBoundsError(null);
+      const msg = `Created service template ${created.nameEn}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
     } catch (err) {
-      setErrorMessage(getErrorMessage(err, 'Failed to create service.'));
+      const msg = getErrorMessage(err, 'Failed to create service template.');
+      setErrorMessage(msg);
+      onToast('error', msg);
     } finally {
       setBusy(false);
     }
@@ -808,17 +1407,129 @@ export function AreasCatalogPage({
 
   const handleOpenServiceDetail = async (serviceId: string) => {
     setErrorMessage(null);
+    setEditBoundsError(null);
     setBusy(true);
     try {
       const detail = await runAuthenticated((client) =>
         client.getServiceDetail(serviceId, serviceFilterAreaId || undefined),
       );
       setSelectedService(detail);
+      setEditServiceForm(serviceDetailToFormState(detail));
+      setScrollToServiceTick((t) => t + 1);
     } catch (err) {
-      setErrorMessage(getErrorMessage(err, 'Failed to load service details.'));
+      const msg = getErrorMessage(err, 'Failed to load service template details.');
+      setErrorMessage(msg);
+      onToast('error', msg);
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleUpdateService = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedService) return;
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    const built = buildValidatedServicePayload(editServiceForm, setEditBoundsError);
+    if (!built.ok) {
+      setErrorMessage(built.error);
+      onToast('error', built.error);
+      return;
+    }
+
+    const parsed = UpdateServiceBodySchema.safeParse(built.payload);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid service template input.';
+      setErrorMessage(msg);
+      onToast('error', msg);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const updatedRaw = await runAuthenticated((client) =>
+        client.request<ServiceDetail>(`/v1/admin/services/${selectedService.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(parsed.data),
+        }),
+      );
+      const updated = ServiceDetailSchema.parse(updatedRaw);
+      const mergedDetail: ServiceDetail = {
+        ...updated,
+        areaPricePaise: selectedService.areaPricePaise ?? updated.areaPricePaise ?? null,
+      };
+      setSelectedService(mergedDetail);
+      setEditServiceForm(serviceDetailToFormState(mergedDetail));
+      setServices((prev) =>
+        prev.map((srv) =>
+          srv.id === mergedDetail.id
+            ? {
+                ...srv,
+                categoryId: mergedDetail.categoryId,
+                slug: mergedDetail.slug,
+                nameEn: mergedDetail.nameEn,
+                nameLocal: mergedDetail.nameLocal,
+                description: mergedDetail.description,
+                durationMinutes: mergedDetail.durationMinutes,
+                gstRateBps: mergedDetail.gstRateBps,
+                visitingChargePaise: mergedDetail.visitingChargePaise,
+                minPricePaise: mergedDetail.minPricePaise,
+                maxPricePaise: mergedDetail.maxPricePaise,
+                isActive: mergedDetail.isActive,
+              }
+            : srv,
+        ),
+      );
+      const msg = `Saved service template ${mergedDetail.nameEn}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to update service template.');
+      setErrorMessage(msg);
+      onToast('error', msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleServiceActive = async (srv: ServiceSummary) => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setBusy(true);
+    try {
+      const updatedRaw = await runAuthenticated((client) =>
+        client.request<ServiceDetail>(`/v1/admin/services/${srv.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive: !srv.isActive }),
+        }),
+      );
+      const updated = ServiceDetailSchema.parse(updatedRaw);
+      setServices((prev) =>
+        prev.map((item) =>
+          item.id === updated.id ? { ...item, isActive: updated.isActive } : item,
+        ),
+      );
+      if (selectedService?.id === updated.id) {
+        setSelectedService((prev) => (prev ? { ...prev, isActive: updated.isActive } : null));
+        setEditServiceForm((prev) => ({ ...prev, isActive: updated.isActive }));
+      }
+      const msg = `${updated.nameEn} is now ${updated.isActive ? 'active' : 'inactive'}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to update service template status.');
+      setErrorMessage(msg);
+      onToast('error', msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickAddServiceInCategory = (categoryId: string) => {
+    setCreateServiceForm((prev) => ({ ...prev, categoryId }));
+    setCreateBoundsError(null);
+    createServicePanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
   const handleAddOption = async (event: FormEvent<HTMLFormElement>) => {
@@ -863,26 +1574,41 @@ export function AreasCatalogPage({
     setErrorMessage(null);
     setSuccessMessage(null);
 
+    const parsedRupees = parseRupeesToPaise(priceBaseRupees, {
+      required: true,
+      label: 'Fallback base price (₹)',
+    });
+    if (!parsedRupees.ok || parsedRupees.value === null) {
+      const msg = parsedRupees.ok ? 'Fallback base price (₹) is required.' : parsedRupees.error;
+      setErrorMessage(msg);
+      onToast('error', msg);
+      return;
+    }
+
     const parsed = UpsertServicePriceBodySchema.safeParse({
       serviceId: selectedService.id,
       areaId: priceAreaId,
-      basePricePaise: Number(priceBasePaise),
+      basePricePaise: parsedRupees.value,
       isActive: priceActive,
     });
     if (!parsed.success) {
-      setErrorMessage(parsed.error.issues[0]?.message ?? 'Invalid area price input.');
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid fallback area price input.';
+      setErrorMessage(msg);
+      onToast('error', msg);
       return;
     }
 
     setBusy(true);
     try {
       const saved = await runAuthenticated((client) => client.adminUpsertServicePrice(parsed.data));
-      setSuccessMessage(
-        `Saved area price ${formatPaise(saved.basePricePaise)} for ${areaNameById.get(saved.areaId) ?? saved.areaId}.`,
-      );
-      setPriceBasePaise('');
+      const msg = `Saved fallback area price ${formatPaise(saved.basePricePaise)} for ${areaNameById.get(saved.areaId) ?? saved.areaId}.`;
+      setSuccessMessage(msg);
+      onToast('success', msg);
+      setPriceBaseRupees('');
     } catch (err) {
-      setErrorMessage(getErrorMessage(err, 'Failed to save service price.'));
+      const msg = getErrorMessage(err, 'Failed to save fallback area price.');
+      setErrorMessage(msg);
+      onToast('error', msg);
     } finally {
       setBusy(false);
     }
@@ -1016,6 +1742,9 @@ export function AreasCatalogPage({
     }
   };
 
+  const isInitialLoading =
+    loading && areas.length === 0 && categories.length === 0 && services.length === 0;
+
   return (
     <div className="page-stack">
       <div className="tabs-row" role="tablist" aria-label="Catalog and Areas sections">
@@ -1044,7 +1773,7 @@ export function AreasCatalogPage({
           className={`tab-btn ${activeTab === 'services' ? 'active' : ''}`}
           onClick={() => setActiveTab('services')}
         >
-          Services, Prices &amp; Checklists ({services.length})
+          Service Templates ({services.length})
         </button>
         <button
           type="button"
@@ -1066,6 +1795,19 @@ export function AreasCatalogPage({
         </button>
       </div>
 
+      {activeTab !== 'areas' && (
+        <div className="catalog-model-banner" role="note">
+          <div>
+            <strong>Catalog Model · Admin Templates &amp; Partner Pricing</strong>
+            <p className="muted">
+              Admin defines Categories and Service Templates (with optional Min/Max ₹ price
+              guardrails). Partners select services they offer and set their own prices within your
+              guardrails. Area Base Prices are optional fallbacks only.
+            </p>
+          </div>
+        </div>
+      )}
+
       {errorMessage && (
         <div className="alert error" role="alert">
           {errorMessage}
@@ -1075,6 +1817,18 @@ export function AreasCatalogPage({
         <div className="alert success" role="status">
           {successMessage}
         </div>
+      )}
+
+      {isInitialLoading && (
+        <section className="panel skeleton-stack" aria-label="Loading catalog data">
+          <div className="skeleton skeleton-line skeleton-title" />
+          <div className="skeleton-grid">
+            <div className="skeleton skeleton-card" />
+            <div className="skeleton skeleton-card" />
+          </div>
+          <div className="skeleton skeleton-line" />
+          <div className="skeleton skeleton-line skeleton-short" />
+        </section>
       )}
 
       {activeTab === 'areas' && (
@@ -1508,6 +2262,10 @@ export function AreasCatalogPage({
         <div className="page-stack">
           <section className="panel">
             <h3>Create Service Category</h3>
+            <p className="subtitle">
+              Top-level marketplace categories with platform commission percentage and display
+              order.
+            </p>
             <form className="stack-form" onSubmit={(e) => void handleCreateCategory(e)} noValidate>
               <div className="form-row">
                 <div className="field">
@@ -1545,15 +2303,20 @@ export function AreasCatalogPage({
               </div>
               <div className="form-row">
                 <div className="field">
-                  <label htmlFor="cat-commission">Commission (bps · 1500 = 15%)</label>
+                  <label htmlFor="cat-commission">Commission (%)</label>
                   <input
                     id="cat-commission"
                     type="number"
                     min={0}
-                    max={10000}
-                    value={catCommissionBps}
-                    onChange={(e) => setCatCommissionBps(e.target.value)}
+                    max={100}
+                    step="0.5"
+                    placeholder="15"
+                    value={catCommissionPct}
+                    onChange={(e) => setCatCommissionPct(e.target.value)}
                   />
+                  <span className="field-hint">
+                    Platform fee retained per completed booking (e.g. 15 = 15%).
+                  </span>
                 </div>
                 <div className="field">
                   <label htmlFor="cat-sort">Sort Order</label>
@@ -1575,7 +2338,7 @@ export function AreasCatalogPage({
               </label>
               <div className="form-actions">
                 <button type="submit" className="btn-primary" disabled={busy}>
-                  Create Category
+                  {busy ? 'Saving...' : 'Create Category'}
                 </button>
               </div>
             </form>
@@ -1583,14 +2346,20 @@ export function AreasCatalogPage({
 
           <section className="panel">
             <div className="panel-header">
-              <h3>Categories</h3>
+              <div>
+                <h3>Categories</h3>
+                <p className="muted">
+                  Manage category visibility, commission rates, and jump directly to their service
+                  templates.
+                </p>
+              </div>
               <button
                 type="button"
                 className="btn-secondary btn-sm"
                 onClick={() => void loadAll()}
                 disabled={loading}
               >
-                Refresh
+                {loading ? 'Refreshing...' : 'Refresh'}
               </button>
             </div>
             {categories.length === 0 ? (
@@ -1603,14 +2372,19 @@ export function AreasCatalogPage({
                       <th>Slug</th>
                       <th>Name (EN)</th>
                       <th>Local Name</th>
-                      <th>Commission</th>
+                      <th>Commission %</th>
                       <th>Sort</th>
+                      <th>Templates</th>
                       <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {categories.map((cat) => (
-                      <tr key={cat.id}>
+                      <tr
+                        key={cat.id}
+                        className={editingCategoryId === cat.id ? 'row-selected' : undefined}
+                      >
                         <td>
                           <code className="action-code">{cat.slug}</code>
                         </td>
@@ -1620,10 +2394,41 @@ export function AreasCatalogPage({
                         <td>{cat.nameLocal ?? '—'}</td>
                         <td>{(cat.commissionBps / 100).toFixed(2)}%</td>
                         <td>{cat.sortOrder}</td>
+                        <td>{serviceCountByCategoryId.get(cat.id) ?? 0}</td>
                         <td>
                           <span className={`status-pill ${cat.isActive ? 'active' : 'suspended'}`}>
                             {cat.isActive ? 'active' : 'inactive'}
                           </span>
+                        </td>
+                        <td>
+                          <div className="inline-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary btn-sm"
+                              disabled={busy}
+                              onClick={() => handleStartEditCategory(cat)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary btn-sm"
+                              disabled={busy}
+                              onClick={() => void handleToggleCategoryActive(cat)}
+                            >
+                              {cat.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm"
+                              onClick={() => {
+                                setServiceFilterCategoryId(cat.id);
+                                setActiveTab('services');
+                              }}
+                            >
+                              Templates
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1632,143 +2437,129 @@ export function AreasCatalogPage({
               </div>
             )}
           </section>
+
+          {editingCategory && (
+            <section ref={categoryEditorRef} className="panel">
+              <div className="panel-header">
+                <div>
+                  <h3>Edit Category: {editingCategory.nameEn}</h3>
+                  <p className="muted mono">{editingCategory.id}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => setEditingCategoryId(null)}
+                >
+                  Close
+                </button>
+              </div>
+              <form
+                className="stack-form"
+                onSubmit={(e) => void handleUpdateCategory(e)}
+                noValidate
+              >
+                <div className="form-row">
+                  <div className="field">
+                    <label htmlFor="edit-cat-slug">Slug</label>
+                    <input
+                      id="edit-cat-slug"
+                      type="text"
+                      value={editCatSlug}
+                      onChange={(e) => setEditCatSlug(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="edit-cat-name-en">Name (English)</label>
+                    <input
+                      id="edit-cat-name-en"
+                      type="text"
+                      value={editCatNameEn}
+                      onChange={(e) => setEditCatNameEn(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="edit-cat-name-local">Local Name (optional)</label>
+                    <input
+                      id="edit-cat-name-local"
+                      type="text"
+                      value={editCatNameLocal}
+                      onChange={(e) => setEditCatNameLocal(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="field">
+                    <label htmlFor="edit-cat-commission">Commission (%)</label>
+                    <input
+                      id="edit-cat-commission"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={editCatCommissionPct}
+                      onChange={(e) => setEditCatCommissionPct(e.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="edit-cat-sort">Sort Order</label>
+                    <input
+                      id="edit-cat-sort"
+                      type="number"
+                      value={editCatSortOrder}
+                      onChange={(e) => setEditCatSortOrder(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <label className="checkbox-item">
+                  <input
+                    type="checkbox"
+                    checked={editCatActive}
+                    onChange={(e) => setEditCatActive(e.target.checked)}
+                  />
+                  <span>Category active</span>
+                </label>
+                <div className="inline-actions">
+                  <button type="submit" className="btn-primary btn-sm" disabled={busy}>
+                    {busy ? 'Saving...' : 'Save Category Changes'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    onClick={() => setEditingCategoryId(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
         </div>
       )}
 
       {activeTab === 'services' && (
         <div className="page-stack">
-          <section className="panel">
-            <h3>Create Service</h3>
+          <section ref={createServicePanelRef} className="panel">
+            <h3>Create Service Template</h3>
+            <p className="subtitle">
+              Define standardized service scope, duration, GST, visiting charge, and optional
+              Min/Max ₹ price guardrails. Partners set their own rates within these bounds.
+            </p>
             <form className="stack-form" onSubmit={(e) => void handleCreateService(e)} noValidate>
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="srv-cat">Category</label>
-                  <select
-                    id="srv-cat"
-                    value={srvCategoryId}
-                    onChange={(e) => setSrvCategoryId(e.target.value)}
-                  >
-                    <option value="">Select category</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nameEn}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="srv-slug">Slug</label>
-                  <input
-                    id="srv-slug"
-                    type="text"
-                    placeholder="tap-repair"
-                    value={srvSlug}
-                    onChange={(e) => setSrvSlug(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="srv-name-en">Name (English)</label>
-                  <input
-                    id="srv-name-en"
-                    type="text"
-                    placeholder="Tap & Mixer Repair"
-                    value={srvNameEn}
-                    onChange={(e) => setSrvNameEn(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="srv-name-local">Local Name (optional)</label>
-                  <input
-                    id="srv-name-local"
-                    type="text"
-                    value={srvNameLocal}
-                    onChange={(e) => setSrvNameLocal(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="srv-duration">Duration (mins)</label>
-                  <input
-                    id="srv-duration"
-                    type="number"
-                    min={1}
-                    value={srvDuration}
-                    onChange={(e) => setSrvDuration(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="srv-gst">GST Rate (bps)</label>
-                  <input
-                    id="srv-gst"
-                    type="number"
-                    min={0}
-                    max={5000}
-                    value={srvGstBps}
-                    onChange={(e) => setSrvGstBps(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="srv-visiting">Visiting Charge (paise)</label>
-                  <input
-                    id="srv-visiting"
-                    type="number"
-                    min={0}
-                    value={srvVisitingPaise}
-                    onChange={(e) => setSrvVisitingPaise(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="field">
-                <label htmlFor="srv-desc">Description</label>
-                <textarea
-                  id="srv-desc"
-                  rows={2}
-                  value={srvDescription}
-                  onChange={(e) => setSrvDescription(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="srv-inc">Inclusions (one per line)</label>
-                  <textarea
-                    id="srv-inc"
-                    rows={2}
-                    placeholder="Inspection & leak check"
-                    value={srvInclusions}
-                    onChange={(e) => setSrvInclusions(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="srv-exc">Exclusions (one per line)</label>
-                  <textarea
-                    id="srv-exc"
-                    rows={2}
-                    placeholder="Spare parts charged separately"
-                    value={srvExclusions}
-                    onChange={(e) => setSrvExclusions(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <label className="checkbox-item">
-                <input
-                  type="checkbox"
-                  checked={srvActive}
-                  onChange={(e) => setSrvActive(e.target.checked)}
-                />
-                <span>Service active</span>
-              </label>
-
+              <ServiceTemplateFields
+                idPrefix="srv"
+                form={createServiceForm}
+                categories={categories}
+                boundsError={createBoundsError}
+                onChange={(next) => {
+                  setCreateServiceForm(next);
+                  setCreateBoundsError(null);
+                }}
+              />
               <div className="form-actions">
                 <button type="submit" className="btn-primary" disabled={busy}>
-                  Create Service
+                  {busy ? 'Creating...' : 'Create Service Template'}
                 </button>
               </div>
             </form>
@@ -1776,14 +2567,20 @@ export function AreasCatalogPage({
 
           <section className="panel">
             <div className="panel-header">
-              <h3>Services Catalog</h3>
+              <div>
+                <h3>Defined Admin Service Templates</h3>
+                <p className="muted">
+                  Organized by Category. Click Edit &amp; Configure to update template fields,
+                  guardrails, options, checklists, or optional area fallback pricing.
+                </p>
+              </div>
               <button
                 type="button"
                 className="btn-secondary btn-sm"
                 onClick={() => void loadAll()}
                 disabled={loading}
               >
-                Refresh
+                {loading ? 'Refreshing...' : 'Refresh'}
               </button>
             </div>
 
@@ -1804,7 +2601,17 @@ export function AreasCatalogPage({
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="srv-filter-area">Preview Area Pricing</label>
+                <label htmlFor="srv-filter-search">Search Templates</label>
+                <input
+                  id="srv-filter-search"
+                  type="text"
+                  placeholder="Name or slug..."
+                  value={serviceSearchQuery}
+                  onChange={(e) => setServiceSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="srv-filter-area">Preview Fallback Area Price (Optional)</label>
                 <select
                   id="srv-filter-area"
                   value={serviceFilterAreaId}
@@ -1820,71 +2627,152 @@ export function AreasCatalogPage({
               </div>
             </div>
 
-            {services.length === 0 ? (
-              <p className="muted">No services match the current filter.</p>
+            {groupedServiceSections.length === 0 ? (
+              <p className="muted">No service templates match the current filter.</p>
             ) : (
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Service</th>
-                      <th>Category</th>
-                      <th>Duration</th>
-                      <th>GST</th>
-                      <th>Visiting Charge</th>
-                      <th>Area Price</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {services.map((srv) => (
-                      <tr
-                        key={srv.id}
-                        className={selectedService?.id === srv.id ? 'row-selected' : undefined}
-                      >
-                        <td>
-                          <div className="target-cell">
-                            <strong>{srv.nameEn}</strong>
-                            <code className="action-code">{srv.slug}</code>
+              <div className="page-stack">
+                {groupedServiceSections.map(({ category, items }) => (
+                  <div key={category?.id ?? 'uncategorized'} className="category-group-card">
+                    <div className="category-group-header">
+                      <div className="category-group-title">
+                        <h4>{category ? category.nameEn : 'Uncategorized Templates'}</h4>
+                        {category && (
+                          <div className="badge-row">
+                            <code className="action-code">{category.slug}</code>
+                            <span className="role-badge">
+                              {(category.commissionBps / 100).toFixed(1)}% commission
+                            </span>
+                            <span
+                              className={`status-pill ${category.isActive ? 'active' : 'suspended'}`}
+                            >
+                              {category.isActive ? 'active' : 'inactive'}
+                            </span>
                           </div>
-                        </td>
-                        <td>{categoryNameById.get(srv.categoryId) ?? srv.categoryId}</td>
-                        <td>{srv.durationMinutes}m</td>
-                        <td>{(srv.gstRateBps / 100).toFixed(1)}%</td>
-                        <td>{formatPaise(srv.visitingChargePaise)}</td>
-                        <td>
-                          {srv.areaPricePaise !== null && srv.areaPricePaise !== undefined
-                            ? formatPaise(srv.areaPricePaise)
-                            : '—'}
-                        </td>
-                        <td>
-                          <span className={`status-pill ${srv.isActive ? 'active' : 'suspended'}`}>
-                            {srv.isActive ? 'active' : 'inactive'}
-                          </span>
-                        </td>
-                        <td>
+                        )}
+                      </div>
+                      <div className="inline-actions">
+                        <span className="muted">
+                          {items.length} {items.length === 1 ? 'template' : 'templates'}
+                        </span>
+                        {category && (
                           <button
                             type="button"
                             className="btn-secondary btn-sm"
-                            onClick={() => void handleOpenServiceDetail(srv.id)}
+                            onClick={() => handleQuickAddServiceInCategory(category.id)}
                           >
-                            Options / Price
+                            + Add Template
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        )}
+                      </div>
+                    </div>
+
+                    {items.length === 0 ? (
+                      <p className="muted">
+                        No service templates defined in {category?.nameEn ?? 'this category'} yet.
+                      </p>
+                    ) : (
+                      <div className="table-wrap">
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>Service Template</th>
+                              <th>Duration &amp; GST</th>
+                              <th>Visiting Charge</th>
+                              <th>Price Guardrails (₹)</th>
+                              {serviceFilterAreaId && <th>Fallback Area Price</th>}
+                              <th>Status</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {items.map((srv) => (
+                              <tr
+                                key={srv.id}
+                                className={
+                                  selectedService?.id === srv.id ? 'row-selected' : undefined
+                                }
+                              >
+                                <td>
+                                  <div className="target-cell">
+                                    <strong>{srv.nameEn}</strong>
+                                    {srv.nameLocal && (
+                                      <span className="muted">{srv.nameLocal}</span>
+                                    )}
+                                    <code className="action-code">{srv.slug}</code>
+                                  </div>
+                                </td>
+                                <td className="nowrap">
+                                  {srv.durationMinutes}m · {(srv.gstRateBps / 100).toFixed(1)}% GST
+                                </td>
+                                <td className="nowrap">{formatPaise(srv.visitingChargePaise)}</td>
+                                <td>
+                                  <div className="target-cell">
+                                    <span className="guardrail-pill">
+                                      {formatPriceGuardrails(srv.minPricePaise, srv.maxPricePaise)}
+                                    </span>
+                                    {(srv.activeProvidersCount !== undefined ||
+                                      srv.minPartnerPricePaise !== undefined) && (
+                                      <span className="muted">
+                                        {srv.activeProvidersCount ?? 0} partner(s)
+                                        {srv.minPartnerPricePaise !== null &&
+                                        srv.minPartnerPricePaise !== undefined
+                                          ? ` · from ${formatPaise(srv.minPartnerPricePaise)}`
+                                          : ''}
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                {serviceFilterAreaId && (
+                                  <td className="nowrap">
+                                    {srv.areaPricePaise !== null && srv.areaPricePaise !== undefined
+                                      ? formatPaise(srv.areaPricePaise)
+                                      : '—'}
+                                  </td>
+                                )}
+                                <td>
+                                  <span
+                                    className={`status-pill ${srv.isActive ? 'active' : 'suspended'}`}
+                                  >
+                                    {srv.isActive ? 'active' : 'inactive'}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div className="inline-actions">
+                                    <button
+                                      type="button"
+                                      className="btn-secondary btn-sm"
+                                      disabled={busy}
+                                      onClick={() => void handleOpenServiceDetail(srv.id)}
+                                    >
+                                      Edit &amp; Configure
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-ghost btn-sm"
+                                      disabled={busy}
+                                      onClick={() => void handleToggleServiceActive(srv)}
+                                    >
+                                      {srv.isActive ? 'Deactivate' : 'Activate'}
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </section>
 
           {selectedService && (
-            <section className="panel">
+            <section ref={serviceEditorPanelRef} className="panel">
               <div className="panel-header">
                 <div>
-                  <h3>Configure · {selectedService.nameEn}</h3>
+                  <h3>Edit &amp; Configure Template · {selectedService.nameEn}</h3>
                   <p className="muted mono">{selectedService.id}</p>
                 </div>
                 <button
@@ -1894,6 +2782,41 @@ export function AreasCatalogPage({
                 >
                   Close
                 </button>
+              </div>
+
+              <div className="subpanel stack-form">
+                <h4>Template Details &amp; Price Guardrails</h4>
+                <form
+                  className="stack-form"
+                  onSubmit={(e) => void handleUpdateService(e)}
+                  noValidate
+                >
+                  <ServiceTemplateFields
+                    idPrefix="edit-srv"
+                    form={editServiceForm}
+                    categories={categories}
+                    boundsError={editBoundsError}
+                    onChange={(next) => {
+                      setEditServiceForm(next);
+                      setEditBoundsError(null);
+                    }}
+                  />
+                  <div className="inline-actions">
+                    <button type="submit" className="btn-primary btn-sm" disabled={busy}>
+                      {busy ? 'Saving...' : 'Save Service Template'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={() => {
+                        setEditServiceForm(serviceDetailToFormState(selectedService));
+                        setEditBoundsError(null);
+                      }}
+                    >
+                      Reset Changes
+                    </button>
+                  </div>
+                </form>
               </div>
 
               <div className="split-two">
@@ -1958,57 +2881,7 @@ export function AreasCatalogPage({
                       </div>
                     </div>
                     <button type="submit" className="btn-secondary btn-sm" disabled={busy}>
-                      Add Option
-                    </button>
-                  </form>
-                </div>
-
-                <div className="subpanel stack-form">
-                  <h4>Set Area Base Price &amp; Checklist</h4>
-                  <form
-                    className="stack-form"
-                    onSubmit={(e) => void handleUpsertPrice(e)}
-                    noValidate
-                  >
-                    <div className="form-row">
-                      <div className="field">
-                        <label htmlFor="price-area">Area</label>
-                        <select
-                          id="price-area"
-                          value={priceAreaId}
-                          onChange={(e) => setPriceAreaId(e.target.value)}
-                        >
-                          <option value="">Select area</option>
-                          {areas.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="price-paise">Base Price (paise)</label>
-                        <input
-                          id="price-paise"
-                          type="number"
-                          min={0}
-                          placeholder="49900"
-                          value={priceBasePaise}
-                          onChange={(e) => setPriceBasePaise(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-                    <label className="checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={priceActive}
-                        onChange={(e) => setPriceActive(e.target.checked)}
-                      />
-                      <span>Price active in area</span>
-                    </label>
-                    <button type="submit" className="btn-primary btn-sm" disabled={busy}>
-                      Save Area Price
+                      {busy ? 'Adding...' : 'Add Option'}
                     </button>
                   </form>
 
@@ -2029,7 +2902,66 @@ export function AreasCatalogPage({
                       />
                     </div>
                     <button type="submit" className="btn-secondary btn-sm" disabled={busy}>
-                      Save Checklist
+                      {busy ? 'Saving...' : 'Save Checklist'}
+                    </button>
+                  </form>
+                </div>
+
+                <div className="subpanel stack-form">
+                  <div className="section-heading-row">
+                    <h4>Fallback / Base Area Prices (Optional)</h4>
+                    <span className="optional-badge">Optional Fallback</span>
+                  </div>
+                  <p className="muted">
+                    Partners set their own prices within your Min/Max guardrails. Only configure an
+                    Area Base Price when you need a city-level fallback price without partner custom
+                    pricing.
+                  </p>
+                  <form
+                    className="stack-form"
+                    onSubmit={(e) => void handleUpsertPrice(e)}
+                    noValidate
+                  >
+                    <div className="form-row">
+                      <div className="field">
+                        <label htmlFor="price-area">Service Area</label>
+                        <select
+                          id="price-area"
+                          value={priceAreaId}
+                          onChange={(e) => setPriceAreaId(e.target.value)}
+                        >
+                          <option value="">Select area</option>
+                          {areas.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="price-rupees">Fallback Base Price (₹)</label>
+                        <input
+                          id="price-rupees"
+                          type="number"
+                          min={0}
+                          step="1"
+                          placeholder="499"
+                          value={priceBaseRupees}
+                          onChange={(e) => setPriceBaseRupees(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <label className="checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={priceActive}
+                        onChange={(e) => setPriceActive(e.target.checked)}
+                      />
+                      <span>Fallback area price active</span>
+                    </label>
+                    <button type="submit" className="btn-secondary btn-sm" disabled={busy}>
+                      {busy ? 'Saving...' : 'Save Fallback Area Price'}
                     </button>
                   </form>
                 </div>

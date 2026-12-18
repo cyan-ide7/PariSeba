@@ -6,11 +6,21 @@ import {
   Ticket,
   TicketPriority,
   TicketPrioritySchema,
+  TicketStatus,
 } from '@pariseva/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActionButton,
+  EmptyStateCard,
+  SectionHeader,
+  SkeletonCardList,
+  StatusPill,
+  StatusPillTone,
+} from '../components/UiKit';
 import { AuthedRunner, extractErrorMessage, SessionExpiredError } from '../helpers';
 import { CustomerTranslations } from '../i18n';
+import { useResponsiveLayout } from '../responsive';
 import { COLORS, sharedStyles } from '../theme';
 
 interface SupportScreenProps {
@@ -18,7 +28,21 @@ interface SupportScreenProps {
   runAuthed: AuthedRunner;
 }
 
+function getTicketStatusTone(status: TicketStatus): StatusPillTone {
+  if (status === 'resolved') {
+    return 'success';
+  }
+  if (status === 'in_progress') {
+    return 'accent';
+  }
+  if (status === 'closed') {
+    return 'neutral';
+  }
+  return 'gold';
+}
+
 export function SupportScreen({ t, runAuthed }: SupportScreenProps) {
+  const layout = useResponsiveLayout();
   const [subTab, setSubTab] = useState<'tickets' | 'notifications'>('tickets');
 
   // Notifications
@@ -164,16 +188,175 @@ export function SupportScreen({ t, runAuthed }: SupportScreenProps) {
 
   const unreadCount = notifications.filter((n) => n.readAt === null).length;
 
+  const newTicketCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <Text style={sharedStyles.sectionTitle}>{t.newTicketTitle}</Text>
+
+      <Text style={sharedStyles.fieldLabel}>{t.ticketSubjectLabel}</Text>
+      <TextInput
+        style={sharedStyles.input}
+        value={subject}
+        onChangeText={setSubject}
+        placeholder={t.ticketSubjectPlaceholder}
+        placeholderTextColor={COLORS.placeholder}
+        maxLength={160}
+        testID="ticket-subject-input"
+      />
+
+      <Text style={sharedStyles.fieldLabel}>{t.ticketMessageLabel}</Text>
+      <TextInput
+        style={[sharedStyles.input, sharedStyles.textArea]}
+        value={message}
+        onChangeText={setMessage}
+        placeholder={t.ticketMessagePlaceholder}
+        placeholderTextColor={COLORS.placeholder}
+        multiline
+        maxLength={2000}
+        testID="ticket-message-input"
+      />
+
+      <Text style={sharedStyles.fieldLabel}>{t.ticketPriorityLabel}</Text>
+      <View style={sharedStyles.chipRow}>
+        {TicketPrioritySchema.options.map((p) => {
+          const active = priority === p;
+          return (
+            <Pressable
+              key={p}
+              style={[sharedStyles.chip, active && sharedStyles.chipActive]}
+              onPress={() => setPriority(p)}
+            >
+              <Text style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}>
+                {t.ticketPriorityLabels[p]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {bookings.length > 0 ? (
+        <>
+          <Text style={sharedStyles.fieldLabel}>{t.ticketBookingLabel}</Text>
+          <View style={sharedStyles.chipRow}>
+            <Pressable
+              style={[sharedStyles.chip, selectedBookingId === null && sharedStyles.chipActive]}
+              onPress={() => setSelectedBookingId(null)}
+            >
+              <Text
+                style={[
+                  sharedStyles.chipText,
+                  selectedBookingId === null && sharedStyles.chipTextActive,
+                ]}
+              >
+                {t.generalTicketOption}
+              </Text>
+            </Pressable>
+            {bookings.slice(0, 5).map((b) => {
+              const active = selectedBookingId === b.id;
+              return (
+                <Pressable
+                  key={b.id}
+                  style={[sharedStyles.chip, active && sharedStyles.chipActive]}
+                  onPress={() => setSelectedBookingId(b.id)}
+                >
+                  <Text style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}>
+                    {b.bookingCode}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
+      {ticketError ? <Text style={sharedStyles.errorBanner}>{ticketError}</Text> : null}
+
+      <ActionButton
+        label={t.createTicketButton}
+        busyLabel={t.creatingTicket}
+        busy={creatingTicket}
+        variant="primary"
+        onPress={() => void handleCreateTicket()}
+        testID="create-ticket-button"
+      />
+    </View>
+  );
+
+  const ticketsListCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <Text style={sharedStyles.sectionTitle}>{t.ticketsListTitle}</Text>
+      {loadingTickets ? (
+        <SkeletonCardList count={2} compact={layout.isCompact} />
+      ) : tickets.length === 0 ? (
+        <EmptyStateCard iconName="cust-support-active" title={t.noTicketsYet} />
+      ) : (
+        tickets.map((ticket) => {
+          const expanded = expandedTicketId === ticket.id;
+          const messages = (ticket.messages ?? []).filter((m) => !m.isInternalNote);
+          return (
+            <View key={ticket.id} style={sharedStyles.subCard} testID={`ticket-${ticket.id}`}>
+              <Pressable
+                onPress={() => {
+                  setExpandedTicketId(expanded ? null : ticket.id);
+                  setReplyText('');
+                }}
+              >
+                <View style={sharedStyles.rowBetween}>
+                  <Text style={styles.ticketSubject}>{ticket.subject}</Text>
+                  <StatusPill
+                    label={t.ticketStatusLabels[ticket.status]}
+                    tone={getTicketStatusTone(ticket.status)}
+                  />
+                </View>
+                <Text style={sharedStyles.mutedText}>
+                  {t.ticketPriorityLabels[ticket.priority]} · {ticket.createdAt}
+                </Text>
+              </Pressable>
+
+              {expanded ? (
+                <View style={styles.threadBox}>
+                  <Text style={sharedStyles.fieldLabel}>{t.ticketMessagesTitle}</Text>
+                  {messages.map((msg) => (
+                    <View key={msg.id} style={styles.messageBubble}>
+                      <Text style={styles.messageBody}>{msg.body}</Text>
+                      <Text style={sharedStyles.mutedText}>{msg.createdAt}</Text>
+                    </View>
+                  ))}
+                  <TextInput
+                    style={sharedStyles.input}
+                    value={replyText}
+                    onChangeText={setReplyText}
+                    placeholder={t.replyPlaceholder}
+                    placeholderTextColor={COLORS.placeholder}
+                    testID={`ticket-reply-input-${ticket.id}`}
+                  />
+                  <ActionButton
+                    label={t.sendReplyButton}
+                    busyLabel={t.sendingReply}
+                    busy={sendingReply}
+                    variant="accent"
+                    compact
+                    onPress={() => void handleSendReply(ticket.id)}
+                    testID={`ticket-reply-button-${ticket.id}`}
+                  />
+                </View>
+              ) : null}
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { maxWidth: layout.contentMaxWidth }]}>
       {/* Sub-navigation */}
-      <View style={sharedStyles.card}>
-        <View style={[sharedStyles.rowBetween, styles.headerRow]}>
-          <Text style={sharedStyles.title}>{t.supportTitle}</Text>
-          <Pressable onPress={() => void loadData()} testID="refresh-support-button">
-            <Text style={styles.linkText}>{t.refreshLabel}</Text>
-          </Pressable>
-        </View>
+      <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+        <SectionHeader
+          title={t.supportTitle}
+          actionLabel={t.refreshLabel}
+          onActionPress={() => void loadData()}
+          actionTestID="refresh-support-button"
+        />
 
         <View style={styles.segmentRow}>
           <Pressable
@@ -200,13 +383,13 @@ export function SupportScreen({ t, runAuthed }: SupportScreenProps) {
       </View>
 
       {subTab === 'notifications' ? (
-        <View style={sharedStyles.card}>
+        <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
           <Text style={sharedStyles.sectionTitle}>{t.notificationsTab}</Text>
           {notifError ? <Text style={sharedStyles.errorBanner}>{notifError}</Text> : null}
           {loadingNotifs ? (
-            <ActivityIndicator size="small" color={COLORS.primary} />
+            <SkeletonCardList count={3} compact={layout.isCompact} />
           ) : notifications.length === 0 ? (
-            <Text style={sharedStyles.metaText}>{t.noNotificationsYet}</Text>
+            <EmptyStateCard iconName="prof-bell" title={t.noNotificationsYet} />
           ) : (
             notifications.map((notif) => {
               const unread = notif.readAt === null;
@@ -218,25 +401,23 @@ export function SupportScreen({ t, runAuthed }: SupportScreenProps) {
                 >
                   <View style={sharedStyles.rowBetween}>
                     <Text style={styles.notifTitle}>{notif.title}</Text>
-                    <Text style={sharedStyles.mutedText}>
-                      {unread ? t.unreadBadge : t.readBadge}
-                    </Text>
+                    <StatusPill
+                      label={unread ? t.unreadBadge : t.readBadge}
+                      tone={unread ? 'accent' : 'neutral'}
+                    />
                   </View>
                   <Text style={[sharedStyles.metaText, styles.notifBody]}>{notif.body}</Text>
                   <View style={sharedStyles.rowBetween}>
                     <Text style={sharedStyles.mutedText}>{notif.createdAt}</Text>
                     {unread ? (
-                      <Pressable
-                        style={[
-                          sharedStyles.accentButton,
-                          notifBusyId === notif.id && sharedStyles.buttonDisabled,
-                        ]}
+                      <ActionButton
+                        label={t.markReadButton}
+                        variant="accent"
+                        compact
+                        busy={notifBusyId === notif.id}
                         onPress={() => void handleMarkRead(notif.id)}
-                        disabled={notifBusyId === notif.id}
                         testID={`mark-read-${notif.id}`}
-                      >
-                        <Text style={styles.smallBtnText}>{t.markReadButton}</Text>
-                      </Pressable>
+                      />
                     ) : null}
                   </View>
                 </View>
@@ -244,174 +425,15 @@ export function SupportScreen({ t, runAuthed }: SupportScreenProps) {
             })
           )}
         </View>
+      ) : layout.isSplitPane ? (
+        <View style={styles.splitContainer}>
+          <View style={styles.splitCol}>{newTicketCard}</View>
+          <View style={styles.splitCol}>{ticketsListCard}</View>
+        </View>
       ) : (
         <>
-          {/* Create Support Ticket */}
-          <View style={sharedStyles.card}>
-            <Text style={sharedStyles.sectionTitle}>{t.newTicketTitle}</Text>
-
-            <Text style={sharedStyles.fieldLabel}>{t.ticketSubjectLabel}</Text>
-            <TextInput
-              style={sharedStyles.input}
-              value={subject}
-              onChangeText={setSubject}
-              placeholder={t.ticketSubjectPlaceholder}
-              placeholderTextColor={COLORS.placeholder}
-              maxLength={160}
-              testID="ticket-subject-input"
-            />
-
-            <Text style={sharedStyles.fieldLabel}>{t.ticketMessageLabel}</Text>
-            <TextInput
-              style={[sharedStyles.input, sharedStyles.textArea]}
-              value={message}
-              onChangeText={setMessage}
-              placeholder={t.ticketMessagePlaceholder}
-              placeholderTextColor={COLORS.placeholder}
-              multiline
-              maxLength={2000}
-              testID="ticket-message-input"
-            />
-
-            <Text style={sharedStyles.fieldLabel}>{t.ticketPriorityLabel}</Text>
-            <View style={sharedStyles.chipRow}>
-              {TicketPrioritySchema.options.map((p) => {
-                const active = priority === p;
-                return (
-                  <Pressable
-                    key={p}
-                    style={[sharedStyles.chip, active && sharedStyles.chipActive]}
-                    onPress={() => setPriority(p)}
-                  >
-                    <Text style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}>
-                      {t.ticketPriorityLabels[p]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {bookings.length > 0 ? (
-              <>
-                <Text style={sharedStyles.fieldLabel}>{t.ticketBookingLabel}</Text>
-                <View style={sharedStyles.chipRow}>
-                  <Pressable
-                    style={[
-                      sharedStyles.chip,
-                      selectedBookingId === null && sharedStyles.chipActive,
-                    ]}
-                    onPress={() => setSelectedBookingId(null)}
-                  >
-                    <Text
-                      style={[
-                        sharedStyles.chipText,
-                        selectedBookingId === null && sharedStyles.chipTextActive,
-                      ]}
-                    >
-                      {t.generalTicketOption}
-                    </Text>
-                  </Pressable>
-                  {bookings.slice(0, 5).map((b) => {
-                    const active = selectedBookingId === b.id;
-                    return (
-                      <Pressable
-                        key={b.id}
-                        style={[sharedStyles.chip, active && sharedStyles.chipActive]}
-                        onPress={() => setSelectedBookingId(b.id)}
-                      >
-                        <Text
-                          style={[sharedStyles.chipText, active && sharedStyles.chipTextActive]}
-                        >
-                          {b.bookingCode}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
-
-            {ticketError ? <Text style={sharedStyles.errorBanner}>{ticketError}</Text> : null}
-
-            <Pressable
-              style={[sharedStyles.primaryButton, creatingTicket && sharedStyles.buttonDisabled]}
-              onPress={() => void handleCreateTicket()}
-              disabled={creatingTicket}
-              testID="create-ticket-button"
-            >
-              <Text style={sharedStyles.primaryButtonText}>
-                {creatingTicket ? t.creatingTicket : t.createTicketButton}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Tickets List */}
-          <View style={sharedStyles.card}>
-            <Text style={sharedStyles.sectionTitle}>{t.ticketsListTitle}</Text>
-            {loadingTickets ? (
-              <ActivityIndicator size="small" color={COLORS.primary} />
-            ) : tickets.length === 0 ? (
-              <Text style={sharedStyles.metaText}>{t.noTicketsYet}</Text>
-            ) : (
-              tickets.map((ticket) => {
-                const expanded = expandedTicketId === ticket.id;
-                const messages = (ticket.messages ?? []).filter((m) => !m.isInternalNote);
-                return (
-                  <View key={ticket.id} style={sharedStyles.subCard} testID={`ticket-${ticket.id}`}>
-                    <Pressable
-                      onPress={() => {
-                        setExpandedTicketId(expanded ? null : ticket.id);
-                        setReplyText('');
-                      }}
-                    >
-                      <View style={sharedStyles.rowBetween}>
-                        <Text style={styles.ticketSubject}>{ticket.subject}</Text>
-                        <Text style={sharedStyles.badge}>
-                          {t.ticketStatusLabels[ticket.status]}
-                        </Text>
-                      </View>
-                      <Text style={sharedStyles.mutedText}>
-                        {t.ticketPriorityLabels[ticket.priority]} · {ticket.createdAt}
-                      </Text>
-                    </Pressable>
-
-                    {expanded ? (
-                      <View style={styles.threadBox}>
-                        <Text style={sharedStyles.fieldLabel}>{t.ticketMessagesTitle}</Text>
-                        {messages.map((msg) => (
-                          <View key={msg.id} style={styles.messageBubble}>
-                            <Text style={styles.messageBody}>{msg.body}</Text>
-                            <Text style={sharedStyles.mutedText}>{msg.createdAt}</Text>
-                          </View>
-                        ))}
-                        <TextInput
-                          style={sharedStyles.input}
-                          value={replyText}
-                          onChangeText={setReplyText}
-                          placeholder={t.replyPlaceholder}
-                          placeholderTextColor={COLORS.placeholder}
-                          testID={`ticket-reply-input-${ticket.id}`}
-                        />
-                        <Pressable
-                          style={[
-                            sharedStyles.accentButton,
-                            sendingReply && sharedStyles.buttonDisabled,
-                          ]}
-                          onPress={() => void handleSendReply(ticket.id)}
-                          disabled={sendingReply}
-                          testID={`ticket-reply-button-${ticket.id}`}
-                        >
-                          <Text style={styles.smallBtnText}>
-                            {sendingReply ? t.sendingReply : t.sendReplyButton}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })
-            )}
-          </View>
+          {newTicketCard}
+          {ticketsListCard}
         </>
       )}
     </View>
@@ -423,13 +445,14 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  headerRow: {
-    marginBottom: 10,
+  splitContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
   },
-  linkText: {
-    color: COLORS.accent,
-    fontSize: 13,
-    fontWeight: '600',
+  splitCol: {
+    flex: 1,
   },
   segmentRow: {
     flexDirection: 'row',
@@ -438,7 +461,7 @@ const styles = StyleSheet.create({
   segmentBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 10,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
@@ -450,7 +473,7 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
   },
   segmentTextActive: {
@@ -464,11 +487,6 @@ const styles = StyleSheet.create({
   },
   notifBody: {
     marginVertical: 6,
-  },
-  smallBtnText: {
-    color: COLORS.white,
-    fontSize: 13,
-    fontWeight: '600',
   },
   ticketSubject: {
     fontSize: 14,

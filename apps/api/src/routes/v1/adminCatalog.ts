@@ -8,6 +8,7 @@ import {
   CreateServiceOptionBodySchema,
   PincodeSchema,
   UpdateServiceAreaBodySchema,
+  UpdateServiceBodySchema,
   UpsertServicePriceBodySchema,
 } from '@pariseva/shared';
 import { Router, type Request } from 'express';
@@ -238,7 +239,7 @@ export function createAdminCatalogRouter(deps: AdminCatalogRouterDeps): Router {
   router.patch('/services/:id', authenticate, requireCatalogAdmin, async (req, res, next) => {
     try {
       const id = UuidParamSchema.parse(req.params.id);
-      const body = CreateServiceBodySchema.partial().parse(req.body);
+      const body = UpdateServiceBodySchema.parse(req.body);
       const updated = await domainStore.updateService(id, body);
       if (!updated) {
         throw new HttpError(404, 'SERVICE_NOT_FOUND', 'Service not found');

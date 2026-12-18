@@ -7,6 +7,7 @@ import {
 } from '@pariseva/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { ActionButton, StatusPill } from '../components/UiKit';
 import { buildSampleUploadPayload, pickUploadFilePayload } from '../filePicker';
 import {
   buildJobStatusUpdateBody,
@@ -30,6 +31,7 @@ import {
   isLikelyOfflineError,
   OfflineQueueStorage,
 } from '../offlineQueue';
+import { useResponsiveLayout } from '../responsive';
 import { partnerStyles as styles } from '../styles';
 import { PartnerScreenBaseProps } from '../types';
 
@@ -74,6 +76,7 @@ export function ActiveJobPanel({
   onQueueChanged,
   onClose,
 }: ActiveJobPanelProps) {
+  const layout = useResponsiveLayout();
   const [otpInput, setOtpInput] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
@@ -396,13 +399,22 @@ export function ActiveJobPanel({
           <Text style={styles.sectionTitle}>
             {t.activeJobTitle}: #{job.bookingCode}
           </Text>
-          <Text style={styles.mutedText}>
-            {job.slotDate} · {job.slotStart}–{job.slotEnd} · {t[getJobStatusLabelKey(job.status)]}
-          </Text>
+          <View style={[styles.jobMetaChipRow, { marginTop: 4 }]}>
+            <StatusPill label={t[getJobStatusLabelKey(job.status)]} tone="primary" compact />
+            <View style={styles.slotPill}>
+              <Text style={styles.slotPillText}>
+                {job.slotDate} · {job.slotStart}–{job.slotEnd}
+              </Text>
+            </View>
+          </View>
         </View>
-        <Pressable style={styles.smallButton} onPress={onClose} testID="active-job-close-button">
-          <Text style={styles.smallButtonText}>{t.activeJobCloseButton}</Text>
-        </Pressable>
+        <ActionButton
+          label={t.activeJobCloseButton}
+          onPress={onClose}
+          variant="secondary"
+          size="sm"
+          testID="active-job-close-button"
+        />
       </View>
 
       <Text style={[styles.mutedText, { marginBottom: 6 }]}>
@@ -429,20 +441,24 @@ export function ActiveJobPanel({
 
       {/* Phone Dialer & Navigation Handoff */}
       <View style={[styles.row, { marginBottom: 12 }]}>
-        <Pressable
-          style={[styles.secondaryButton, styles.flex1]}
+        <ActionButton
+          label={t.callCustomerButton}
+          icon="📞"
           onPress={() => void handleCallCustomer()}
+          variant="secondary"
+          size="sm"
+          style={styles.flex1}
           testID="call-customer-button"
-        >
-          <Text style={styles.secondaryButtonText}>{t.callCustomerButton}</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.secondaryButton, styles.flex1]}
+        />
+        <ActionButton
+          label={t.navigateButton}
+          icon="🧭"
           onPress={() => void handleNavigate()}
+          variant="secondary"
+          size="sm"
+          style={styles.flex1}
           testID="navigate-customer-button"
-        >
-          <Text style={styles.secondaryButtonText}>{t.navigateButton}</Text>
-        </Pressable>
+        />
       </View>
 
       {/* Status Stepper */}
@@ -550,16 +566,14 @@ export function ActiveJobPanel({
             </View>
           ) : null}
 
-          <Pressable
-            style={[styles.primaryButton, updatingStatus && styles.buttonDisabled]}
+          <ActionButton
+            label={updatingStatus ? t.updatingLabel : t[NEXT_ACTION_LABEL_KEYS[nextStatus]]}
             onPress={() => void handleAdvanceStatus()}
+            variant="primary"
+            loading={updatingStatus}
             disabled={updatingStatus}
             testID="advance-job-status-button"
-          >
-            <Text style={styles.primaryButtonText}>
-              {updatingStatus ? t.updatingLabel : t[NEXT_ACTION_LABEL_KEYS[nextStatus]]}
-            </Text>
-          </Pressable>
+          />
         </View>
       ) : null}
 
@@ -577,17 +591,19 @@ export function ActiveJobPanel({
           {autoPingEnabled ? t.locationSharingActive : t.locationSharingPaused}
         </Text>
       </View>
-      <View style={[styles.row, { marginBottom: 10 }]}>
-        <Pressable
-          style={[styles.secondaryButton, styles.flex1, sendingLocation && styles.buttonDisabled]}
+      <View
+        style={layout.compact ? { marginBottom: 10, gap: 8 } : [styles.row, { marginBottom: 10 }]}
+      >
+        <ActionButton
+          label={sendingLocation ? t.sendingLocationButton : t.sendLocationButton}
           onPress={() => void sendLocationPing(false)}
+          variant="secondary"
+          size="sm"
+          loading={sendingLocation}
           disabled={sendingLocation}
+          style={layout.compact ? undefined : styles.flex1}
           testID="send-location-button"
-        >
-          <Text style={styles.secondaryButtonText}>
-            {sendingLocation ? t.sendingLocationButton : t.sendLocationButton}
-          </Text>
-        </Pressable>
+        />
         <Pressable
           style={[styles.chip, autoPingEnabled && styles.chipSelected]}
           onPress={() => setAutoPingEnabled((prev) => !prev)}
@@ -664,16 +680,14 @@ export function ActiveJobPanel({
           />
         </View>
       </View>
-      <Pressable
-        style={[styles.secondaryButton, addingExtra && styles.buttonDisabled]}
+      <ActionButton
+        label={addingExtra ? t.kycSavingButton : t.addExtraButton}
         onPress={() => void handleAddExtra()}
+        variant="secondary"
+        loading={addingExtra}
         disabled={addingExtra}
         testID="add-extra-button"
-      >
-        <Text style={styles.secondaryButtonText}>
-          {addingExtra ? t.kycSavingButton : t.addExtraButton}
-        </Text>
-      </Pressable>
+      />
 
       {job.extras.length > 0 ? (
         <View style={{ marginTop: 8 }}>
@@ -716,16 +730,14 @@ export function ActiveJobPanel({
         keyboardType="numeric"
         testID="payment-amount-input"
       />
-      <Pressable
-        style={[styles.successButton, recordingPayment && styles.buttonDisabled]}
+      <ActionButton
+        label={recordingPayment ? t.kycSavingButton : t.recordPaymentButton}
         onPress={() => void handleRecordPayment()}
+        variant="success"
+        loading={recordingPayment}
         disabled={recordingPayment}
         testID="record-payment-button"
-      >
-        <Text style={styles.successButtonText}>
-          {recordingPayment ? t.kycSavingButton : t.recordPaymentButton}
-        </Text>
-      </Pressable>
+      />
 
       {/* SOS */}
       <View style={styles.metaDivider} />
@@ -738,14 +750,14 @@ export function ActiveJobPanel({
         placeholderTextColor="#94a3b8"
         testID="sos-note-input"
       />
-      <Pressable
-        style={[styles.dangerButton, sendingSos && styles.buttonDisabled]}
+      <ActionButton
+        label={t.triggerSosButton}
         onPress={() => void handleTriggerSos()}
+        variant="danger"
+        loading={sendingSos}
         disabled={sendingSos}
         testID="trigger-sos-button"
-      >
-        <Text style={styles.dangerButtonText}>{t.triggerSosButton}</Text>
-      </Pressable>
+      />
     </View>
   );
 }

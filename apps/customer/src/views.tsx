@@ -7,21 +7,54 @@ import {
   LanguageCode,
 } from '@pariseva/shared';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ParisevaIcon, ParisevaIconName } from './components/ParisevaIcon';
+import { ActionButton, SectionHeader, StatusPill } from './components/UiKit';
 import { CustomerTab, formatCooldown, formatPaise, ToastMessage } from './helpers';
 import { CustomerTranslations, SUPPORTED_LANGUAGES } from './i18n';
-import { COLORS, sharedStyles } from './theme';
+import { useResponsiveLayout } from './responsive';
+import { CARD_SHADOW, COLORS, ELEVATED_SHADOW, sharedStyles } from './theme';
 
 interface TopBarProps {
   t: CustomerTranslations;
+  topInset?: number;
 }
 
-export function TopBar({ t }: TopBarProps) {
+export function TopBar({ t, topInset = 0 }: TopBarProps) {
+  const layout = useResponsiveLayout();
   return (
-    <View style={styles.topBar}>
-      <View style={styles.brandBlock}>
-        <Text style={styles.brandTitle}>{t.appName}</Text>
-        <Text style={styles.brandTagline}>{t.appTagline}</Text>
+    <View style={[styles.topBarShell, { paddingTop: topInset + 10 }]}>
+      <View
+        style={[
+          styles.topBar,
+          { maxWidth: layout.contentMaxWidth, paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
+        <View style={styles.brandRow}>
+          <View style={styles.brandMark}>
+            <ParisevaIcon name="hdr-category" size={20} />
+          </View>
+          <View style={styles.brandBlock}>
+            <Text style={[styles.brandTitle, layout.isCompact && styles.brandTitleCompact]}>
+              {t.appName}
+            </Text>
+            <Text style={styles.brandTagline} numberOfLines={1}>
+              {t.appTagline}
+            </Text>
+          </View>
+        </View>
+        {!layout.isCompact ? (
+          <View style={styles.topBarRightRow}>
+            <StatusPill label={t.stepBadge} tone="accent" />
+            <View style={styles.headerNotifChip}>
+              <ParisevaIcon name="hdr-notification" size={18} color="#FFFFFF" />
+            </View>
+          </View>
+        ) : (
+          <View style={styles.headerNotifChip}>
+            <ParisevaIcon name="hdr-notification" size={18} color="#FFFFFF" />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -44,7 +77,10 @@ export function FooterHealthBar({ t, health, healthError, onRefreshHealth }: Foo
         : styles.healthDotChecking;
 
   return (
-    <Pressable style={styles.footerHealth} onPress={onRefreshHealth}>
+    <Pressable
+      style={({ pressed }) => [styles.footerHealth, pressed && styles.pressedFade]}
+      onPress={onRefreshHealth}
+    >
       <View style={[styles.healthDot, dotStyle]} />
       <Text style={styles.footerHealthText}>
         {t.footerHealthLabel}:{' '}
@@ -60,34 +96,83 @@ interface BottomTabBarProps {
   t: CustomerTranslations;
   activeTab: CustomerTab;
   cartItemCount?: number;
+  bottomInset?: number;
   onSelectTab: (tab: CustomerTab) => void;
 }
 
-export function BottomTabBar({ t, activeTab, cartItemCount = 0, onSelectTab }: BottomTabBarProps) {
-  const tabs: ReadonlyArray<{ id: CustomerTab; label: string; badge?: number }> = [
-    { id: 'home', label: t.tabHome },
-    { id: 'cart', label: t.tabCart, badge: cartItemCount > 0 ? cartItemCount : undefined },
-    { id: 'bookings', label: t.tabBookings },
-    { id: 'support', label: t.tabSupport },
-    { id: 'profile', label: t.tabProfile },
+export function BottomTabBar({
+  t,
+  activeTab,
+  cartItemCount = 0,
+  bottomInset = 0,
+  onSelectTab,
+}: BottomTabBarProps) {
+  const layout = useResponsiveLayout();
+  const tabs: ReadonlyArray<{
+    id: CustomerTab;
+    label: string;
+    icon: ParisevaIconName;
+    activeIcon: ParisevaIconName;
+    badge?: number;
+  }> = [
+    { id: 'home', label: t.tabHome, icon: 'nav-home-white', activeIcon: 'nav-home-active' },
+    {
+      id: 'cart',
+      label: t.tabCart,
+      icon: 'cust-cart-white',
+      activeIcon: 'cust-cart-active',
+      badge: cartItemCount > 0 ? cartItemCount : undefined,
+    },
+    {
+      id: 'bookings',
+      label: t.tabBookings,
+      icon: 'nav-history-white',
+      activeIcon: 'nav-history-active',
+    },
+    {
+      id: 'support',
+      label: t.tabSupport,
+      icon: 'cust-support-white',
+      activeIcon: 'cust-support-active',
+    },
+    {
+      id: 'profile',
+      label: t.tabProfile,
+      icon: 'nav-profile-white',
+      activeIcon: 'nav-profile-active',
+    },
   ];
 
+  // Reserve clear space above phone gesture bar / 3-button home navigation bar
+  const reservedBottomPadding = Math.max(bottomInset, 14) + 6;
+
   return (
-    <View style={styles.tabBarWrapper}>
-      <View style={styles.tabBar}>
+    <View
+      style={[
+        styles.tabBarWrapper,
+        {
+          paddingHorizontal: layout.isCompact ? 6 : 12,
+          paddingBottom: reservedBottomPadding,
+        },
+      ]}
+    >
+      <View style={[styles.tabBar, { maxWidth: layout.contentMaxWidth }]}>
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
             <Pressable
               key={tab.id}
-              style={[styles.tabItem, active && styles.tabItemActive]}
+              style={({ pressed }) => [
+                styles.tabItem,
+                layout.isCompact && styles.tabItemCompact,
+                active && styles.tabItemActive,
+                pressed && !active && styles.pressedFade,
+              ]}
               onPress={() => onSelectTab(tab.id)}
               testID={`tab-${tab.id}`}
             >
-              <View style={styles.tabContentRow}>
-                <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1}>
-                  {tab.label}
-                </Text>
+              <View style={styles.tabIconWrap}>
+                <ParisevaIcon name={active ? tab.activeIcon : tab.icon} size={20} />
                 {tab.badge !== undefined ? (
                   <View
                     style={[styles.tabBadge, active && styles.tabBadgeActive]}
@@ -99,6 +184,16 @@ export function BottomTabBar({ t, activeTab, cartItemCount = 0, onSelectTab }: B
                   </View>
                 ) : null}
               </View>
+              <Text
+                style={[
+                  styles.tabLabel,
+                  layout.isCompact && styles.tabLabelCompact,
+                  active && styles.tabLabelActive,
+                ]}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -114,6 +209,7 @@ interface ToastBannerProps {
 }
 
 export function ToastBanner({ toast, onDismiss, bottomOffset = 16 }: ToastBannerProps) {
+  const layout = useResponsiveLayout();
   useEffect(() => {
     if (!toast) {
       return;
@@ -144,7 +240,7 @@ export function ToastBanner({ toast, onDismiss, bottomOffset = 16 }: ToastBanner
   return (
     <View style={[styles.toastOverlay, { bottom: bottomOffset }]} pointerEvents="box-none">
       <Pressable
-        style={[styles.toastCard, containerTone]}
+        style={[styles.toastCard, containerTone, { maxWidth: layout.contentMaxWidth }]}
         onPress={onDismiss}
         accessibilityRole="alert"
         testID="toast-banner"
@@ -164,15 +260,34 @@ interface FloatingCartBarProps {
 }
 
 export function FloatingCartBar({ t, itemCount, subtotalPaise, onOpenCart }: FloatingCartBarProps) {
+  const layout = useResponsiveLayout();
   const itemLabel = itemCount === 1 ? t.cartItemSingular : t.cartItemPlural;
   return (
-    <View style={styles.floatingCartWrapper}>
-      <Pressable style={styles.floatingCartBar} onPress={onOpenCart} testID="floating-cart-bar">
+    <View style={[styles.floatingCartWrapper, { paddingHorizontal: layout.horizontalPadding }]}>
+      <Pressable
+        style={({ pressed }) => [
+          styles.floatingCartBar,
+          { maxWidth: layout.contentMaxWidth },
+          pressed && styles.pressedScale,
+        ]}
+        onPress={onOpenCart}
+        testID="floating-cart-bar"
+      >
         <View style={styles.floatingCartLeft}>
-          <Text style={styles.floatingCartSummary}>
-            {itemCount} {itemLabel} · {formatPaise(subtotalPaise)}
-          </Text>
-          <Text style={styles.floatingCartAction}>{t.viewCartPickSlot} →</Text>
+          <View style={styles.floatingCartInfoRow}>
+            <View style={styles.floatingCartIconBox}>
+              <ParisevaIcon name="cust-cart-white" size={18} />
+            </View>
+            <View>
+              <Text style={styles.floatingCartSummary}>
+                {itemCount} {itemLabel} · {formatPaise(subtotalPaise)}
+              </Text>
+              <Text style={styles.floatingCartSub}>{t.payAfterServiceNote}</Text>
+            </View>
+          </View>
+          <View style={styles.floatingCartCtaPill}>
+            <Text style={styles.floatingCartAction}>{t.viewCartPickSlot} →</Text>
+          </View>
         </View>
       </Pressable>
     </View>
@@ -190,6 +305,7 @@ interface OtpLoginViewProps {
   cooldownSeconds: number;
   busy: boolean;
   error: string | null;
+  hideDevOtpHint?: boolean;
   onSelectLanguage: (language: LanguageCode) => void;
   onChangePhoneInput: (value: string) => void;
   onToggleTerms: () => void;
@@ -210,6 +326,7 @@ export function OtpLoginView({
   cooldownSeconds,
   busy,
   error,
+  hideDevOtpHint = false,
   onSelectLanguage,
   onChangePhoneInput,
   onToggleTerms,
@@ -221,8 +338,11 @@ export function OtpLoginView({
   return (
     <View style={styles.authCard}>
       <View style={styles.loginHeaderRow}>
-        <View style={styles.loginHeaderText}>
-          <Text style={sharedStyles.title}>{t.loginTitle}</Text>
+        <View style={[styles.loginHeaderText, styles.loginTitleRow]}>
+          <View style={styles.loginShieldChip}>
+            <ParisevaIcon name="ui-shield-otp" size={18} />
+          </View>
+          <Text style={[sharedStyles.title, styles.loginTitleNoMargin]}>{t.loginTitle}</Text>
         </View>
         <View style={styles.langPillGroup} testID="login-language-switcher">
           {SUPPORTED_LANGUAGES.map((option) => {
@@ -276,18 +396,14 @@ export function OtpLoginView({
       {!otpSent ? (
         <>
           {error ? <Text style={sharedStyles.errorBanner}>{error}</Text> : null}
-          <Pressable
-            style={[sharedStyles.primaryButton, busy && sharedStyles.buttonDisabled]}
+          <ActionButton
+            label={t.sendOtp}
+            busyLabel={t.sendingOtp}
+            busy={busy}
             onPress={onRequestOtp}
-            disabled={busy}
+            variant="primary"
             testID="send-otp-button"
-          >
-            {busy ? (
-              <ActivityIndicator color={COLORS.white} />
-            ) : (
-              <Text style={sharedStyles.primaryButtonText}>{t.sendOtp}</Text>
-            )}
-          </Pressable>
+          />
         </>
       ) : (
         <View style={styles.otpSection}>
@@ -300,9 +416,11 @@ export function OtpLoginView({
             </Pressable>
           </View>
 
-          <View style={styles.devNoteBox}>
-            <Text style={styles.devNoteText}>{t.devOtpHint}</Text>
-          </View>
+          {!hideDevOtpHint ? (
+            <View style={styles.devNoteBox}>
+              <Text style={styles.devNoteText}>{t.devOtpHint}</Text>
+            </View>
+          ) : null}
 
           <Text style={sharedStyles.fieldLabel}>{t.otpLabel}</Text>
           <TextInput
@@ -324,18 +442,14 @@ export function OtpLoginView({
 
           {error ? <Text style={sharedStyles.errorBanner}>{error}</Text> : null}
 
-          <Pressable
-            style={[sharedStyles.primaryButton, busy && sharedStyles.buttonDisabled]}
+          <ActionButton
+            label={t.verifyContinue}
+            busyLabel={t.verifyingOtp}
+            busy={busy}
             onPress={onVerifyOtp}
-            disabled={busy}
+            variant="primary"
             testID="verify-otp-button"
-          >
-            {busy ? (
-              <ActivityIndicator color={COLORS.white} />
-            ) : (
-              <Text style={sharedStyles.primaryButtonText}>{t.verifyContinue}</Text>
-            )}
-          </Pressable>
+          />
 
           <View style={styles.resendRow}>
             {cooldownSeconds > 0 ? (
@@ -393,18 +507,13 @@ export function WelcomeNameView({
 
       {error ? <Text style={sharedStyles.errorBanner}>{error}</Text> : null}
 
-      <Pressable
-        style={[sharedStyles.primaryButton, busy && sharedStyles.buttonDisabled]}
+      <ActionButton
+        label={t.welcomeContinue}
+        busy={busy}
         onPress={onSubmit}
-        disabled={busy}
+        variant="primary"
         testID="welcome-continue-button"
-      >
-        {busy ? (
-          <ActivityIndicator color={COLORS.white} />
-        ) : (
-          <Text style={sharedStyles.primaryButtonText}>{t.welcomeContinue}</Text>
-        )}
-      </Pressable>
+      />
     </View>
   );
 }
@@ -461,14 +570,18 @@ export function ProfileHomeView({
   onRequestAccountDeletion,
 }: ProfileHomeViewProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const layout = useResponsiveLayout();
   const busy = savingProfile || loggingOut || exportingData || deletingAccount;
 
-  return (
-    <View style={sharedStyles.card}>
-      <Text style={sharedStyles.title}>
-        {t.greetingPrefix}, {displayName}!
-      </Text>
-      <Text style={sharedStyles.subtitle}>{t.appTagline}</Text>
+  const accountSection = (
+    <View
+      style={[
+        sharedStyles.card,
+        { padding: layout.cardPadding },
+        layout.isSplitPane && styles.splitPanePrimary,
+      ]}
+    >
+      <SectionHeader title={`${t.greetingPrefix}, ${displayName}!`} subtitle={t.appTagline} />
 
       <View style={styles.readOnlyField}>
         <Text style={sharedStyles.fieldLabel}>{t.phoneFieldLabel}</Text>
@@ -519,9 +632,49 @@ export function ProfileHomeView({
         })}
       </View>
 
-      <Text style={sharedStyles.fieldLabel}>
-        {t.changeLanguage} · {t.preferredLanguageLabel}
-      </Text>
+      {error ? (
+        <Text style={sharedStyles.errorBanner} testID="profile-error-banner">
+          {error}
+        </Text>
+      ) : null}
+      {success ? (
+        <Text style={sharedStyles.successBanner} testID="profile-success-banner">
+          {success}
+        </Text>
+      ) : null}
+
+      <ActionButton
+        label={t.saveProfile}
+        busyLabel={t.savingProfile}
+        busy={savingProfile}
+        disabled={busy}
+        onPress={onSaveProfile}
+        variant="primary"
+        testID="save-profile-button"
+      />
+
+      <ActionButton
+        label={t.logout}
+        busyLabel={t.loggingOut}
+        busy={loggingOut}
+        disabled={busy}
+        onPress={onLogout}
+        variant="dangerOutline"
+        style={styles.logoutSpacer}
+        testID="logout-button"
+      />
+    </View>
+  );
+
+  const preferencesSection = (
+    <View
+      style={[
+        sharedStyles.card,
+        { padding: layout.cardPadding },
+        layout.isSplitPane && styles.splitPaneSecondary,
+      ]}
+    >
+      <SectionHeader title={t.changeLanguage} subtitle={t.preferredLanguageLabel} />
       <View style={sharedStyles.chipRow}>
         {SUPPORTED_LANGUAGES.map((option) => {
           const active = language === option.code;
@@ -541,42 +694,6 @@ export function ProfileHomeView({
         })}
       </View>
 
-      {error ? (
-        <Text style={sharedStyles.errorBanner} testID="profile-error-banner">
-          {error}
-        </Text>
-      ) : null}
-      {success ? (
-        <Text style={sharedStyles.successBanner} testID="profile-success-banner">
-          {success}
-        </Text>
-      ) : null}
-
-      <Pressable
-        style={[sharedStyles.primaryButton, busy && sharedStyles.buttonDisabled]}
-        onPress={onSaveProfile}
-        disabled={busy}
-        testID="save-profile-button"
-      >
-        {savingProfile ? (
-          <View style={sharedStyles.rowWrap}>
-            <ActivityIndicator size="small" color={COLORS.white} />
-            <Text style={sharedStyles.primaryButtonText}>{t.savingProfile}</Text>
-          </View>
-        ) : (
-          <Text style={sharedStyles.primaryButtonText}>{t.saveProfile}</Text>
-        )}
-      </Pressable>
-
-      <Pressable
-        style={[styles.logoutButton, busy && sharedStyles.buttonDisabled]}
-        onPress={onLogout}
-        disabled={busy}
-        testID="logout-button"
-      >
-        <Text style={styles.logoutButtonText}>{loggingOut ? t.loggingOut : t.logout}</Text>
-      </Pressable>
-
       <View style={sharedStyles.divider} />
 
       <Text style={sharedStyles.sectionTitle}>{t.dpdpSectionTitle}</Text>
@@ -595,79 +712,133 @@ export function ProfileHomeView({
       ) : null}
 
       <View style={styles.dpdpActions}>
-        <Pressable
-          style={[sharedStyles.secondaryButton, busy && sharedStyles.buttonDisabled]}
-          onPress={onRequestDataExport}
+        <ActionButton
+          label={t.exportDataButton}
+          busyLabel={t.exportingData}
+          busy={exportingData}
           disabled={busy}
+          onPress={onRequestDataExport}
+          variant="secondary"
           testID="dpdp-export-button"
-        >
-          <Text style={sharedStyles.secondaryButtonText}>
-            {exportingData ? t.exportingData : t.exportDataButton}
-          </Text>
-        </Pressable>
+        />
 
         {!confirmingDelete ? (
-          <Pressable
-            style={[sharedStyles.dangerOutlineButton, busy && sharedStyles.buttonDisabled]}
-            onPress={() => setConfirmingDelete(true)}
+          <ActionButton
+            label={t.deleteAccountButton}
             disabled={busy}
+            onPress={() => setConfirmingDelete(true)}
+            variant="dangerOutline"
             testID="dpdp-delete-button"
-          >
-            <Text style={sharedStyles.dangerOutlineButtonText}>{t.deleteAccountButton}</Text>
-          </Pressable>
+          />
         ) : (
           <View style={sharedStyles.warnBanner}>
             <Text style={styles.deletePromptText}>{t.deleteConfirmPrompt}</Text>
             <View style={sharedStyles.rowWrap}>
-              <Pressable
-                style={[sharedStyles.dangerButton, busy && sharedStyles.buttonDisabled]}
+              <ActionButton
+                label={t.confirmDeleteButton}
+                busyLabel={t.deletingAccount}
+                busy={deletingAccount}
+                disabled={busy}
+                compact
+                variant="danger"
                 onPress={() => {
                   setConfirmingDelete(false);
                   onRequestAccountDeletion();
                 }}
-                disabled={busy}
                 testID="dpdp-confirm-delete-button"
-              >
-                <Text style={sharedStyles.primaryButtonText}>
-                  {deletingAccount ? t.deletingAccount : t.confirmDeleteButton}
-                </Text>
-              </Pressable>
-              <Pressable
-                style={sharedStyles.secondaryButton}
-                onPress={() => setConfirmingDelete(false)}
+              />
+              <ActionButton
+                label={t.cancelLabel}
                 disabled={busy}
-              >
-                <Text style={sharedStyles.secondaryButtonText}>{t.cancelLabel}</Text>
-              </Pressable>
+                compact
+                variant="secondary"
+                onPress={() => setConfirmingDelete(false)}
+              />
             </View>
           </View>
         )}
       </View>
     </View>
   );
+
+  return (
+    <View
+      style={[
+        styles.profileContainer,
+        { maxWidth: layout.contentMaxWidth },
+        layout.isSplitPane && styles.splitPaneRow,
+      ]}
+    >
+      {accountSection}
+      {preferencesSection}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  topBarShell: {
+    width: '100%',
+    backgroundColor: COLORS.primary,
+    paddingBottom: 14,
+    alignItems: 'center',
+  },
   topBar: {
     width: '100%',
-    maxWidth: 680,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    gap: 10,
+  },
+  topBarRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerNotifChip: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  brandMark: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: COLORS.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   brandBlock: {
-    gap: 2,
+    flex: 1,
+    gap: 1,
   },
   brandTitle: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '800',
-    color: COLORS.primary,
-    letterSpacing: -0.3,
+    color: COLORS.white,
+    letterSpacing: -0.4,
+  },
+  brandTitleCompact: {
+    fontSize: 19,
   },
   brandTagline: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    color: '#A4ACB6',
+  },
+  pressedFade: {
+    opacity: 0.72,
+  },
+  pressedScale: {
+    opacity: 0.94,
+    transform: [{ scale: 0.99 }],
   },
   footerHealth: {
     flexDirection: 'row',
@@ -701,49 +872,65 @@ const styles = StyleSheet.create({
   },
   tabBarWrapper: {
     width: '100%',
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.primary,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.primarySoft,
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 16,
+    ...ELEVATED_SHADOW,
   },
   tabBar: {
     width: '100%',
-    maxWidth: 680,
     flexDirection: 'row',
-    gap: 5,
+    gap: 4,
   },
   tabItem: {
     flex: 1,
-    paddingVertical: 9,
+    minHeight: 48,
+    paddingVertical: 6,
     paddingHorizontal: 4,
-    borderRadius: 10,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.bg,
+    gap: 3,
+    backgroundColor: 'transparent',
+  },
+  tabItemCompact: {
+    paddingVertical: 6,
+    paddingHorizontal: 2,
   },
   tabItemActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
   },
-  tabContentRow: {
-    flexDirection: 'row',
+  tabIconWrap: {
+    position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    width: 32,
+    height: 24,
   },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: '#A4ACB6',
+  },
+  tabLabelCompact: {
+    fontSize: 10,
   },
   tabLabelActive: {
     color: COLORS.white,
+    fontWeight: '700',
   },
   tabBadge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: COLORS.accent,
     paddingHorizontal: 4,
     alignItems: 'center',
@@ -753,12 +940,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   tabBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 9,
+    fontWeight: '800',
     color: COLORS.white,
   },
   tabBadgeTextActive: {
-    color: COLORS.primary,
+    color: COLORS.accentDark,
   },
   toastOverlay: {
     position: 'absolute',
@@ -769,7 +956,6 @@ const styles = StyleSheet.create({
   },
   toastCard: {
     width: '100%',
-    maxWidth: 680,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 14,
@@ -778,11 +964,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 5,
+    ...ELEVATED_SHADOW,
   },
   toastSuccess: {
     backgroundColor: COLORS.successBg,
@@ -794,7 +976,7 @@ const styles = StyleSheet.create({
   },
   toastInfo: {
     backgroundColor: COLORS.accentSoft,
-    borderColor: '#bae6fd',
+    borderColor: '#FFD4BC',
   },
   toastText: {
     flex: 1,
@@ -813,51 +995,91 @@ const styles = StyleSheet.create({
     color: COLORS.errorText,
   },
   toastTextInfo: {
-    color: COLORS.accent,
+    color: COLORS.accentDark,
   },
   floatingCartWrapper: {
     width: '100%',
     backgroundColor: COLORS.bg,
-    paddingHorizontal: 12,
-    paddingTop: 6,
-    paddingBottom: 6,
+    paddingTop: 8,
+    paddingBottom: 8,
     alignItems: 'center',
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
   floatingCartBar: {
     width: '100%',
-    maxWidth: 680,
-    backgroundColor: COLORS.accent,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    ...ELEVATED_SHADOW,
   },
   floatingCartLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
     flexWrap: 'wrap',
+  },
+  floatingCartInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  floatingCartIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   floatingCartSummary: {
     color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  floatingCartSub: {
+    color: '#A4ACB6',
+    fontSize: 11,
+    marginTop: 1,
+  },
+  floatingCartCtaPill: {
+    backgroundColor: COLORS.accent,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 11,
   },
   floatingCartAction: {
     color: COLORS.white,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
   },
   authCard: {
     width: '100%',
     maxWidth: 440,
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 20,
     padding: 22,
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...CARD_SHADOW,
+  },
+  loginTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  loginShieldChip: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginTitleNoMargin: {
+    marginBottom: 0,
   },
   loginHeaderRow: {
     flexDirection: 'row',
@@ -898,7 +1120,7 @@ const styles = StyleSheet.create({
   },
   readOnlyField: {
     backgroundColor: COLORS.bg,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 12,
@@ -906,7 +1128,7 @@ const styles = StyleSheet.create({
   },
   readOnlyValue: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
   },
   checkboxRow: {
@@ -918,7 +1140,7 @@ const styles = StyleSheet.create({
   checkboxBox: {
     width: 20,
     height: 20,
-    borderRadius: 4,
+    borderRadius: 5,
     borderWidth: 1.5,
     borderColor: COLORS.textMuted,
     alignItems: 'center',
@@ -955,7 +1177,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.warnBg,
     borderWidth: 1,
     borderColor: COLORS.warnBorder,
-    borderRadius: 8,
+    borderRadius: 10,
     padding: 10,
     marginBottom: 14,
   },
@@ -966,7 +1188,7 @@ const styles = StyleSheet.create({
   otpCodeInput: {
     borderWidth: 1.5,
     borderColor: COLORS.accent,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 14,
     fontSize: 26,
@@ -979,27 +1201,30 @@ const styles = StyleSheet.create({
   },
   inlineLink: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.accent,
   },
   resendRow: {
     marginTop: 14,
     alignItems: 'center',
   },
-  logoutButton: {
-    marginTop: 10,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+  profileContainer: {
+    width: '100%',
     alignItems: 'center',
   },
-  logoutButtonText: {
-    color: COLORS.errorText,
-    fontSize: 14,
-    fontWeight: '600',
+  splitPaneRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  splitPanePrimary: {
+    flex: 1.2,
+  },
+  splitPaneSecondary: {
+    flex: 1,
+  },
+  logoutSpacer: {
+    marginTop: 10,
   },
   dpdpDesc: {
     marginBottom: 10,

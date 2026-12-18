@@ -40,8 +40,14 @@ const EnvSchema = z
     SEED_ADMIN_EMAIL: z.string().trim().email().default('admin@pariseva.local'),
     SEED_ADMIN_PASSWORD: z.string().min(8).default('Admin@12345'),
 
-    // Free/pluggable OTP delivery
-    OTP_PROVIDER: z.enum(['log', 'telegram', '2factor', 'textbelt', 'webhook']).default('log'),
+    // OTP delivery: log | telegram | 2factor | textbelt | webhook | firebase
+    OTP_PROVIDER: z
+      .enum(['log', 'telegram', '2factor', 'textbelt', 'webhook', 'firebase'])
+      .default('log'),
+    FIREBASE_PROJECT_ID: optionalNonEmpty,
+    FIREBASE_CLIENT_EMAIL: optionalNonEmpty,
+    FIREBASE_PRIVATE_KEY: optionalNonEmpty,
+    FIREBASE_SERVICE_ACCOUNT_JSON: optionalNonEmpty,
     TELEGRAM_BOT_TOKEN: optionalNonEmpty,
     TELEGRAM_CHAT_ID: optionalNonEmpty,
     TWOFACTOR_API_KEY: optionalNonEmpty,
@@ -136,6 +142,20 @@ const EnvSchema = z
         code: z.ZodIssueCode.custom,
         path: ['OTP_WEBHOOK_URL'],
         message: 'OTP_WEBHOOK_URL is required when OTP_PROVIDER=webhook',
+      });
+      return z.NEVER;
+    }
+
+    if (
+      data.OTP_PROVIDER === 'firebase' &&
+      !data.FIREBASE_SERVICE_ACCOUNT_JSON &&
+      (!data.FIREBASE_PROJECT_ID || !data.FIREBASE_CLIENT_EMAIL || !data.FIREBASE_PRIVATE_KEY)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['FIREBASE_PROJECT_ID'],
+        message:
+          'FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY are required when OTP_PROVIDER=firebase',
       });
       return z.NEVER;
     }

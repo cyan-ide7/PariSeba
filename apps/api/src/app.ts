@@ -33,6 +33,10 @@ import { InMemoryJobQueue, type JobQueue } from './services/jobs.js';
 import { DevLogPushSender, type PushSender } from './services/notifications.js';
 import { createRateLimiter, type RateLimiterOptions } from './services/rateLimit.js';
 import type { TrackingRealtimeEmitter } from './services/realtime.js';
+import {
+  createFirebaseTokenVerifier,
+  type FirebaseIdTokenVerifier,
+} from './services/firebaseAuth.js';
 import { DevLogSmsSender, type SmsSender } from './services/sms.js';
 
 export interface CreateAppOptions {
@@ -42,6 +46,7 @@ export interface CreateAppOptions {
   authStore?: AuthStore;
   domainStore?: DomainStore;
   smsSender?: SmsSender;
+  firebaseVerifier?: FirebaseIdTokenVerifier;
   pushSender?: PushSender;
   fileStorage?: FileStorage;
   jobQueue?: JobQueue;
@@ -57,6 +62,8 @@ export function createApp(options: CreateAppOptions = {}) {
   const authStore = options.authStore ?? new PrismaAuthStore(prisma);
   const domainStore = options.domainStore ?? new PrismaDomainStore(prisma, config.ENCRYPTION_KEY);
   const smsSender = options.smsSender ?? new DevLogSmsSender(logger);
+  const firebaseVerifier = options.firebaseVerifier ?? createFirebaseTokenVerifier(config, logger);
+  const firebasePhoneAuthEnabled = config.OTP_PROVIDER === 'firebase';
   const pushSender = options.pushSender ?? new DevLogPushSender(logger);
   const fileStorage = options.fileStorage ?? new LocalFileStorage(config.UPLOAD_DIR);
   const jobQueue =
@@ -146,13 +153,23 @@ export function createApp(options: CreateAppOptions = {}) {
 
       app.use('/v1/auth/otp/request', authRateLimiter);
       app.use('/v1/auth/otp/verify', otpVerifyRateLimiter);
+      app.use('/v1/auth/firebase/verify', otpVerifyRateLimiter);
       app.use('/v1/admin/auth/login', adminLoginRateLimiter);
     }
   }
 
   // Step 0–1 routes
   app.use('/v1', createHealthRouter({ checkDatabase }));
-  app.use('/v1/auth', createAuthRouter({ authStore, smsSender, jwtSecret: config.JWT_SECRET }));
+  app.use(
+    '/v1/auth',
+    createAuthRouter({
+      authStore,
+      smsSender,
+      jwtSecret: config.JWT_SECRET,
+      firebaseVerifier,
+      firebasePhoneAuthEnabled,
+    }),
+  );
   app.use('/v1/me', createMeRouter({ authStore, jwtSecret: config.JWT_SECRET }));
   app.use('/v1/admin', createAdminRouter({ authStore, jwtSecret: config.JWT_SECRET }));
 

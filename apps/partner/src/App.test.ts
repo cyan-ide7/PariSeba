@@ -4,6 +4,7 @@ import {
   ProviderDocument,
   ProviderJobSummary,
   ProviderOnboardingStatus,
+  ProviderServiceCatalogItem,
   ServiceArea,
 } from '@pariseva/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const expoLocationMocks = vi.hoisted(() => ({
   requestForegroundPermissionsAsync: vi.fn(),
   getCurrentPositionAsync: vi.fn(),
+}));
+
+vi.mock('react-native', () => ({
+  useWindowDimensions: () => ({ width: 390, height: 844 }),
 }));
 
 vi.mock('expo-location', () => ({
@@ -21,10 +26,13 @@ vi.mock('expo-location', () => ({
 
 import { getPartnerApiUrl } from './config';
 import { syncPushDeviceToken } from './push';
+import { getResponsiveLayout } from './responsive';
 import {
   buildJobStatusUpdateBody,
   buildMapsUrl,
   buildTelUrl,
+  countActivePricedServices,
+  createInitialServiceDrafts,
   doesStatusRequireOtp,
   executeWithTokenRefresh,
   extractCoordinatesFromSnapshot,
@@ -37,6 +45,7 @@ import {
   formatJobLocality,
   formatJobPayoutBreakdown,
   formatPaise,
+  formatServicePriceBounds,
   getHeaderStatusBadgeMode,
   getJobStatusLabelKey,
   getKycUploadProgress,
@@ -44,12 +53,16 @@ import {
   getNextJobExecutionStatus,
   getOnboardingStatusKey,
   getProfileFieldFromErrorKey,
+  groupProviderServicesByCategory,
   hasActiveAcceptedJob,
   isActiveJobInProgressError,
+  paiseToRupeesInput,
+  rupeesInputToPaise,
   shouldShowProfileKycBadge,
   shouldShowVerificationTracker,
   TOAST_AUTO_DISMISS_MS,
   validateAndBuildProfileUpdate,
+  validateAndBuildServiceOfferingsPayload,
   validateBankAccountInput,
   validateJobExecutionOtp,
   validateOnboardingStep1,
@@ -57,6 +70,7 @@ import {
   validateOtpInput,
   validatePhoneInput,
   validatePincodeInput,
+  validateServiceOfferingDraft,
 } from './helpers';
 import { formatTemplate, getTranslations, LANGUAGE_OPTIONS, TRANSLATIONS } from './i18n';
 import { getDeviceCoordinates } from './location';
@@ -885,5 +899,257 @@ describe('Partner Push Notification Token Registration', () => {
       platform: 'android',
       fcmToken: 'ExponentPushToken[part-456]',
     });
+  });
+});
+
+describe('Responsive layout breakpoints', () => {
+  it('classifies compact phones (<380px), standard phones (380-767px), and tablets/desktop (>=768px)', () => {
+    const compact = getResponsiveLayout(360);
+    expect(compact.breakpoint).toBe('compact');
+    expect(compact.compact).toBe(true);
+    expect(compact.mobile).toBe(false);
+    expect(compact.tablet).toBe(false);
+    expect(compact.isSplitPane).toBe(false);
+    expect(compact.contentMaxWidth).toBe(640);
+    expect(compact.horizontalPadding).toBe(12);
+    expect(compact.statColumns).toBe(2);
+
+    const mobileEdge = getResponsiveLayout(380);
+    expect(mobileEdge.breakpoint).toBe('mobile');
+    expect(mobileEdge.compact).toBe(false);
+    expect(mobileEdge.mobile).toBe(true);
+    expect(mobileEdge.isSplitPane).toBe(false);
+    expect(mobileEdge.horizontalPadding).toBe(16);
+
+    const mobileUpper = getResponsiveLayout(767);
+    expect(mobileUpper.breakpoint).toBe('mobile');
+    expect(mobileUpper.tablet).toBe(false);
+
+    const tablet = getResponsiveLayout(768);
+    expect(tablet.breakpoint).toBe('tablet');
+    expect(tablet.tablet).toBe(true);
+    expect(tablet.isSplitPane).toBe(true);
+    expect(tablet.contentMaxWidth).toBe(1040);
+    expect(tablet.horizontalPadding).toBe(24);
+    expect(tablet.statColumns).toBe(3);
+
+    const desktop = getResponsiveLayout(1280);
+    expect(desktop.isSplitPane).toBe(true);
+    expect(desktop.contentMaxWidth).toBe(1040);
+  });
+
+  it('handles zero or non-finite viewport widths safely', () => {
+    const fallback = getResponsiveLayout(0);
+    expect(fallback.width).toBe(390);
+    expect(fallback.breakpoint).toBe('mobile');
+  });
+});
+
+describe('My Services & Pricing Customizer helpers', () => {
+  const sampleCatalog: ProviderServiceCatalogItem[] = [
+    {
+      serviceId: '11111111-1111-4111-8111-111111111111',
+      categoryId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      categoryName: 'AC Repair',
+      slug: 'ac-foam-jet-service',
+      nameEn: 'Split AC Foam Jet Service',
+      nameLocal: null,
+      description: 'Deep cleaning of indoor and outdoor coils.',
+      durationMinutes: 60,
+      gstRateBps: 1800,
+      visitingChargePaise: 9900,
+      minPricePaise: 49900,
+      maxPricePaise: 99900,
+      isActive: true,
+      offering: {
+        id: '99999999-9999-4999-8999-999999999999',
+        providerId: '88888888-8888-4888-8888-888888888888',
+        serviceId: '11111111-1111-4111-8111-111111111111',
+        customPricePaise: 59900,
+        customDurationMinutes: 75,
+        customNotes: 'Includes foam jet wash & 30-day warranty',
+        isActive: true,
+        updatedAt: '2026-12-16T00:00:00.000Z',
+      },
+    },
+    {
+      serviceId: '22222222-2222-4222-8222-222222222222',
+      categoryId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      categoryName: 'AC Repair',
+      slug: 'ac-gas-refill',
+      nameEn: 'AC Gas Refill',
+      nameLocal: null,
+      description: 'Full refrigerant top-up with leak test.',
+      durationMinutes: 90,
+      gstRateBps: 1800,
+      visitingChargePaise: 0,
+      minPricePaise: 150000,
+      maxPricePaise: null,
+      isActive: true,
+      offering: null,
+    },
+    {
+      serviceId: '33333333-3333-4333-8333-333333333333',
+      categoryId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      categoryName: 'Plumbing',
+      slug: 'tap-replacement',
+      nameEn: 'Tap Replacement',
+      nameLocal: null,
+      description: 'Replace leaking basin or kitchen tap.',
+      durationMinutes: 30,
+      gstRateBps: 1800,
+      visitingChargePaise: 0,
+      minPricePaise: null,
+      maxPricePaise: 50000,
+      isActive: true,
+      offering: null,
+    },
+  ];
+
+  it('converts between paise and rupee text inputs cleanly', () => {
+    expect(paiseToRupeesInput(50000)).toBe('500');
+    expect(paiseToRupeesInput(50050)).toBe('500.50');
+    expect(paiseToRupeesInput(0)).toBe('0');
+    expect(paiseToRupeesInput(null)).toBe('');
+
+    expect(rupeesInputToPaise('599')).toBe(59900);
+    expect(rupeesInputToPaise(' 499.50 ')).toBe(49950);
+    expect(rupeesInputToPaise('0')).toBe(0);
+    expect(rupeesInputToPaise('')).toBeNull();
+    expect(rupeesInputToPaise('-10')).toBeNull();
+    expect(rupeesInputToPaise('abc')).toBeNull();
+    expect(rupeesInputToPaise('10.123')).toBeNull();
+  });
+
+  it('formats optional Admin min/max price bounds cleanly', () => {
+    const en = getTranslations('en');
+    expect(formatServicePriceBounds(49900, 99900, en)).toBe('Admin range: ₹499.00 – ₹999.00');
+    expect(formatServicePriceBounds(150000, null, en)).toBe('Min ₹1,500.00');
+    expect(formatServicePriceBounds(null, 50000, en)).toBe('Max ₹500.00');
+    expect(formatServicePriceBounds(null, null, en)).toBeNull();
+  });
+
+  it('creates initial drafts, groups by category, and counts active offerings', () => {
+    const drafts = createInitialServiceDrafts(sampleCatalog);
+    expect(drafts['11111111-1111-4111-8111-111111111111']).toEqual({
+      serviceId: '11111111-1111-4111-8111-111111111111',
+      isActive: true,
+      priceRupees: '599',
+      durationMinutes: '75',
+      customNotes: 'Includes foam jet wash & 30-day warranty',
+    });
+    expect(drafts['22222222-2222-4222-8222-222222222222']).toEqual({
+      serviceId: '22222222-2222-4222-8222-222222222222',
+      isActive: false,
+      priceRupees: '1500',
+      durationMinutes: '90',
+      customNotes: '',
+    });
+
+    const groups = groupProviderServicesByCategory(sampleCatalog);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].categoryName).toBe('AC Repair');
+    expect(groups[0].items).toHaveLength(2);
+    expect(groups[1].categoryName).toBe('Plumbing');
+    expect(groups[1].items).toHaveLength(1);
+
+    expect(countActivePricedServices(sampleCatalog)).toBe(1);
+  });
+
+  it('validates custom price bounds, duration, notes, and builds offerings payload', () => {
+    const en = getTranslations('en');
+
+    // Price below Admin minimum
+    const belowMin = validateServiceOfferingDraft(
+      sampleCatalog[0],
+      {
+        serviceId: sampleCatalog[0].serviceId,
+        isActive: true,
+        priceRupees: '400',
+        durationMinutes: '60',
+        customNotes: '',
+      },
+      en,
+    );
+    expect(belowMin).toEqual({
+      ok: false,
+      errors: { priceError: 'Price must be at least ₹499.00.' },
+    });
+
+    // Price above Admin maximum
+    const aboveMax = validateServiceOfferingDraft(
+      sampleCatalog[0],
+      {
+        serviceId: sampleCatalog[0].serviceId,
+        isActive: true,
+        priceRupees: '1200',
+        durationMinutes: '60',
+        customNotes: '',
+      },
+      en,
+    );
+    expect(aboveMax).toEqual({
+      ok: false,
+      errors: { priceError: 'Price must not exceed ₹999.00.' },
+    });
+
+    // Invalid duration & notes > 500 chars
+    const badDurationAndNotes = validateServiceOfferingDraft(
+      sampleCatalog[0],
+      {
+        serviceId: sampleCatalog[0].serviceId,
+        isActive: true,
+        priceRupees: '650',
+        durationMinutes: '999',
+        customNotes: 'x'.repeat(501),
+      },
+      en,
+    );
+    expect(badDurationAndNotes).toEqual({
+      ok: false,
+      errors: {
+        durationError: en.servicesInvalidDurationError,
+        notesError: en.servicesNotesTooLongError,
+      },
+    });
+
+    // Full payload builder: includes active/existing items, skips unconfigured inactive items
+    const drafts = createInitialServiceDrafts(sampleCatalog);
+    drafts[sampleCatalog[1].serviceId] = {
+      serviceId: sampleCatalog[1].serviceId,
+      isActive: true,
+      priceRupees: '1750',
+      durationMinutes: '100',
+      customNotes: 'Includes pressure test',
+    };
+
+    const built = validateAndBuildServiceOfferingsPayload(sampleCatalog, drafts, en);
+    expect(built).toEqual({
+      ok: true,
+      offerings: [
+        {
+          serviceId: sampleCatalog[0].serviceId,
+          customPricePaise: 59900,
+          customDurationMinutes: 75,
+          customNotes: 'Includes foam jet wash & 30-day warranty',
+          isActive: true,
+        },
+        {
+          serviceId: sampleCatalog[1].serviceId,
+          customPricePaise: 175000,
+          customDurationMinutes: 100,
+          customNotes: 'Includes pressure test',
+          isActive: true,
+        },
+      ],
+    });
+
+    // Disabling a previously saved offering still submits isActive: false
+    drafts[sampleCatalog[0].serviceId].isActive = false;
+    const pausedBuilt = validateAndBuildServiceOfferingsPayload(sampleCatalog, drafts, en);
+    expect(pausedBuilt.ok).toBe(true);
+    if (pausedBuilt.ok) {
+      expect(pausedBuilt.offerings[0].isActive).toBe(false);
+    }
   });
 });

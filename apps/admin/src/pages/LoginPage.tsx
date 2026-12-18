@@ -6,6 +6,7 @@ import {
   HealthResponse,
 } from '@pariseva/shared';
 import { FormEvent, useState } from 'react';
+import { AdminIcon } from '../components/AdminIcon';
 import { HealthIndicator } from '../components/HealthIndicator';
 
 interface LoginPageProps {
@@ -71,7 +72,12 @@ export function LoginPage({
   return (
     <div className="login-layout">
       <main className="card login-card">
-        <span className="badge">Admin Portal · Step 1</span>
+        <div className="login-brand-row">
+          <span className="login-brand-mark">
+            <AdminIcon name="ui-shield-otp" size={20} color="#FD6B22" />
+          </span>
+          <span className="badge">Admin Portal · Step 1</span>
+        </div>
         <h1>Pariseva Admin</h1>
         <p className="subtitle">
           Sign in with your administrator credentials to access role-permitted tools.

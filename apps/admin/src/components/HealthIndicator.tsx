@@ -6,6 +6,7 @@ interface HealthIndicatorProps {
   loading: boolean;
   onRefresh: () => void;
   variant?: 'pill' | 'card';
+  testId?: string;
 }
 
 export function HealthIndicator({
@@ -14,6 +15,7 @@ export function HealthIndicator({
   loading,
   onRefresh,
   variant = 'pill',
+  testId = 'health-status',
 }: HealthIndicatorProps) {
   const statusLabel = formatHealthStatus(health, error);
   const statusTone = error
@@ -30,7 +32,7 @@ export function HealthIndicator({
         <div className="status-box-header">
           <div>
             <div className="status-label">Backend Health</div>
-            <div className="status-value" data-testid="health-status">
+            <div className="status-value" data-testid={testId}>
               {statusLabel}
             </div>
           </div>
@@ -62,7 +64,7 @@ export function HealthIndicator({
       <span className={`health-pill ${statusTone}`}>
         <span className="health-dot" aria-hidden="true" />
         <span>API:</span>
-        <strong data-testid="health-status">{statusLabel}</strong>
+        <strong data-testid={testId}>{statusLabel}</strong>
       </span>
       <button
         type="button"

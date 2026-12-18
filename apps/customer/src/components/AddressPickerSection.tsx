@@ -1,6 +1,6 @@
 import { Address, AddressLabel, AddressLabelSchema, GeoPlace } from '@pariseva/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   AuthedRunner,
   buildAddressPayload,
@@ -12,9 +12,11 @@ import {
 } from '../helpers';
 import { CustomerTranslations } from '../i18n';
 import { getCurrentDeviceCoords } from '../location';
+import { useResponsiveLayout } from '../responsive';
 import { COLORS, sharedStyles } from '../theme';
 import { OsmMap } from './OsmMap';
 import { DEFAULT_MAP_LAT, DEFAULT_MAP_LNG } from './osmMapTypes';
+import { ActionButton, SkeletonBlock } from './UiKit';
 
 type AddressInputMode = 'map' | 'type';
 
@@ -50,6 +52,7 @@ export function AddressPickerSection({
   onAddressDeleted,
   onShowToast,
 }: AddressPickerSectionProps) {
+  const layout = useResponsiveLayout();
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [addressMode, setAddressMode] = useState<AddressInputMode>('map');
   const [addrLabel, setAddrLabel] = useState<AddressLabel>('home');
@@ -497,7 +500,7 @@ export function AddressPickerSection({
   const isBusy = savingAddress || verifyingOnMap;
 
   return (
-    <View style={sharedStyles.card}>
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
       <View style={sharedStyles.rowBetween}>
         <Text style={sharedStyles.sectionTitle}>{t.savedAddressesTitle}</Text>
         <Pressable onPress={() => setShowAddressForm((prev) => !prev)} testID="toggle-add-address">
@@ -508,7 +511,7 @@ export function AddressPickerSection({
       </View>
 
       {loadingAddresses ? (
-        <ActivityIndicator size="small" color={COLORS.primary} />
+        <SkeletonBlock width="100%" height={54} borderRadius={12} />
       ) : addresses.length === 0 ? (
         <Text style={sharedStyles.metaText}>{t.noAddressesYet}</Text>
       ) : (
@@ -575,16 +578,15 @@ export function AddressPickerSection({
           {addressMode === 'map' ? (
             <>
               <View style={styles.locationToolbar}>
-                <Pressable
-                  style={[sharedStyles.accentButton, locatingGps && sharedStyles.buttonDisabled]}
+                <ActionButton
+                  label={t.useCurrentLocation}
+                  busyLabel={t.locatingLabel}
+                  busy={locatingGps}
+                  variant="accent"
+                  compact
                   onPress={() => void handleUseCurrentLocation()}
-                  disabled={locatingGps}
                   testID="use-current-location-button"
-                >
-                  <Text style={sharedStyles.primaryButtonText}>
-                    {locatingGps ? t.locatingLabel : t.useCurrentLocation}
-                  </Text>
-                </Pressable>
+                />
               </View>
 
               {geoError ? <Text style={sharedStyles.errorBanner}>{geoError}</Text> : null}
@@ -797,20 +799,14 @@ export function AddressPickerSection({
             </Text>
           ) : null}
 
-          <Pressable
-            style={[sharedStyles.accentButton, isBusy && sharedStyles.buttonDisabled]}
+          <ActionButton
+            label={t.saveAddressButton}
+            busyLabel={verifyingOnMap ? t.verifyingOnMap : t.savingAddress}
+            busy={isBusy}
+            variant="accent"
             onPress={() => void handleSaveAddress()}
-            disabled={isBusy}
             testID="save-address-button"
-          >
-            <Text style={sharedStyles.primaryButtonText}>
-              {verifyingOnMap
-                ? t.verifyingOnMap
-                : savingAddress
-                  ? t.savingAddress
-                  : t.saveAddressButton}
-            </Text>
-          </Pressable>
+          />
         </View>
       ) : null}
     </View>

@@ -94,6 +94,10 @@ export const ServiceSummarySchema = z.object({
   gstRateBps: z.number().int().min(0).max(5000),
   visitingChargePaise: z.number().int().nonnegative(),
   areaPricePaise: z.number().int().nonnegative().nullable().optional(),
+  minPricePaise: z.number().int().nonnegative().nullable().optional(),
+  maxPricePaise: z.number().int().nonnegative().nullable().optional(),
+  minPartnerPricePaise: z.number().int().nonnegative().nullable().optional(),
+  activeProvidersCount: z.number().int().nonnegative().optional(),
   isActive: z.boolean(),
 });
 export type ServiceSummary = z.infer<typeof ServiceSummarySchema>;
@@ -111,7 +115,26 @@ export const ServiceDetailSchema = ServiceSummarySchema.extend({
 });
 export type ServiceDetail = z.infer<typeof ServiceDetailSchema>;
 
-export const CreateServiceBodySchema = z.object({
+const validatePriceBounds = (
+  val: { minPricePaise?: number | null; maxPricePaise?: number | null },
+  ctx: z.RefinementCtx,
+) => {
+  if (
+    val.minPricePaise !== null &&
+    val.minPricePaise !== undefined &&
+    val.maxPricePaise !== null &&
+    val.maxPricePaise !== undefined &&
+    val.maxPricePaise < val.minPricePaise
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['maxPricePaise'],
+      message: 'maxPricePaise must be greater than or equal to minPricePaise',
+    });
+  }
+};
+
+export const CreateServiceBaseSchema = z.object({
   categoryId: z.string().uuid(),
   slug: z.string().trim().min(2).max(100),
   nameEn: z.string().trim().min(2).max(140),
@@ -123,9 +146,61 @@ export const CreateServiceBodySchema = z.object({
   durationMinutes: z.number().int().positive().default(60),
   gstRateBps: z.number().int().min(0).max(5000).default(1800),
   visitingChargePaise: z.number().int().nonnegative().default(0),
+  minPricePaise: z.number().int().nonnegative().nullable().optional(),
+  maxPricePaise: z.number().int().nonnegative().nullable().optional(),
   isActive: z.boolean().default(true),
 });
+
+export const CreateServiceBodySchema = CreateServiceBaseSchema.superRefine(validatePriceBounds);
 export type CreateServiceBody = z.infer<typeof CreateServiceBodySchema>;
+
+export const UpdateServiceBodySchema =
+  CreateServiceBaseSchema.partial().superRefine(validatePriceBounds);
+export type UpdateServiceBody = z.infer<typeof UpdateServiceBodySchema>;
+
+export const ProviderServiceOfferingSchema = z.object({
+  id: z.string().uuid(),
+  providerId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  customPricePaise: z.number().int().nonnegative(),
+  customDurationMinutes: z.number().int().positive().nullable(),
+  customNotes: z.string().nullable(),
+  isActive: z.boolean(),
+  updatedAt: z.string().datetime(),
+});
+export type ProviderServiceOffering = z.infer<typeof ProviderServiceOfferingSchema>;
+
+export const ProviderServiceCatalogItemSchema = z.object({
+  serviceId: z.string().uuid(),
+  categoryId: z.string().uuid(),
+  categoryName: z.string().optional(),
+  slug: z.string(),
+  nameEn: z.string(),
+  nameLocal: z.string().nullable(),
+  description: z.string(),
+  durationMinutes: z.number().int().positive(),
+  gstRateBps: z.number().int().min(0).max(5000),
+  visitingChargePaise: z.number().int().nonnegative(),
+  minPricePaise: z.number().int().nonnegative().nullable(),
+  maxPricePaise: z.number().int().nonnegative().nullable(),
+  isActive: z.boolean(),
+  offering: ProviderServiceOfferingSchema.nullable(),
+});
+export type ProviderServiceCatalogItem = z.infer<typeof ProviderServiceCatalogItemSchema>;
+
+export const UpsertProviderServiceItemSchema = z.object({
+  serviceId: z.string().uuid(),
+  customPricePaise: z.number().int().nonnegative(),
+  customDurationMinutes: z.number().int().positive().max(480).nullable().optional(),
+  customNotes: z.string().trim().max(500).nullable().optional(),
+  isActive: z.boolean().default(true),
+});
+export type UpsertProviderServiceItem = z.infer<typeof UpsertProviderServiceItemSchema>;
+
+export const UpsertProviderServicesBodySchema = z.object({
+  offerings: z.array(UpsertProviderServiceItemSchema).min(0),
+});
+export type UpsertProviderServicesBody = z.infer<typeof UpsertProviderServicesBodySchema>;
 
 export const CreateServiceOptionBodySchema = z.object({
   name: z.string().trim().min(1).max(120),

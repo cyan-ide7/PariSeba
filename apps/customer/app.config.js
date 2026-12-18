@@ -9,8 +9,11 @@ module.exports = ({ config }) => {
 
   const existingPlugins = Array.isArray(config.plugins) ? config.plugins : [];
   const plugins = existingPlugins.includes('expo-notifications')
-    ? existingPlugins
+    ? [...existingPlugins]
     : [...existingPlugins, 'expo-notifications'];
+  if (googleServicesFile && !plugins.includes('@react-native-firebase/app')) {
+    plugins.push('@react-native-firebase/app');
+  }
 
   const existingPermissions = Array.isArray(config.android?.permissions)
     ? config.android.permissions

@@ -1,0 +1,3629 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Pariseva Customer App — Simple Modern Icons</title>
+    <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <style>
+      :root {
+        --shifty-dark: #1b1d21;
+        --shifty-orange: #fd6b22;
+        --shifty-green: #4fbf67;
+        --shifty-blue: #3f8cff;
+        --shifty-surface: #ffffff;
+        --shifty-bg-soft: #f6f6f6;
+        --shifty-border: #e6e8ec;
+        --shifty-muted: #8f92a1;
+        --safe-bottom: 34px;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          'DM Sans',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #eceef2;
+        color: #1b1d21;
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Device Frame (Mobile 390px & Tablet 1024px) */
+      .phone-frame {
+        width: 390px;
+        height: 844px;
+        max-width: 100%;
+        border-radius: 40px;
+        background: #1b1d21;
+        box-shadow:
+          0 30px 70px rgba(27, 29, 33, 0.24),
+          0 0 0 10px #111317;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        transition:
+          width 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+          border-radius 0.26s ease;
+      }
+
+      .phone-frame.viewport-tablet {
+        width: 1024px;
+        height: 790px;
+        border-radius: 28px;
+        box-shadow:
+          0 28px 64px rgba(27, 29, 33, 0.22),
+          0 0 0 8px #111317;
+      }
+
+      .phone-scroll {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .phone-scroll::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* Curved Shifty sheets overlapping #1B1D21 header */
+      .shifty-sheet {
+        background: #ffffff;
+        border-top-left-radius: 36px;
+        border-top-right-radius: 36px;
+        min-height: 100%;
+      }
+      .shifty-sheet-soft {
+        background: #f6f6f6;
+        border-top-left-radius: 36px;
+        border-top-right-radius: 36px;
+        min-height: 100%;
+      }
+
+      .shifty-btn {
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 13px 18px;
+        border: none;
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          opacity 0.15s ease,
+          background-color 0.15s ease;
+        user-select: none;
+      }
+      .shifty-btn:active:not(:disabled) {
+        transform: scale(0.985);
+        opacity: 0.93;
+      }
+      .shifty-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .shifty-btn-sm {
+        border-radius: 12px;
+        font-size: 12px;
+        padding: 8px 13px;
+        gap: 6px;
+      }
+
+      .shifty-btn-primary {
+        background: #fd6b22;
+        color: #ffffff;
+      }
+      .shifty-btn-primary:hover:not(:disabled) {
+        background: #ee5e17;
+      }
+
+      .shifty-btn-green {
+        background: #4fbf67;
+        color: #ffffff;
+      }
+      .shifty-btn-green:hover:not(:disabled) {
+        background: #42ae59;
+      }
+
+      .shifty-btn-dark {
+        background: #1b1d21;
+        color: #ffffff;
+      }
+      .shifty-btn-dark:hover:not(:disabled) {
+        background: #2b2e35;
+      }
+
+      .shifty-btn-soft {
+        background: #f6f6f6;
+        color: #1b1d21;
+      }
+      .shifty-btn-soft:hover:not(:disabled) {
+        background: #eceef2;
+      }
+
+      .shifty-btn-blue {
+        background: #ebf3ff;
+        color: #3f8cff;
+      }
+      .shifty-btn-blue:hover:not(:disabled) {
+        background: #dcebff;
+      }
+
+      .shifty-btn-danger {
+        background: #feecec;
+        color: #d93838;
+      }
+      .shifty-btn-danger:hover:not(:disabled) {
+        background: #fcdada;
+      }
+
+      .shifty-btn-danger-solid {
+        background: #e53e3e;
+        color: #ffffff;
+      }
+
+      .shifty-card-shadow {
+        box-shadow: 0 6px 24px rgba(148, 148, 148, 0.14);
+      }
+
+      .glow-pink {
+        filter: drop-shadow(0 6px 8px rgba(253, 107, 34, 0.18));
+      }
+      .glow-amber {
+        filter: drop-shadow(0 6px 8px rgba(218, 129, 7, 0.18));
+      }
+      .glow-sky {
+        filter: drop-shadow(0 6px 8px rgba(63, 140, 255, 0.2));
+      }
+      .glow-green {
+        filter: drop-shadow(0 6px 8px rgba(79, 191, 103, 0.2));
+      }
+      .glow-violet {
+        filter: drop-shadow(0 6px 8px rgba(139, 92, 246, 0.18));
+      }
+
+      /* Shifty Curved-Notch 5-Tab Bottom Navigation */
+      .shifty-nav-wrap {
+        background: #1b1d21;
+        position: relative;
+        flex-shrink: 0;
+        padding-bottom: var(--safe-bottom);
+        transition: padding-bottom 0.2s ease;
+        z-index: 20;
+      }
+
+      .shifty-nav-row {
+        height: 68px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        position: relative;
+      }
+
+      .shifty-nav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        position: relative;
+        height: 100%;
+        padding: 0;
+      }
+
+      .shifty-nav-bubble {
+        width: 52px;
+        height: 52px;
+        border-radius: 999px;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: -32px;
+        box-shadow:
+          0 8px 20px rgba(0, 0, 0, 0.28),
+          0 0 0 5px #1b1d21;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .shifty-nav-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: 0.1px;
+      }
+
+      .otp-box {
+        width: 44px;
+        height: 50px;
+        border-radius: 14px;
+        background: #f6f6f6;
+        border: 2px solid transparent;
+        text-align: center;
+        font-size: 19px;
+        font-weight: 700;
+        color: #1b1d21;
+        outline: none;
+        transition:
+          border-color 0.15s,
+          background-color 0.15s;
+      }
+      .otp-box:focus {
+        background: #ffffff;
+        border-color: #fd6b22;
+      }
+
+      @keyframes dashMove {
+        to {
+          stroke-dashoffset: -24;
+        }
+      }
+      .route-dash {
+        animation: dashMove 1.4s linear infinite;
+      }
+
+      @keyframes pulseRing {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.75;
+        }
+        75% {
+          transform: scale(1.65);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1.65);
+          opacity: 0;
+        }
+      }
+      .pulse-ring {
+        transform-origin: center;
+        animation: pulseRing 2s ease-out infinite;
+      }
+
+      @keyframes slideUp {
+        from {
+          transform: translateY(20px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      .animate-slide-up {
+        animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        scrollbar-width: none;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Studio Showcase Control Header -->
+    <header class="bg-[#1B1D21] text-white border-b border-white/10 px-4 py-3 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#FD6B22] flex items-center justify-center shrink-0">
+              <img src="./icons/nav-home-white.svg" alt="Pariseva" class="w-5 h-5" />
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-sm font-bold tracking-tight">Pariseva Customer App</h1>
+                <span
+                  class="px-2 py-0.5 rounded-full bg-[#FD6B22]/20 text-[#FD6B22] text-xs font-semibold"
+                  >Modern Icons · Full Suite</span
+                >
+              </div>
+              <p class="text-xs text-slate-400">
+                Kolkata 700091 · Salt Lake Sector V · All 7 Customer Flows
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              href="./icon-showcase.html"
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white no-underline transition"
+              >Icon Kit</a
+            >
+            <div class="flex items-center gap-1 bg-white/10 p-1 rounded-xl">
+              <button
+                onclick="setViewport('mobile')"
+                id="vp-mobile"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+              >
+                Mobile (390px)
+              </button>
+              <button
+                onclick="setViewport('tablet')"
+                id="vp-tablet"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+              >
+                Tablet (1024px)
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1 bg-white/10 p-1 rounded-xl">
+              <span class="text-xs text-slate-300 font-medium px-1.5">Phone Nav:</span>
+              <button
+                onclick="setNavMode('ios')"
+                id="pnav-ios"
+                class="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer transition"
+              >
+                iOS (34px)
+              </button>
+              <button
+                onclick="setNavMode('gesture')"
+                id="pnav-gesture"
+                class="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer transition"
+              >
+                Gesture (24px)
+              </button>
+              <button
+                onclick="setNavMode('buttons')"
+                id="pnav-buttons"
+                class="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer transition"
+              >
+                3-Btn (48px)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10"
+        >
+          <div class="flex items-center gap-1 bg-white/10 p-1 rounded-xl flex-wrap">
+            <button
+              onclick="goScreen('login')"
+              data-scr="login"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              1. OTP Login
+            </button>
+            <button
+              onclick="goScreen('home')"
+              data-scr="home"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              2. Home
+            </button>
+            <button
+              onclick="goScreen('detail')"
+              data-scr="detail"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              3. Service Detail
+            </button>
+            <button
+              onclick="goScreen('cart')"
+              data-scr="cart"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              4. Cart &amp; Slot
+            </button>
+            <button
+              onclick="goScreen('checkout')"
+              data-scr="checkout"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              5. Checkout &amp; Pro
+            </button>
+            <button
+              onclick="goScreen('bookings')"
+              data-scr="bookings"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              6. Bookings &amp; Live
+            </button>
+            <button
+              onclick="goScreen('support')"
+              data-scr="support"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              7. Support
+            </button>
+            <button
+              onclick="goScreen('profile')"
+              data-scr="profile"
+              class="scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"
+            >
+              8. Profile
+            </button>
+          </div>
+
+          <button
+            onclick="resetDemo()"
+            class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer transition"
+          >
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="contract-state-bar"
+        class="hidden max-w-7xl mx-auto mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2"
+      >
+        <span class="text-xs font-semibold text-slate-300">Booking Contract State:</span>
+        <div id="contract-state-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="flex-1 flex flex-col items-center justify-start px-3 sm:px-6 py-6">
+      <div id="phone-frame" class="phone-frame shrink-0">
+        <div
+          id="phone-header"
+          class="bg-[#1B1D21] px-5 pt-9 pb-4 flex items-center justify-between shrink-0"
+        ></div>
+        <div id="phone-body" class="phone-scroll bg-[#1B1D21]"></div>
+        <div
+          id="floating-cart-bar"
+          class="hidden px-4 py-2.5 bg-white border-t border-[#E6E8EC] shrink-0 z-20"
+        ></div>
+        <div id="phone-bottom-nav" class="shifty-nav-wrap"></div>
+        <div
+          id="phone-system-overlay"
+          class="pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center z-30"
+        ></div>
+        <div
+          id="phone-modal"
+          class="hidden absolute inset-0 bg-[#1B1D21]/60 backdrop-blur-[1px] z-30 flex items-end sm:items-center justify-center"
+        ></div>
+        <div
+          id="phone-toast"
+          class="hidden absolute left-4 right-4 z-40 bg-[#1B1D21] text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between"
+          style="bottom: 108px"
+        >
+          <span id="phone-toast-msg">Updated</span>
+          <span class="text-[#4FBF67] font-bold">OK</span>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // =======================================================================
+        // 1. SIMPLE MODERN DUOTONE & ACTIVE SVG ICON LIBRARY
+        // =======================================================================
+        function simpleIcon(name, color = '#1B1D21', size = 20) {
+          const c = String(color).toLowerCase();
+          const isWhite = c === '#ffffff' || c === '#fff';
+          const isMutedLight = c === '#d9d9d9';
+          const isMutedGray = c === '#8f92a1';
+          const filterStyle = isWhite
+            ? 'filter: brightness(0) invert(1);'
+            : isMutedLight
+              ? 'filter: grayscale(1) opacity(0.32);'
+              : isMutedGray
+                ? 'filter: grayscale(1) opacity(0.6);'
+                : '';
+          const map = {
+            cart: isWhite ? './icons/cust-cart-white.svg' : './icons/cust-cart-active.svg',
+            cartSolid: isWhite ? './icons/cust-cart-white.svg' : './icons/cust-cart-active.svg',
+            support: isWhite ? './icons/cust-support-white.svg' : './icons/cust-support-active.svg',
+            ac: './icons/cat-ac.svg',
+            plumbing: './icons/cat-plumbing.svg',
+            electrician: './icons/cat-electrician.svg',
+            search: './icons/ui-search.svg',
+            camera: './icons/ui-camera.svg',
+            shield: './icons/ui-shield-otp.svg',
+            sos: './icons/ui-sos.svg',
+            star: './icons/ui-star.svg',
+            refresh: './icons/ui-refresh.svg',
+          };
+          const src = map[name];
+          if (!src) return '';
+          const needsFilter = !['cart', 'cartSolid', 'support'].includes(name) ? filterStyle : '';
+          return `<img src="${src}" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;${needsFilter}" class="inline-block shrink-0" />`;
+        }
+
+        // =======================================================================
+        // 2. DOMAIN DATA (Pariseva Kolkata 700091 Salt Lake Sector V)
+        // =======================================================================
+        const SAFE_INSETS = { ios: 34, gesture: 24, buttons: 48 };
+
+        const I18N = {
+          en: {
+            tagline: 'Trusted local home services',
+            tabHome: 'Home',
+            tabCart: 'Cart',
+            tabBookings: 'Bookings',
+            tabSupport: 'Support',
+            tabProfile: 'Profile',
+            welcome: 'Welcome',
+            needHand: 'Need a helping hand today?',
+            loginTitle: 'Sign in with OTP',
+            loginSub: 'Enter your 10-digit mobile number to book verified local pros.',
+            sendOtp: 'Send OTP',
+            verifyBtn: 'Verify & Continue',
+            welcomeBtn: 'Continue to Home',
+            bookingsTitle: 'My Bookings',
+            supportTitle: 'Support & Alerts',
+            profileTitle: 'Profile',
+          },
+          hi: {
+            tagline: 'विश्वसनीय स्थानीय घरेलू सेवाएं',
+            tabHome: 'होम',
+            tabCart: 'कार्ट',
+            tabBookings: 'बुकिंग',
+            tabSupport: 'सहायता',
+            tabProfile: 'प्रोफ़ाइल',
+            welcome: 'नमस्ते',
+            needHand: 'आज किस सेवा की ज़रूरत है?',
+            loginTitle: 'OTP से साइन इन करें',
+            loginSub: 'सत्यापित स्थानीय प्रो बुक करने के लिए 10 अंकों का मोबाइल नंबर दर्ज करें।',
+            sendOtp: 'OTP भेजें',
+            verifyBtn: 'सत्यापित करें और आगे बढ़ें',
+            welcomeBtn: 'होम पर जाएं',
+            bookingsTitle: 'मेरी बुकिंग',
+            supportTitle: 'सहायता और सूचनाएं',
+            profileTitle: 'प्रोफ़ाइल',
+          },
+          bn: {
+            tagline: 'বিশ্বস্ত স্থানীয় হোম সার্ভিস',
+            tabHome: 'হোম',
+            tabCart: 'কার্ট',
+            tabBookings: 'বুকিং',
+            tabSupport: 'সাপোর্ট',
+            tabProfile: 'প্রোফাইল',
+            welcome: 'স্বাগতম',
+            needHand: 'আজ কোন হোম সার্ভিস প্রয়োজন?',
+            loginTitle: 'OTP দিয়ে সাইন ইন করুন',
+            loginSub: 'যাচাইকৃত স্থানীয় প্রো বুক করতে ১০ সংখ্যার মোবাইল নম্বর লিখুন।',
+            sendOtp: 'OTP পাঠান',
+            verifyBtn: 'যাচাই করুন ও এগিয়ে যান',
+            welcomeBtn: 'হোমে যান',
+            bookingsTitle: 'আমার বুকিং',
+            supportTitle: 'সাপোর্ট ও অ্যালার্ট',
+            profileTitle: 'প্রোফাইল',
+          },
+        };
+
+        const AREAS = {
+          700091: { pincode: '700091', name: 'Salt Lake Sector V', city: 'Kolkata' },
+          700001: { pincode: '700001', name: 'BBD Bagh / Dalhousie', city: 'Kolkata' },
+          700064: { pincode: '700064', name: 'Salt Lake Sector I', city: 'Kolkata' },
+          700156: { pincode: '700156', name: 'New Town Action Area I', city: 'Kolkata' },
+        };
+
+        const CATEGORIES = [
+          {
+            id: 'all',
+            name: 'All',
+            bg: '#FCE9E9',
+            circle: '#F8D0D0',
+            iconType: 'img',
+            src: './icons/cat-house.svg',
+            glow: 'glow-pink',
+          },
+          {
+            id: 'ac',
+            name: 'AC & Care',
+            bg: '#FCF1EA',
+            circle: '#F8DFCC',
+            iconType: 'svg',
+            svg: 'ac',
+            color: '#3F8CFF',
+            glow: 'glow-sky',
+          },
+          {
+            id: 'cleaning',
+            name: 'Cleaning',
+            bg: '#EDF9F0',
+            circle: '#D1F2D9',
+            iconType: 'img',
+            src: './icons/svc-cleaning.svg',
+            glow: 'glow-green',
+          },
+          {
+            id: 'plumbing',
+            name: 'Plumbing',
+            bg: '#E8F7FC',
+            circle: '#CDECF8',
+            iconType: 'svg',
+            svg: 'plumbing',
+            color: '#3F8CFF',
+            glow: 'glow-sky',
+          },
+          {
+            id: 'electrician',
+            name: 'Electrician',
+            bg: '#FFF4ED',
+            circle: '#FDE0CE',
+            iconType: 'svg',
+            svg: 'electrician',
+            color: '#FD6B22',
+            glow: 'glow-amber',
+          },
+        ];
+
+        const SERVICES = [
+          {
+            id: 'svc-ac-foam',
+            categoryId: 'ac',
+            categoryLabel: 'AC & Care',
+            name: 'Split AC Foam Jet Servicing',
+            desc: 'Complete indoor/outdoor coil foam wash, filter deep clean, and cooling check.',
+            basePrice: 449,
+            visiting: 49,
+            duration: 60,
+            prosNearby: 2,
+            rating: '4.9',
+            tint: '#FCF1EA',
+            variants: [
+              { id: 'v-std', name: 'Standard 1 Split AC Unit', delta: 0, mins: 0 },
+              { id: 'v-jet', name: 'Jet Pump Deep Wash + Anti-Fungal', delta: 100, mins: 15 },
+              { id: 'v-dual', name: 'Combo: 2 Split AC Units', delta: 399, mins: 45 },
+            ],
+            addons: [
+              { id: 'a-drain', name: 'Drain Pipe High-Pressure Flush', price: 99, mins: 10 },
+              { id: 'a-coat', name: 'Outdoor Condenser Anti-Rust Coat', price: 149, mins: 15 },
+              { id: 'a-mcb', name: 'Stabilizer & MCB Safety Check', price: 79, mins: 10 },
+            ],
+            inclusions: [
+              'Foam jet indoor & outdoor coil cleaning',
+              'Drain pipe flush & tray sanitization',
+              'Airflow & cooling temperature check',
+            ],
+            exclusions: [
+              'Refrigerant gas refill (quoted separately)',
+              'Spare PCB or copper pipe hardware',
+            ],
+            faqs: [
+              {
+                q: 'Do I need to provide a bucket or ladder?',
+                a: 'Our partner brings a compact jet pump, waterproof AC jacket, and drop cloth.',
+              },
+              {
+                q: 'When do I pay?',
+                a: 'Pay after service completion via UPI or Cash directly to your partner.',
+              },
+            ],
+          },
+          {
+            id: 'svc-ac-gas',
+            categoryId: 'ac',
+            categoryLabel: 'AC & Care',
+            name: 'AC Gas Refill & Cooling Check',
+            desc: 'Nitrogen pressure check, valve test, and thermostat calibration.',
+            basePrice: 299,
+            visiting: 49,
+            duration: 45,
+            prosNearby: 2,
+            rating: '4.8',
+            tint: '#E8F7FC',
+            variants: [
+              { id: 'v-insp', name: 'Leak Check & Cooling Diagnostics', delta: 0, mins: 0 },
+              { id: 'v-r32', name: 'Full R32 / R410A Gas Top-up (1.5T)', delta: 1700, mins: 30 },
+            ],
+            addons: [
+              { id: 'a-valve', name: 'Brass Flare Valve Replacement', price: 249, mins: 15 },
+            ],
+            inclusions: ['Nitrogen pressure leak test', 'Thermostat & airflow calibration'],
+            exclusions: ['Major coil brazing/replacement'],
+            faqs: [
+              {
+                q: 'Is the diagnostic fee adjusted on refill?',
+                a: 'Yes, diagnostics are bundled when you choose the Full Gas Top-up variant.',
+              },
+            ],
+          },
+          {
+            id: 'svc-fan',
+            categoryId: 'electrician',
+            categoryLabel: 'Electrician',
+            name: 'Ceiling Fan Installation',
+            desc: 'Safe ceiling hook mounting, regulator wiring, and balance check.',
+            basePrice: 249,
+            visiting: 49,
+            duration: 35,
+            prosNearby: 3,
+            rating: '4.8',
+            tint: '#F3EEFC',
+            variants: [
+              { id: 'v-fan1', name: 'Standard Ceiling Fan Mount', delta: 0, mins: 0 },
+              { id: 'v-bldc', name: 'BLDC / Smart Remote Fan Setup', delta: 99, mins: 10 },
+            ],
+            addons: [{ id: 'a-reg', name: 'Step Regulator Installation', price: 79, mins: 10 }],
+            inclusions: [
+              'Shackle clamp & safety nut tightening',
+              'Regulator connection & wobble test',
+            ],
+            exclusions: ['Cost of fan or regulator hardware'],
+            faqs: [
+              {
+                q: 'Does the electrician carry spare capacitors?',
+                a: 'Yes, standard 2.5mfd capacitors are carried as an optional add-on.',
+              },
+            ],
+          },
+          {
+            id: 'svc-tap',
+            categoryId: 'plumbing',
+            categoryLabel: 'Plumbing',
+            name: 'Tap & Mixer Repair',
+            desc: 'Fix dripping taps, spindle wear, and bathroom mixer valves.',
+            basePrice: 249,
+            visiting: 49,
+            duration: 40,
+            prosNearby: 2,
+            rating: '4.7',
+            tint: '#EDF9F0',
+            variants: [
+              { id: 'v-tap1', name: 'Single Tap / Angle Valve Repair', delta: 0, mins: 0 },
+              { id: 'v-mixer', name: 'Wall Mixer Cartridge Fix', delta: 150, mins: 20 },
+            ],
+            addons: [{ id: 'a-teflon', name: 'Washbasin Waste Pipe Seal', price: 89, mins: 15 }],
+            inclusions: ['Spindle & washer replacement labour', 'Zero-drip pressure test'],
+            exclusions: ['Concealed wall breaking or branded spare parts'],
+            faqs: [
+              {
+                q: 'What if a new tap is needed?',
+                a: 'Your plumber can install a tap you provide or source one with a bill.',
+              },
+            ],
+          },
+          {
+            id: 'svc-bath',
+            categoryId: 'cleaning',
+            categoryLabel: 'Cleaning',
+            name: 'Bathroom Deep Cleaning',
+            desc: 'Hard-water stain removal, tile grout scrubbing, mirror polish & disinfection.',
+            basePrice: 399,
+            visiting: 49,
+            duration: 60,
+            prosNearby: 4,
+            rating: '4.9',
+            tint: '#FCE9E9',
+            variants: [
+              { id: 'v-b1', name: '1 Bathroom Deep Clean', delta: 0, mins: 0 },
+              { id: 'v-b2', name: '2 Bathrooms Combo Clean', delta: 349, mins: 50 },
+            ],
+            addons: [{ id: 'a-exhaust', name: 'Exhaust Fan Degreasing', price: 99, mins: 15 }],
+            inclusions: [
+              'Eco-safe descaling for taps & tiles',
+              'Commode, basin & mirror sanitization',
+            ],
+            exclusions: ['Acid wash on delicate marble'],
+            faqs: [
+              {
+                q: 'Are cleaning supplies included?',
+                a: 'Yes, our team brings eco-safe descalers and scrubbers.',
+              },
+            ],
+          },
+        ];
+
+        const DATES = [
+          { dayNum: 17, label: 'Thu, 17 Dec', iso: '2026-12-17' },
+          { dayNum: 18, label: 'Fri, 18 Dec', iso: '2026-12-18' },
+          { dayNum: 19, label: 'Sat, 19 Dec', iso: '2026-12-19' },
+          { dayNum: 20, label: 'Sun, 20 Dec', iso: '2026-12-20' },
+          { dayNum: 21, label: 'Mon, 21 Dec', iso: '2026-12-21' },
+          { dayNum: 22, label: 'Tue, 22 Dec', iso: '2026-12-22' },
+          { dayNum: 23, label: 'Wed, 23 Dec', iso: '2026-12-23' },
+        ];
+
+        const SLOTS_BY_DATE = {
+          17: [
+            { id: 's-10', period: 'Morning', time: '10:00 AM', left: 0 },
+            { id: 's-13', period: 'Afternoon', time: '01:00 PM', left: 2 },
+            { id: 's-16', period: 'Afternoon', time: '04:00 PM', left: 3 },
+            { id: 's-18', period: 'Evening', time: '06:00 PM', left: 1 },
+          ],
+          18: [
+            { id: 's-09', period: 'Morning', time: '09:00 AM', left: 4 },
+            { id: 's-11', period: 'Morning', time: '11:00 AM', left: 3 },
+            { id: 's-14', period: 'Afternoon', time: '02:30 PM', left: 2 },
+            { id: 's-17', period: 'Evening', time: '05:00 PM', left: 3 },
+          ],
+          19: [
+            { id: 's-09', period: 'Morning', time: '09:30 AM', left: 5 },
+            { id: 's-13', period: 'Afternoon', time: '01:30 PM', left: 3 },
+            { id: 's-17', period: 'Evening', time: '05:00 PM', left: 2 },
+          ],
+          20: [
+            { id: 's-10', period: 'Morning', time: '10:00 AM', left: 4 },
+            { id: 's-15', period: 'Afternoon', time: '03:00 PM', left: 4 },
+          ],
+          21: [
+            { id: 's-09', period: 'Morning', time: '09:00 AM', left: 5 },
+            { id: 's-14', period: 'Afternoon', time: '02:00 PM', left: 2 },
+          ],
+          22: [
+            { id: 's-11', period: 'Morning', time: '11:00 AM', left: 4 },
+            { id: 's-16', period: 'Evening', time: '04:30 PM', left: 3 },
+          ],
+          23: [
+            { id: 's-10', period: 'Morning', time: '10:00 AM', left: 5 },
+            { id: 's-17', period: 'Evening', time: '05:30 PM', left: 2 },
+          ],
+        };
+
+        const PROVIDERS = [
+          {
+            id: 'pro-arjun',
+            name: 'Arjun Chatterjee',
+            initials: 'AC',
+            tier: 'Gold',
+            rating: '4.9',
+            jobs: 312,
+            origin: 'Salt Lake Sector V · 1.2 km',
+            eta: '~8 mins',
+            quoteOffset: 0,
+            notes: 'Carries Bosch foam jet washer & waterproof AC jacket',
+          },
+          {
+            id: 'pro-subhojit',
+            name: 'Subhojit Mondal',
+            initials: 'SM',
+            tier: 'Silver',
+            rating: '4.7',
+            jobs: 148,
+            origin: 'Karunamoyee · 2.4 km',
+            eta: '~12 mins',
+            quoteOffset: -50,
+            notes: 'Inverter AC specialist · Lower quote by ₹50',
+          },
+          {
+            id: 'pro-rohan',
+            name: 'Rohan Das',
+            initials: 'RD',
+            tier: 'Gold',
+            rating: '4.8',
+            jobs: 204,
+            origin: 'New Town · 3.1 km',
+            eta: '~15 mins',
+            quoteOffset: 30,
+            notes: 'Express 55-min turnaround · Anti-rust kit',
+          },
+        ];
+
+        const CONTRACT_STATES = [
+          'requested',
+          'confirmed',
+          'assigned',
+          'on_the_way',
+          'arrived',
+          'in_progress',
+          'completed',
+          'cancelled',
+        ];
+
+        const STATUS_META = {
+          requested: {
+            label: 'Requested',
+            pill: 'bg-[#F6F6F6] text-[#1B1D21]',
+            step: 0,
+            desc: 'Looking for verified pros near Salt Lake 700091',
+          },
+          confirmed: {
+            label: 'Confirmed',
+            pill: 'bg-[#FCF1EA] text-[#FD6B22]',
+            step: 1,
+            desc: 'Slot locked. Matching nearest top-rated partner',
+          },
+          assigned: {
+            label: 'Assigned',
+            pill: 'bg-[#FCF1EA] text-[#FD6B22]',
+            step: 1,
+            desc: 'Partner accepted your booking',
+          },
+          on_the_way: {
+            label: 'On the Way',
+            pill: 'bg-[#E8F7FC] text-[#3F8CFF]',
+            step: 2,
+            desc: 'Partner is ~9 mins away with full tool kit',
+          },
+          arrived: {
+            label: 'Arrived',
+            pill: 'bg-[#E8F7FC] text-[#3F8CFF]',
+            step: 2,
+            desc: 'Partner is at your gate. Share Start OTP',
+          },
+          in_progress: {
+            label: 'In Progress',
+            pill: 'bg-[#FFF5EE] text-[#FD6B22]',
+            step: 3,
+            desc: 'Work started · Inspection & service active',
+          },
+          completed: {
+            label: 'Completed',
+            pill: 'bg-[#EDF9F0] text-[#2F855A]',
+            step: 4,
+            desc: 'Verified with End OTP · Pay & rate partner',
+          },
+          cancelled: {
+            label: 'Cancelled',
+            pill: 'bg-[#FEECEC] text-[#D93838]',
+            step: -1,
+            desc: 'Cancelled by customer · ₹0 fee charged',
+          },
+        };
+
+        // =======================================================================
+        // 3. APPLICATION STATE
+        // =======================================================================
+        function makeInitialState() {
+          return {
+            screen: 'home',
+            viewport: 'mobile',
+            navMode: 'ios',
+            lang: 'en',
+
+            loginStep: 'phone',
+            phone: '9830451290',
+            termsOk: true,
+            otpDigits: ['', '', '', '', '', ''],
+            otpCooldown: 24,
+            fullName: 'Ananya Roy',
+            email: 'ananya.roy@example.in',
+            gender: 'female',
+            loginError: '',
+
+            pincode: '700091',
+            pincodeOpen: false,
+            pincodeInput: '700091',
+            pincodeError: '',
+            searchQuery: '',
+            selectedCategory: 'all',
+            offerChip: 'Trending',
+
+            detailServiceId: 'svc-ac-foam',
+            detailVariantId: 'v-jet',
+            detailAddonIds: [],
+            openFaq: 0,
+            detailModalOpen: false,
+
+            cart: [{ serviceId: 'svc-ac-foam', variantId: 'v-jet', addonIds: [] }],
+            addresses: [
+              {
+                id: 'addr-1',
+                label: 'Home',
+                house: 'Flat 4B, Block CN',
+                street: 'Salt Lake Sector V, Kolkata',
+                pincode: '700091',
+                landmark: 'Near Webel More',
+                isDefault: true,
+              },
+              {
+                id: 'addr-2',
+                label: 'Work',
+                house: 'Suite 602, Globsyn Crystals',
+                street: 'EP Block, Sector V, Salt Lake',
+                pincode: '700091',
+                landmark: 'Opp. Technopolis',
+                isDefault: false,
+              },
+            ],
+            selectedAddressId: 'addr-1',
+            addAddrOpen: false,
+            newAddr: { label: 'Home', house: '', street: '', pincode: '700091', landmark: '' },
+            selectedDateNum: 18,
+            selectedSlotId: 's-11',
+            slotConfirmed: true,
+
+            selectedProviderId: 'pro-arjun',
+            jobNotes: 'Intercom #402 at Block CN main gate.',
+            paymentMethod: 'upi',
+            checkoutDone: null,
+
+            bookingsTab: 'active',
+            selectedBookingId: 'b-884',
+            trackingLive: true,
+            bookings: [
+              {
+                id: 'b-884',
+                code: 'PRS-2412-884',
+                status: 'on_the_way',
+                category: 'AC & Care',
+                title: 'Split AC Foam Jet Servicing',
+                slotDate: 'Thu, 18 Dec',
+                slotTime: '11:00 AM',
+                address: 'Flat 4B, Block CN, Salt Lake · 700091',
+                baseSubtotal: 549,
+                visiting: 49,
+                discount: 0,
+                startOtp: '4821',
+                endOtp: '9104',
+                pro: {
+                  name: 'Subhashis Roy',
+                  initials: 'SR',
+                  tier: 'Gold',
+                  rating: '4.92',
+                  jobs: 318,
+                  origin: 'From Kestopur · 1.4 km',
+                  phone: '+91 98301 44510',
+                  eta: 9,
+                },
+                extras: [
+                  {
+                    id: 'ex-1',
+                    title: 'Copper Drain Pipe Extension (3 ft)',
+                    price: 250,
+                    status: 'pending',
+                    note: 'Cracked drain elbow near outdoor condenser',
+                  },
+                ],
+                paymentConfirmed: null,
+                payMethod: 'upi',
+                invoiceOpen: false,
+                rating: null,
+                sos: null,
+                history: [
+                  { to: 'requested', at: '10:05 AM', note: 'Booking placed' },
+                  { to: 'assigned', at: '10:12 AM', note: 'Gold Partner Subhashis Roy matched' },
+                  { to: 'on_the_way', at: '10:48 AM', note: 'Started live GPS navigation' },
+                ],
+              },
+              {
+                id: 'b-879',
+                code: 'PRS-2412-879',
+                status: 'in_progress',
+                category: 'Cleaning',
+                title: 'Bathroom Deep Cleaning',
+                slotDate: 'Today, 17 Dec',
+                slotTime: '11:30 AM',
+                address: 'Flat 4B, Block CN, Salt Lake · 700091',
+                baseSubtotal: 799,
+                visiting: 0,
+                discount: 50,
+                startOtp: '4821',
+                endOtp: '9104',
+                pro: {
+                  name: 'Ritu Mondal',
+                  initials: 'RM',
+                  tier: 'Gold',
+                  rating: '4.95',
+                  jobs: 412,
+                  origin: 'At service location',
+                  phone: '+91 98312 77820',
+                  eta: 0,
+                },
+                extras: [
+                  {
+                    id: 'ex-2',
+                    title: 'Silicone Grout Sealing',
+                    price: 250,
+                    status: 'pending',
+                    note: 'Corner tile waterproofing',
+                  },
+                ],
+                paymentConfirmed: null,
+                payMethod: 'upi',
+                invoiceOpen: false,
+                rating: null,
+                sos: null,
+                history: [
+                  { to: 'assigned', at: '09:00 AM', note: 'Ritu Mondal assigned' },
+                  { to: 'in_progress', at: '11:31 AM', note: 'Start OTP 4821 verified' },
+                ],
+              },
+              {
+                id: 'b-861',
+                code: 'PRS-2412-861',
+                status: 'completed',
+                category: 'Appliances',
+                title: 'RO Water Purifier Servicing',
+                slotDate: 'Sun, 14 Dec',
+                slotTime: '11:00 AM',
+                address: 'Flat 4B, Block CN, Salt Lake · 700091',
+                baseSubtotal: 1049,
+                visiting: 0,
+                discount: 100,
+                startOtp: '3112',
+                endOtp: '7740',
+                pro: {
+                  name: 'Arjun Halder',
+                  initials: 'AH',
+                  tier: 'Gold',
+                  rating: '4.89',
+                  jobs: 289,
+                  origin: 'Completed',
+                  phone: '+91 98305 66210',
+                  eta: 0,
+                },
+                extras: [],
+                paymentConfirmed: null,
+                payMethod: 'upi',
+                invoiceOpen: true,
+                rating: null,
+                sos: null,
+                history: [
+                  { to: 'in_progress', at: '11:04 AM', note: 'Start OTP verified' },
+                  { to: 'completed', at: '11:52 AM', note: 'End OTP verified · TDS 48 ppm' },
+                ],
+              },
+              {
+                id: 'b-810',
+                code: 'PRS-2411-810',
+                status: 'cancelled',
+                category: 'Plumbing',
+                title: 'Tap & Mixer Repair',
+                slotDate: 'Wed, 10 Dec',
+                slotTime: '04:00 PM',
+                address: 'Suite 602, Globsyn Crystals · 700091',
+                baseSubtotal: 249,
+                visiting: 49,
+                discount: 0,
+                startOtp: null,
+                endOtp: null,
+                pro: null,
+                extras: [],
+                paymentConfirmed: null,
+                payMethod: 'upi',
+                invoiceOpen: false,
+                rating: null,
+                sos: null,
+                history: [
+                  { to: 'cancelled', at: '10 Dec, 01:15 PM', note: 'Cancelled >2h prior · ₹0 fee' },
+                ],
+              },
+            ],
+            ratingDraft: { serviceStars: 5, proStars: 5, comment: '' },
+
+            supportSubTab: 'tickets',
+            ticketFilter: 'all',
+            expandedTicketId: 't-101',
+            ticketDraft: {
+              category: 'Billing & Extras',
+              bookingCode: 'PRS-2412-884',
+              subject: '',
+              message: '',
+            },
+            tickets: [
+              {
+                id: 't-101',
+                subject: 'Extra pipe quote query on AC booking',
+                category: 'Billing & Extras',
+                status: 'in_progress',
+                bookingCode: 'PRS-2412-884',
+                createdAt: 'Today, 1:55 PM',
+                messages: [
+                  {
+                    sender: 'customer',
+                    body: 'Partner quoted ₹250 for drain pipe extension. Does GST apply?',
+                    at: '1:55 PM',
+                  },
+                  {
+                    sender: 'agent',
+                    body: 'Hi Ananya! Yes, 18% GST applies only if you approve the extra work.',
+                    at: '2:02 PM',
+                  },
+                ],
+              },
+              {
+                id: 't-102',
+                subject: 'Add company GSTIN on RO invoice',
+                category: 'GST Invoice',
+                status: 'open',
+                bookingCode: 'PRS-2412-861',
+                createdAt: '15 Dec',
+                messages: [
+                  {
+                    sender: 'customer',
+                    body: 'Please include GSTIN 19AABCP4821M1Z5 on #INV-PRS-2026-0842.',
+                    at: '10:12 AM',
+                  },
+                ],
+              },
+            ],
+            notifications: [
+              {
+                id: 'n-1',
+                title: 'Subhashis Roy is on the way',
+                body: 'Your Gold Partner is ~9 mins away for PRS-2412-884. Start OTP: 4821.',
+                at: '5 mins ago',
+                read: false,
+              },
+              {
+                id: 'n-2',
+                title: 'Extra work pending approval',
+                body: 'Copper Drain Pipe Extension (₹250) requested on PRS-2412-884.',
+                at: '12 mins ago',
+                read: false,
+              },
+              {
+                id: 'n-3',
+                title: 'GST Invoice Ready',
+                body: 'Tax Invoice #INV-PRS-2026-0842 for PRS-2412-861 is ready.',
+                at: '3 days ago',
+                read: true,
+              },
+            ],
+            pushNotif: true,
+            dpdpReqId: null,
+          };
+        }
+
+        let state = makeInitialState();
+        let otpTimer = null;
+        let toastTimer = null;
+
+        // =======================================================================
+        // 4. HELPERS & MATH
+        // =======================================================================
+        function formatInr(val) {
+          const r = Math.round(val * 100) / 100;
+          return (
+            '₹' +
+            (Math.abs(r - Math.round(r)) < 0.001
+              ? Math.round(r).toLocaleString('en-IN')
+              : r.toFixed(2))
+          );
+        }
+
+        function getService(id) {
+          return SERVICES.find((s) => s.id === id) || SERVICES[0];
+        }
+
+        function calcServicePricing(svc, variantId, addonIds) {
+          const variant = svc.variants.find((v) => v.id === variantId) || svc.variants[0];
+          const addons = svc.addons.filter((a) => addonIds.includes(a.id));
+          const subtotal = Math.max(
+            0,
+            svc.basePrice + variant.delta + addons.reduce((s, a) => s + a.price, 0),
+          );
+          const visiting = svc.visiting;
+          const gst = Math.round((subtotal + visiting) * 0.18 * 100) / 100;
+          const total = Math.round((subtotal + visiting + gst) * 100) / 100;
+          const duration = svc.duration + variant.mins + addons.reduce((s, a) => s + a.mins, 0);
+          return { variant, addons, subtotal, visiting, gst, total, duration };
+        }
+
+        function calcCartPricing(proOverride) {
+          if (state.cart.length === 0) return { subtotal: 0, visiting: 0, gst: 0, total: 0 };
+          let subtotal = 0;
+          let visiting = 0;
+          state.cart.forEach((item) => {
+            const svc = getService(item.serviceId);
+            const p = calcServicePricing(svc, item.variantId, item.addonIds);
+            subtotal += p.subtotal;
+            visiting = Math.max(visiting, svc.visiting);
+          });
+          if (proOverride && typeof proOverride.quoteOffset === 'number') {
+            subtotal = Math.max(149, subtotal + proOverride.quoteOffset);
+          }
+          const gst = Math.round((subtotal + visiting) * 0.18 * 100) / 100;
+          const total = Math.round((subtotal + visiting + gst) * 100) / 100;
+          return { subtotal, visiting, gst, total };
+        }
+
+        function calcBookingTotals(b) {
+          const extrasApproved = (b.extras || [])
+            .filter((e) => e.status === 'approved')
+            .reduce((s, e) => s + e.price, 0);
+          const taxable = Math.max(0, b.baseSubtotal + b.visiting + extrasApproved - b.discount);
+          const gst = Math.round(taxable * 0.18 * 100) / 100;
+          const total = Math.round((taxable + gst) * 100) / 100;
+          return { extrasApproved, taxable, gst, total };
+        }
+
+        function inCart(svcId) {
+          return state.cart.some((c) => c.serviceId === svcId);
+        }
+
+        function hasBottomNav(scr) {
+          return [
+            'home',
+            'detail',
+            'cart',
+            'checkout',
+            'bookings',
+            'bookingDetail',
+            'support',
+            'profile',
+          ].includes(scr);
+        }
+
+        function showToast(msg) {
+          const el = document.getElementById('phone-toast');
+          document.getElementById('phone-toast-msg').textContent = msg;
+          const inset = state.viewport === 'mobile' ? SAFE_INSETS[state.navMode] : 0;
+          const navH = hasBottomNav(state.screen) ? 68 : 0;
+          const floatH = state.screen === 'home' && state.cart.length > 0 ? 64 : 0;
+          el.style.bottom = `${inset + navH + floatH + 14}px`;
+          el.classList.remove('hidden');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+        }
+
+        function startOtpTimer() {
+          clearInterval(otpTimer);
+          state.otpCooldown = 24;
+          otpTimer = setInterval(() => {
+            if (state.otpCooldown > 0) {
+              state.otpCooldown -= 1;
+              const el = document.getElementById('otp-timer-span');
+              if (el) el.textContent = `00:${String(state.otpCooldown).padStart(2, '0')}`;
+            } else {
+              clearInterval(otpTimer);
+              if (state.screen === 'login' && state.loginStep === 'otp') renderAll();
+            }
+          }, 1000);
+        }
+
+        // =======================================================================
+        // 5. HEADER RENDERER
+        // =======================================================================
+        function renderHeader() {
+          const hdr = document.getElementById('phone-header');
+          const unread = state.notifications.filter((n) => !n.read).length;
+          const alertBadge =
+            unread > 0
+              ? `<span class="w-2.5 h-2.5 rounded-full bg-[#FD6B22] border-2 border-[#1B1D21] absolute top-1.5 right-1.5"></span>`
+              : '';
+
+          if (state.screen === 'login') {
+            hdr.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-[#FD6B22] flex items-center justify-center">
+                <img src="./icons/nav-home-white.svg" alt="Pariseva" class="w-4 h-4" />
+              </div>
+              <span class="text-white font-bold text-lg tracking-tight">Pariseva</span>
+            </div>
+            <div class="flex items-center gap-1 bg-white/10 p-1 rounded-xl">
+              ${['en', 'hi', 'bn']
+                .map(
+                  (c) => `
+                <button onclick="setLang('${c}')" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer border-0 ${
+                  state.lang === c ? 'bg-[#FD6B22] text-white' : 'bg-transparent text-slate-300'
+                }">${c === 'en' ? 'EN' : c === 'hi' ? 'हि' : 'বাং'}</button>
+              `,
+                )
+                .join('')}
+            </div>
+          `;
+            return;
+          }
+
+          if (state.screen === 'home') {
+            hdr.innerHTML = `
+            <button onclick="setCategory('all'); showToast('Showing all service categories')" class="w-9 h-9 rounded-xl flex items-center justify-center bg-transparent border-0 cursor-pointer">
+              <img src="./icons/hdr-category.svg" alt="Categories" class="w-6 h-6" />
+            </button>
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg bg-[#FD6B22] flex items-center justify-center">
+                <img src="./icons/nav-home-white.svg" alt="Pariseva" class="w-4 h-4" />
+              </div>
+              <span class="text-white font-bold text-lg tracking-tight">Pariseva</span>
+            </div>
+            <button onclick="openNotifications()" class="relative w-9 h-9 rounded-xl flex items-center justify-center bg-transparent border-0 cursor-pointer">
+              <img src="./icons/hdr-notification.svg" alt="Alerts" class="w-6 h-6" />
+              ${alertBadge}
+            </button>
+          `;
+            return;
+          }
+
+          const titles = {
+            detail: 'Service Details',
+            cart: 'Cart & Slot',
+            checkout: 'Checkout & Pro',
+            bookings: I18N[state.lang].bookingsTitle,
+            bookingDetail: 'Live Tracking',
+            support: I18N[state.lang].supportTitle,
+            profile: I18N[state.lang].profileTitle,
+          };
+
+          const backMap = {
+            detail: 'home',
+            cart: 'home',
+            checkout: 'cart',
+            bookingDetail: 'bookings',
+          };
+          const backTarget = backMap[state.screen];
+
+          hdr.innerHTML = `
+          <button onclick="${backTarget ? `goScreen('${backTarget}')` : `goScreen('home')`}" class="w-9 h-9 rounded-xl flex items-center justify-center bg-transparent border-0 cursor-pointer">
+            <img src="./icons/${backTarget ? 'hdr-back.svg' : 'hdr-category.svg'}" alt="Back" class="w-6 h-6" />
+          </button>
+          <span class="text-white font-bold text-base tracking-tight">${titles[state.screen] || 'Pariseva'}</span>
+          <button onclick="openNotifications()" class="relative w-9 h-9 rounded-xl flex items-center justify-center bg-transparent border-0 cursor-pointer">
+            <img src="./icons/hdr-notification.svg" alt="Alerts" class="w-6 h-6" />
+            ${alertBadge}
+          </button>
+        `;
+        }
+
+        // =======================================================================
+        // 6. SCREEN RENDERERS
+        // =======================================================================
+        function renderLogin() {
+          const t = I18N[state.lang];
+          const isTablet = state.viewport === 'tablet';
+
+          let formHtml = '';
+          if (state.loginStep === 'phone') {
+            formHtml = `
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FCF1EA] text-[#FD6B22] text-xs font-bold mb-3">
+              ${simpleIcon('shield', '#FD6B22', 15)}
+              <span>OTP Sign In</span>
+            </div>
+            <h2 class="text-2xl font-bold text-[#1B1D21] tracking-tight mb-1">${t.loginTitle}</h2>
+            <p class="text-sm text-[#8F92A1] mb-5">${t.loginSub}</p>
+
+            <label class="block text-xs font-bold text-[#1B1D21] mb-2">Mobile Number</label>
+            <div class="flex items-center bg-[#F6F6F6] rounded-2xl px-4 py-3 mb-4">
+              <span class="text-sm font-bold text-[#1B1D21] pr-3 border-r border-[#E6E8EC]">🇮🇳 +91</span>
+              <input id="login-phone" type="tel" maxlength="10" value="${state.phone}" oninput="updatePhone(this.value)"
+                class="flex-1 bg-transparent pl-3 text-base font-bold text-[#1B1D21] outline-none" placeholder="9830451290" />
+            </div>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F6F6F6] cursor-pointer mb-5">
+              <input type="checkbox" ${state.termsOk ? 'checked' : ''} onchange="state.termsOk=this.checked" class="mt-0.5 w-4 h-4 accent-[#FD6B22]" />
+              <span class="text-xs text-[#4A4D57] leading-relaxed">I agree to the Pariseva Terms of Service &amp; Privacy Policy (DPDP consent).</span>
+            </label>
+
+            ${state.loginError ? `<div class="p-3 rounded-2xl bg-[#FEECEC] text-[#D93838] text-xs font-bold mb-4">${state.loginError}</div>` : ''}
+
+            <button onclick="sendOtp()" class="shifty-btn shifty-btn-primary w-full">${t.sendOtp}</button>
+          `;
+          } else if (state.loginStep === 'otp') {
+            formHtml = `
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EDF9F0] text-[#2F855A] text-xs font-bold mb-3">
+              ${simpleIcon('shield', '#4FBF67', 15)}
+              <span>SMS Dispatched</span>
+            </div>
+            <h2 class="text-2xl font-bold text-[#1B1D21] tracking-tight mb-1">Enter 6-digit OTP</h2>
+            <div class="flex items-center justify-between text-xs text-[#8F92A1] mb-4">
+              <span>Sent to <strong class="text-[#1B1D21]">+91 ${state.phone}</strong></span>
+              <button onclick="state.loginStep='phone'; renderAll();" class="font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">Edit number</button>
+            </div>
+
+            <button onclick="fillDemoOtp()" class="w-full mb-4 px-4 py-2.5 rounded-2xl bg-[#E8F7FC] text-[#3F8CFF] text-xs font-bold flex items-center justify-between border-0 cursor-pointer">
+              <span>Demo mode OTP: 123456</span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#3F8CFF] text-white">Fill 123456</span>
+            </button>
+
+            <div class="flex items-center justify-between gap-1.5 mb-5">
+              ${state.otpDigits
+                .map(
+                  (d, i) => `
+                <input type="text" inputmode="numeric" maxlength="1" data-otp="${i}" value="${d}" oninput="onOtpInput(${i}, this.value)" class="otp-box" />
+              `,
+                )
+                .join('')}
+            </div>
+
+            ${state.loginError ? `<div class="p-3 rounded-2xl bg-[#FEECEC] text-[#D93838] text-xs font-bold mb-4">${state.loginError}</div>` : ''}
+
+            <button onclick="verifyOtp()" class="shifty-btn shifty-btn-primary w-full mb-3">${t.verifyBtn}</button>
+
+            <div class="text-center text-xs text-[#8F92A1]">
+              ${
+                state.otpCooldown > 0
+                  ? `Resend OTP in <strong id="otp-timer-span" class="text-[#1B1D21]">00:${String(state.otpCooldown).padStart(2, '0')}</strong>`
+                  : `<button onclick="resendOtp()" class="font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">Resend OTP</button>`
+              }
+            </div>
+          `;
+          } else {
+            formHtml = `
+            <div class="flex items-center gap-2.5 mb-2">
+              <h2 class="text-2xl font-bold text-[#1B1D21] tracking-tight">Welcome!</h2>
+              <img src="./icons/wave-emoji.svg" alt="wave" class="w-7 h-7" />
+            </div>
+            <p class="text-sm text-[#8F92A1] mb-5">What should we call you? Enter your full name to personalize bookings.</p>
+
+            <label class="block text-xs font-bold text-[#1B1D21] mb-2">Full Name</label>
+            <input type="text" value="${state.fullName}" oninput="state.fullName=this.value" placeholder="Ananya Roy"
+              class="w-full rounded-2xl bg-[#F6F6F6] px-4 py-3.5 text-sm font-bold text-[#1B1D21] outline-none mb-5" />
+
+            <button onclick="finishWelcome()" class="shifty-btn shifty-btn-green w-full">${t.welcomeBtn}</button>
+          `;
+          }
+
+          const promoCard = `
+          <div class="rounded-[24px] p-5 text-white relative overflow-hidden" style="background: radial-gradient(circle at 0% 0%, #D080FF 0%, #9E6FE9 50%, #6C5DD3 100%);">
+            <div class="relative z-10 w-[62%]">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold mb-2">Kolkata 700091</span>
+              <h3 class="text-lg font-bold leading-snug">Verified Local Pros · Pay After Service</h3>
+              <p class="text-xs text-white/85 mt-1.5">Cash or UPI directly to your partner after End OTP.</p>
+            </div>
+            <img src="./icons/banner-woman.svg" alt="" class="absolute right-[-4px] bottom-0 h-[130px] w-auto pointer-events-none" />
+          </div>
+        `;
+
+          return `
+          <div class="shifty-sheet px-6 pt-7 pb-8">
+            <div class="${isTablet ? 'max-w-4xl mx-auto grid grid-cols-2 gap-6 items-center py-6' : 'space-y-5'}">
+              <div>${formHtml}</div>
+              <div>${promoCard}</div>
+            </div>
+          </div>
+        `;
+        }
+
+        function renderDetailContent(isModal) {
+          const svc = getService(state.detailServiceId);
+          const p = calcServicePricing(svc, state.detailVariantId, state.detailAddonIds);
+          const added = inCart(svc.id);
+
+          return `
+          <div class="space-y-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block px-2.5 py-1 rounded-full bg-[#FCF1EA] text-[#FD6B22] text-xs font-bold mb-2">${svc.categoryLabel}</span>
+                <h2 class="text-xl font-bold text-[#1B1D21] tracking-tight">${svc.name}</h2>
+                <p class="text-xs text-[#8F92A1] mt-1">${svc.desc}</p>
+              </div>
+              ${isModal ? `<button onclick="closeModal()" class="w-9 h-9 rounded-full bg-[#F6F6F6] text-[#1B1D21] font-bold border-0 cursor-pointer shrink-0">✕</button>` : ''}
+            </div>
+
+            <div class="bg-[#F6F6F6] rounded-[20px] px-4 py-3 flex items-center justify-between text-xs font-bold text-[#1B1D21]">
+              <span>⏱ ${p.duration} mins</span>
+              <span class="w-px h-4 bg-[#E6E8EC]"></span>
+              <span class="text-[#4FBF67]">● ${svc.prosNearby} pros nearby</span>
+              <span class="w-px h-4 bg-[#E6E8EC]"></span>
+              <span class="inline-flex items-center gap-1">${simpleIcon('star', '#FD6B22', 14)} ${svc.rating}</span>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[#8F92A1] mb-2.5">Choose Variant</div>
+              <div class="space-y-2">
+                ${svc.variants
+                  .map((v) => {
+                    const active = v.id === state.detailVariantId;
+                    return `
+                    <button onclick="selectVariant('${v.id}')" class="w-full p-3.5 rounded-[16px] flex items-center justify-between gap-3 text-left cursor-pointer transition border-2 ${
+                      active ? 'bg-[#FFF7F2] border-[#FD6B22]' : 'bg-[#F6F6F6] border-transparent'
+                    }">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                          active
+                            ? 'bg-[#FD6B22] text-white'
+                            : 'border border-[#D9D9D9] bg-white text-transparent'
+                        }">✓</span>
+                        <div>
+                          <div class="text-xs font-bold text-[#1B1D21]">${v.name}</div>
+                          ${v.mins ? `<div class="text-xs text-[#8F92A1]">+${v.mins} mins</div>` : ''}
+                        </div>
+                      </div>
+                      <span class="text-xs font-bold tabular-nums ${active ? 'text-[#FD6B22]' : 'text-[#1B1D21]'}">
+                        ${v.delta === 0 ? 'Included' : `+${formatInr(v.delta)}`}
+                      </span>
+                    </button>
+                  `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[#8F92A1] mb-2.5">Optional Add-ons</div>
+              <div class="space-y-2">
+                ${svc.addons
+                  .map((a) => {
+                    const checked = state.detailAddonIds.includes(a.id);
+                    return `
+                    <button onclick="toggleAddon('${a.id}')" class="w-full p-3.5 rounded-[16px] flex items-center justify-between gap-3 text-left cursor-pointer transition border-2 ${
+                      checked ? 'bg-[#EDF9F0] border-[#4FBF67]' : 'bg-[#F6F6F6] border-transparent'
+                    }">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold ${
+                          checked
+                            ? 'bg-[#4FBF67] text-white'
+                            : 'border border-[#D9D9D9] bg-white text-transparent'
+                        }">✓</span>
+                        <div>
+                          <div class="text-xs font-bold text-[#1B1D21]">${a.name}</div>
+                          <div class="text-xs text-[#8F92A1]">+${a.mins} mins</div>
+                        </div>
+                      </div>
+                      <span class="text-xs font-bold tabular-nums text-[#1B1D21]">+${formatInr(a.price)}</span>
+                    </button>
+                  `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="bg-[#F6F6F6] rounded-[22px] p-4 space-y-2 text-xs">
+              <div class="flex justify-between text-[#8F92A1]"><span>Service &amp; options</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(p.subtotal)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>Visiting charge</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(p.visiting)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>GST (18%)</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(p.gst)}</span></div>
+              <div class="pt-2 border-t border-[#E6E8EC] flex justify-between items-center text-sm font-extrabold">
+                <span class="text-[#1B1D21]">Total (${p.duration} mins)</span>
+                <span class="text-[#FD6B22] tabular-nums">${formatInr(p.total)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="toggleDetailInCart()" class="shifty-btn ${added ? 'shifty-btn-green' : 'shifty-btn-soft'}">
+                ${added ? 'Added ✓' : 'Add Service'}
+              </button>
+              <button onclick="bookFromDetail()" class="shifty-btn shifty-btn-primary">
+                Book ${formatInr(p.total)}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5">
+              <div class="rounded-[18px] bg-[#EDF9F0] p-3.5">
+                <div class="text-xs font-bold text-[#2F855A] mb-1.5">What is included</div>
+                ${svc.inclusions.map((x) => `<div class="text-xs text-[#1B1D21] py-0.5">✓ ${x}</div>`).join('')}
+              </div>
+              <div class="rounded-[18px] bg-[#F6F6F6] p-3.5">
+                <div class="text-xs font-bold text-[#8F92A1] mb-1.5">What is excluded</div>
+                ${svc.exclusions.map((x) => `<div class="text-xs text-[#4A4D57] py-0.5">✕ ${x}</div>`).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[#8F92A1] mb-2">FAQs</div>
+              <div class="space-y-2">
+                ${svc.faqs
+                  .map((f, idx) => {
+                    const open = state.openFaq === idx;
+                    return `
+                    <div class="rounded-[16px] bg-[#F6F6F6] overflow-hidden">
+                      <button onclick="toggleFaq(${idx})" class="w-full px-4 py-3 text-left text-xs font-bold text-[#1B1D21] flex items-center justify-between gap-2 bg-transparent border-0 cursor-pointer">
+                        <span>${f.q}</span>
+                        <span class="text-[#8F92A1]">${open ? '−' : '+'}</span>
+                      </button>
+                      ${open ? `<div class="px-4 pb-3 text-xs text-[#4A4D57]">${f.a}</div>` : ''}
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        }
+
+        function renderHome() {
+          const isTablet = state.viewport === 'tablet';
+          const area = AREAS[state.pincode] || AREAS['700091'];
+          const t = I18N[state.lang];
+          const chips = ['Trending', 'AC Care', 'Cleaning', 'Monsoon'];
+
+          const filtered = SERVICES.filter((svc) => {
+            const catOk =
+              state.selectedCategory === 'all' || svc.categoryId === state.selectedCategory;
+            const q = state.searchQuery.trim().toLowerCase();
+            const qOk =
+              !q ||
+              svc.name.toLowerCase().includes(q) ||
+              svc.desc.toLowerCase().includes(q) ||
+              svc.categoryLabel.toLowerCase().includes(q);
+            return catOk && qOk;
+          });
+
+          const pincodePopover = state.pincodeOpen
+            ? `
+          <div class="mb-4 p-4 rounded-[22px] bg-[#F6F6F6] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#1B1D21]">Check Service Pincode</span>
+              <button onclick="state.pincodeOpen=false; renderAll();" class="text-xs font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">Close</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="pin-input" type="text" maxlength="6" value="${state.pincodeInput}" oninput="state.pincodeInput=this.value.replace(/\\D/g,'').slice(0,6)"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-white text-xs font-bold text-[#1B1D21] outline-none" placeholder="700091" />
+              <button onclick="checkPincode()" class="shifty-btn shifty-btn-dark shifty-btn-sm">Check</button>
+            </div>
+            ${state.pincodeError ? `<p class="text-xs font-semibold text-[#D93838]">${state.pincodeError}</p>` : ''}
+            <div class="flex flex-wrap gap-1.5">
+              ${Object.values(AREAS)
+                .map(
+                  (a) => `
+                <button onclick="pickPincode('${a.pincode}')" class="px-3 py-1 rounded-full text-xs font-bold border-0 cursor-pointer ${
+                  state.pincode === a.pincode
+                    ? 'bg-[#FD6B22] text-white'
+                    : 'bg-white text-[#1B1D21]'
+                }">${a.pincode} · ${a.name.split(' ')[0]}</button>
+              `,
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+            : '';
+
+          const mainCol = `
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <button onclick="state.pincodeOpen=!state.pincodeOpen; renderAll();" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F6F6F6] text-xs font-bold text-[#1B1D21] border-0 cursor-pointer">
+              <img src="./icons/pin-green.svg" alt="" class="w-4 h-4" />
+              <span>${area.pincode} · ${area.name}</span>
+              <span class="text-[#8F92A1]">▾</span>
+            </button>
+            <span class="text-xs font-bold text-[#4FBF67]">Pay After Service</span>
+          </div>
+
+          ${pincodePopover}
+
+          <div class="mb-5">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-[32px] leading-tight font-bold tracking-tight text-[#1B1D21]">${t.welcome}</h2>
+              <img src="./icons/wave-emoji.svg" alt="wave" class="w-8 h-8" />
+            </div>
+            <p class="text-[18px] leading-snug text-[#1B1D21]/45">${t.needHand}</p>
+          </div>
+
+          <div class="relative flex items-center bg-[#F6F6F6] rounded-[16px] px-3.5 py-2.5 mb-6">
+            <span class="mr-2.5 shrink-0">${simpleIcon('search', '#8F92A1', 18)}</span>
+            <input id="home-search-input" type="text" value="${state.searchQuery}" oninput="onSearchInput(this.value)"
+              placeholder="Search AC foam wash, fan, tap repair..."
+              class="flex-1 bg-transparent text-xs font-semibold text-[#1B1D21] placeholder-[#8F92A1] outline-none" />
+            ${state.searchQuery ? `<button onclick="clearSearch()" class="text-xs font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer px-2">Clear</button>` : ''}
+          </div>
+
+          <div class="grid ${isTablet ? 'grid-cols-5' : 'grid-cols-3'} gap-2.5 mb-7">
+            ${CATEGORIES.map((cat) => {
+              const active = state.selectedCategory === cat.id;
+              return `
+                <button onclick="setCategory('${cat.id}')" style="background:${cat.bg};" class="rounded-[18px] py-3.5 px-2 flex flex-col items-center justify-center gap-2 cursor-pointer transition border-2 ${
+                  active ? 'border-[#FD6B22]' : 'border-transparent'
+                }">
+                  <div class="w-11 h-11 rounded-full flex items-center justify-center ${cat.glow}" style="background:${cat.circle};">
+                    ${
+                      cat.iconType === 'img'
+                        ? `<img src="${cat.src}" alt="${cat.name}" class="w-5 h-5" />`
+                        : simpleIcon(cat.svg, cat.color, 21)
+                    }
+                  </div>
+                  <span class="text-xs font-bold text-[#1B1D21] leading-tight text-center">${cat.name}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="mb-7">
+            <h3 class="text-base font-bold text-[#1B1D21] mb-3">Offers &amp; News</h3>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar mb-3.5">
+              ${chips
+                .map(
+                  (c) => `
+                <button onclick="state.offerChip='${c}'; renderAll();" class="px-4 py-1.5 rounded-[10px] text-xs font-bold shrink-0 cursor-pointer transition ${
+                  state.offerChip === c
+                    ? 'bg-[#FD6B22] text-white border border-[#FD6B22]'
+                    : 'bg-white text-[#8F92A1] border border-[#E6E8EC]'
+                }">${c}</button>
+              `,
+                )
+                .join('')}
+            </div>
+
+            <div class="flex gap-3 overflow-x-auto no-scrollbar">
+              <div onclick="openServiceDetail('svc-ac-foam')" class="relative w-[268px] h-[134px] rounded-[16px] shrink-0 overflow-hidden cursor-pointer" style="background: radial-gradient(circle at 0% 0%, #D080FF 0%, #9E6FE9 50%, #6C5DD3 100%);">
+                <div class="p-4 flex flex-col justify-between h-full relative z-10 w-[160px]">
+                  <span class="text-white font-bold text-xs">Pariseva</span>
+                  <div>
+                    <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-semibold mb-1">Limited Offer</span>
+                    <div class="text-white font-extrabold text-xl leading-none">40% OFF</div>
+                    <div class="text-white/90 text-xs mt-1">AC Foam Jet Service</div>
+                  </div>
+                </div>
+                <img src="./icons/banner-woman.svg" alt="Offer" class="absolute right-[-6px] bottom-0 h-[126px] w-auto pointer-events-none" />
+              </div>
+
+              <div onclick="openServiceDetail('svc-bath')" class="w-[215px] h-[134px] rounded-[16px] shrink-0 overflow-hidden cursor-pointer p-4 flex flex-col justify-between" style="background: radial-gradient(circle at 0% 0%, #7AC2EB 0%, #38A3E0 75%, #2299DD 100%);">
+                <span class="text-white font-bold text-xs">Pariseva</span>
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-semibold mb-1">Verified Pros</span>
+                  <div class="text-white font-extrabold text-xl leading-none">From ₹249</div>
+                  <div class="text-white/90 text-xs mt-1">Pay Cash or UPI Later</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-bold text-[#1B1D21]">Services in ${area.name}</h3>
+              <span class="text-xs font-bold text-[#FD6B22]">${filtered.length} available</span>
+            </div>
+
+            ${
+              filtered.length === 0
+                ? `
+              <div class="p-6 rounded-[24px] bg-[#F6F6F6] text-center">
+                <p class="text-sm font-bold text-[#1B1D21] mb-1">No matching services</p>
+                <p class="text-xs text-[#8F92A1] mb-3">Try clearing search or switching category.</p>
+                <button onclick="clearSearch(); setCategory('all');" class="shifty-btn shifty-btn-dark shifty-btn-sm">Reset Filters</button>
+              </div>
+            `
+                : `
+              <div class="space-y-3.5">
+                ${filtered
+                  .map((svc) => {
+                    const added = inCart(svc.id);
+                    const splitSelected = isTablet && state.detailServiceId === svc.id;
+                    return `
+                    <div onclick="openServiceDetail('${svc.id}')" class="bg-white rounded-[24px] p-4 shifty-card-shadow cursor-pointer transition border-2 ${
+                      splitSelected ? 'border-[#FD6B22]' : 'border-transparent'
+                    }">
+                      <div class="flex items-start justify-between gap-3 mb-2">
+                        <div class="min-w-0 flex-1">
+                          <span class="text-xs font-bold text-[#FD6B22]">${svc.categoryLabel}</span>
+                          <h4 class="text-[15px] font-bold text-[#1B1D21] mt-0.5">${svc.name}</h4>
+                          <p class="text-xs text-[#8F92A1] mt-1">${svc.desc}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-[#FCF1EA] text-[#FD6B22] text-xs font-extrabold shrink-0 tabular-nums">
+                          From ${formatInr(svc.basePrice)}
+                        </span>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#F6F6F6] text-[#1B1D21] text-xs font-semibold">⏱ ${svc.duration} mins</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#EDF9F0] text-[#2F855A] text-xs font-semibold">● ${svc.prosNearby} pros nearby</span>
+                        <span class="text-xs text-[#8F92A1]">Visiting ${formatInr(svc.visiting)}</span>
+                      </div>
+
+                      <div class="grid grid-cols-12 gap-2" onclick="event.stopPropagation()">
+                        <button onclick="quickToggleCart('${svc.id}')" class="col-span-4 shifty-btn shifty-btn-sm ${added ? 'shifty-btn-green' : 'shifty-btn-soft'}">
+                          ${added ? 'Added ✓' : '+ Add'}
+                        </button>
+                        <button onclick="quickBook('${svc.id}')" class="col-span-5 shifty-btn shifty-btn-sm shifty-btn-primary">
+                          Book Now
+                        </button>
+                        <button onclick="openServiceDetail('${svc.id}')" class="col-span-3 shifty-btn shifty-btn-sm shifty-btn-blue">
+                          Details
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>
+            `
+            }
+          </div>
+        `;
+
+          if (isTablet) {
+            return `
+            <div class="shifty-sheet px-6 pt-6 pb-8">
+              <div class="grid grid-cols-12 gap-6 items-start">
+                <div class="col-span-7">${mainCol}</div>
+                <div class="col-span-5 sticky top-4 bg-white rounded-[28px] p-5 shifty-card-shadow border border-[#E6E8EC]">
+                  ${renderDetailContent(false)}
+                </div>
+              </div>
+            </div>
+          `;
+          }
+
+          return `<div class="shifty-sheet px-5 pt-6 pb-8">${mainCol}</div>`;
+        }
+
+        function renderCart() {
+          const isTablet = state.viewport === 'tablet';
+          const pricing = calcCartPricing(null);
+          const slots = SLOTS_BY_DATE[state.selectedDateNum] || [];
+          const selectedSlot = slots.find((s) => s.id === state.selectedSlotId) || null;
+
+          if (state.cart.length === 0) {
+            return `
+            <div class="shifty-sheet px-6 pt-12 pb-10 text-center">
+              <div class="w-16 h-16 rounded-full bg-[#FCF1EA] flex items-center justify-center mx-auto mb-4">
+                ${simpleIcon('cartSolid', '#FD6B22', 28)}
+              </div>
+              <h2 class="text-xl font-bold text-[#1B1D21] mb-1">Your cart is empty</h2>
+              <p class="text-xs text-[#8F92A1] mb-6">Browse verified local home services to pick a timeslot.</p>
+              <button onclick="goScreen('home')" class="shifty-btn shifty-btn-primary max-w-xs mx-auto">Browse Services</button>
+            </div>
+          `;
+          }
+
+          const leftCol = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-[#1B1D21]">Selected Services (${state.cart.length})</h3>
+                <button onclick="goScreen('home')" class="text-xs font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">+ Add More</button>
+              </div>
+              <div class="space-y-3">
+                ${state.cart
+                  .map((item, idx) => {
+                    const svc = getService(item.serviceId);
+                    const p = calcServicePricing(svc, item.variantId, item.addonIds);
+                    return `
+                    <div class="p-3.5 rounded-[18px] bg-[#F6F6F6]">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="text-sm font-bold text-[#1B1D21]">${svc.name}</div>
+                          <div class="text-xs text-[#8F92A1] mt-0.5">${p.variant.name}</div>
+                        </div>
+                        <span class="text-sm font-extrabold text-[#FD6B22] tabular-nums">${formatInr(p.subtotal)}</span>
+                      </div>
+                      ${p.addons.length > 0 ? `<div class="flex flex-wrap gap-1.5 mt-2">${p.addons.map((a) => `<span class="px-2 py-0.5 rounded-full bg-white text-xs font-semibold text-[#3F8CFF]">+ ${a.name}</span>`).join('')}</div>` : ''}
+                      <div class="flex items-center justify-between mt-3 pt-2 border-t border-[#E6E8EC]">
+                        <span class="text-xs text-[#8F92A1]">⏱ ${p.duration} mins</span>
+                        <div class="flex gap-3">
+                          <button onclick="customizeCartItem('${svc.id}')" class="text-xs font-bold text-[#3F8CFF] bg-transparent border-0 cursor-pointer">Customize</button>
+                          <button onclick="removeCartItem(${idx})" class="text-xs font-bold text-[#D93838] bg-transparent border-0 cursor-pointer">Remove</button>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-[#1B1D21]">1. Service Address</h3>
+                <button onclick="openAddAddressModal()" class="text-xs font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">+ Add Address</button>
+              </div>
+              <div class="space-y-2">
+                ${state.addresses
+                  .map((a) => {
+                    const active = a.id === state.selectedAddressId;
+                    return `
+                    <button onclick="state.selectedAddressId='${a.id}'; renderAll();" class="w-full p-3.5 rounded-[18px] text-left cursor-pointer border-2 transition ${
+                      active ? 'bg-[#FFF7F2] border-[#FD6B22]' : 'bg-[#F6F6F6] border-transparent'
+                    }">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                          <img src="./icons/pin-green.svg" alt="" class="w-4 h-4" />
+                          <span class="text-xs font-bold text-[#1B1D21]">${a.label} · ${a.pincode}</span>
+                          ${a.isDefault ? '<span class="px-2 py-0.5 rounded-full bg-white text-[11px] font-bold text-[#FD6B22]">Default</span>' : ''}
+                        </div>
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                          active
+                            ? 'bg-[#FD6B22] text-white'
+                            : 'border border-[#D9D9D9] bg-white text-transparent'
+                        }">✓</span>
+                      </div>
+                      <p class="text-xs text-[#4A4D57] mt-1">${a.house}, ${a.street}</p>
+                    </button>
+                  `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-[26px] p-5 shifty-card-shadow">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-[#1B1D21]">December, 2026</h3>
+                ${state.slotConfirmed && selectedSlot ? `<span class="px-2.5 py-1 rounded-full bg-[#EDF9F0] text-[#2F855A] text-xs font-bold">✓ Locked</span>` : ''}
+              </div>
+
+              <div class="grid grid-cols-7 text-center text-xs font-bold text-[#FD6B22] mb-2">
+                <span>Th</span><span>Fr</span><span>Sa</span><span>Su</span><span>Mo</span><span>Tu</span><span>We</span>
+              </div>
+              <div class="grid grid-cols-7 gap-y-2 text-center text-sm font-bold tabular-nums mb-5">
+                ${DATES.map(
+                  (d) => `
+                  <button onclick="selectCartDate(${d.dayNum})" class="w-10 h-10 mx-auto rounded-full border-0 cursor-pointer transition ${
+                    state.selectedDateNum === d.dayNum
+                      ? 'bg-[#FD6B22] text-white'
+                      : 'bg-transparent text-[#1B1D21] hover:bg-[#F6F6F6]'
+                  }">${d.dayNum}</button>
+                `,
+                ).join('')}
+              </div>
+
+              <div class="space-y-3.5 mb-4">
+                ${['Morning', 'Afternoon', 'Evening']
+                  .map((period) => {
+                    const list = slots.filter((s) => s.period === period);
+                    if (list.length === 0) return '';
+                    return `
+                    <div>
+                      <div class="text-xs font-bold text-[#8F92A1] mb-2">${period}</div>
+                      <div class="grid grid-cols-2 gap-2">
+                        ${list
+                          .map((s) => {
+                            const soldOut = s.left === 0;
+                            const active = s.id === state.selectedSlotId && !soldOut;
+                            return `
+                            <button onclick="${soldOut ? '' : `selectCartSlot('${s.id}')`}" ${soldOut ? 'disabled' : ''} class="p-3 rounded-[16px] text-left border-2 transition ${
+                              soldOut
+                                ? 'bg-[#F6F6F6] border-transparent text-[#8F92A1] opacity-60 cursor-not-allowed'
+                                : active
+                                  ? 'bg-[#FD6B22] border-[#FD6B22] text-white cursor-pointer'
+                                  : 'bg-white border-[#E6E8EC] text-[#1B1D21] cursor-pointer'
+                            }">
+                              <div class="text-xs font-bold tabular-nums">${s.time}</div>
+                              <div class="text-[11px] mt-0.5 ${active ? 'text-white/90' : soldOut ? 'text-[#8F92A1]' : 'text-[#4FBF67]'}">
+                                ${soldOut ? 'Booked out' : `${s.left} slots left`}
+                              </div>
+                            </button>
+                          `;
+                          })
+                          .join('')}
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>
+
+              <button onclick="confirmSlot()" ${!selectedSlot ? 'disabled' : ''} class="shifty-btn w-full ${
+                state.slotConfirmed && selectedSlot ? 'shifty-btn-green' : 'shifty-btn-dark'
+              }">
+                ${state.slotConfirmed && selectedSlot ? `✓ Confirmed (${selectedSlot.time})` : 'Confirm Timeslot'}
+              </button>
+            </div>
+          </div>
+        `;
+
+          const summaryCol = `
+          <div class="bg-white rounded-[26px] p-5 shifty-card-shadow">
+            <h3 class="text-sm font-bold text-[#1B1D21] mb-3">Price Breakdown</h3>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between text-[#8F92A1]"><span>Subtotal</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(pricing.subtotal)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>Visiting charge</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(pricing.visiting)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>GST (18%)</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(pricing.gst)}</span></div>
+              <div class="pt-3 mt-2 border-t border-[#F1F3F5] flex justify-between items-center text-base font-extrabold">
+                <span class="text-[#1B1D21]">Total</span>
+                <span class="text-[#FD6B22] tabular-nums">${formatInr(pricing.total)}</span>
+              </div>
+            </div>
+            <div class="mt-3 p-3 rounded-[14px] bg-[#EDF9F0] text-xs font-semibold text-[#2F855A]">
+              Pay after service via Cash or UPI directly to your partner.
+            </div>
+            <button onclick="goScreen('checkout')" ${!state.slotConfirmed ? 'disabled' : ''} class="shifty-btn shifty-btn-primary w-full mt-4 tabular-nums">
+              Proceed to Checkout (${formatInr(pricing.total)})
+            </button>
+          </div>
+        `;
+
+          if (isTablet) {
+            return `
+            <div class="shifty-sheet-soft p-5">
+              <div class="grid grid-cols-12 gap-5 items-start">
+                <div class="col-span-7">${leftCol}</div>
+                <div class="col-span-5 sticky top-4">${summaryCol}</div>
+              </div>
+            </div>
+          `;
+          }
+
+          return `<div class="shifty-sheet-soft px-4 pt-5 pb-8 space-y-4">${leftCol}${summaryCol}</div>`;
+        }
+
+        function renderCheckout() {
+          const isTablet = state.viewport === 'tablet';
+          const proObj =
+            state.selectedProviderId === 'auto'
+              ? null
+              : PROVIDERS.find((p) => p.id === state.selectedProviderId) || null;
+          const pricing = calcCartPricing(proObj);
+          const addr =
+            state.addresses.find((a) => a.id === state.selectedAddressId) || state.addresses[0];
+          const dateObj = DATES.find((d) => d.dayNum === state.selectedDateNum) || DATES[1];
+          const slotObj =
+            (SLOTS_BY_DATE[state.selectedDateNum] || []).find(
+              (s) => s.id === state.selectedSlotId,
+            ) || (SLOTS_BY_DATE[state.selectedDateNum] || [])[0];
+
+          if (state.checkoutDone) {
+            return `
+            <div class="shifty-sheet px-6 pt-10 pb-10 text-center">
+              <div class="max-w-md mx-auto">
+                <div class="w-16 h-16 rounded-full bg-[#EDF9F0] text-[#4FBF67] flex items-center justify-center mx-auto mb-4 text-3xl font-bold">✓</div>
+                <span class="inline-block px-3 py-1 rounded-full bg-[#FCF1EA] text-[#FD6B22] text-xs font-bold mb-2">
+                  Booking Confirmed · ${state.checkoutDone.code}
+                </span>
+                <h2 class="text-2xl font-bold text-[#1B1D21] mb-2">Pro Matched!</h2>
+                <p class="text-xs text-[#8F92A1] mb-5">
+                  <strong class="text-[#1B1D21]">${state.checkoutDone.proName}</strong> will arrive on <strong class="text-[#1B1D21]">${dateObj.label} · ${slotObj ? slotObj.time : ''}</strong> at ${addr.house}.
+                </p>
+
+                <div class="rounded-[22px] bg-[#F6F6F6] p-4 grid grid-cols-2 gap-3 text-left mb-6">
+                  <div>
+                    <div class="text-xs text-[#8F92A1]">Start Job OTP</div>
+                    <div class="text-xl font-extrabold text-[#1B1D21] tracking-widest tabular-nums">${state.checkoutDone.otp}</div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-[#8F92A1]">Pay After (${state.paymentMethod.toUpperCase()})</div>
+                    <div class="text-xl font-extrabold text-[#FD6B22] tabular-nums">${formatInr(state.checkoutDone.total)}</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <button onclick="state.checkoutDone=null; goScreen('home');" class="shifty-btn shifty-btn-soft">Home</button>
+                  <button onclick="state.checkoutDone=null; state.selectedBookingId='b-884'; goScreen('bookingDetail');" class="shifty-btn shifty-btn-primary">Track Live →</button>
+                </div>
+              </div>
+            </div>
+          `;
+          }
+
+          const leftCol = `
+          <div class="space-y-4">
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+              <div class="relative h-28 rounded-[18px] overflow-hidden bg-[#EEF2F7] mb-3">
+                <img src="./icons/map-card.svg" alt="Map" class="w-full h-full object-cover" />
+                <img src="./icons/pin-blue.svg" alt="" class="w-7 h-7 absolute left-1/3 top-6" />
+                <img src="./icons/pin-yellow.svg" alt="" class="w-7 h-7 absolute right-1/4 top-10" />
+                <span class="absolute top-2.5 right-2.5 bg-white px-3 py-1 rounded-full text-xs font-bold text-[#1B1D21] shadow-sm">1.2 km</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-[#4FBF67]">✓ ${dateObj.label} · ${slotObj ? slotObj.time : '11:00 AM'}</div>
+                  <div class="text-xs text-[#1B1D21] font-semibold mt-0.5">${addr.label} · ${addr.house}, ${addr.pincode}</div>
+                </div>
+                <button onclick="goScreen('cart')" class="text-xs font-bold text-[#FD6B22] bg-transparent border-0 cursor-pointer">Edit</button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow space-y-2.5">
+              <h3 class="text-sm font-bold text-[#1B1D21] mb-1">Choose Preferred Verified Pro</h3>
+
+              <button onclick="state.selectedProviderId='auto'; renderAll();" class="w-full p-3.5 rounded-[18px] text-left cursor-pointer border-2 transition flex items-center justify-between ${
+                state.selectedProviderId === 'auto'
+                  ? 'bg-[#FFF7F2] border-[#FD6B22]'
+                  : 'bg-[#F6F6F6] border-transparent'
+              }">
+                <div>
+                  <div class="text-xs font-bold text-[#1B1D21]">⚡ Fastest Available (Auto-Assign)</div>
+                  <div class="text-xs text-[#8F92A1] mt-0.5">Instant best-rated partner match</div>
+                </div>
+                ${state.selectedProviderId === 'auto' ? '<span class="w-5 h-5 rounded-full bg-[#FD6B22] text-white text-[11px] flex items-center justify-center font-bold">✓</span>' : ''}
+              </button>
+
+              ${PROVIDERS.map((pro) => {
+                const active = state.selectedProviderId === pro.id;
+                const pCalc = calcCartPricing(pro);
+                return `
+                  <button onclick="state.selectedProviderId='${pro.id}'; renderAll();" class="w-full p-3.5 rounded-[18px] text-left cursor-pointer border-2 transition ${
+                    active ? 'bg-[#FFF7F2] border-[#FD6B22]' : 'bg-[#F6F6F6] border-transparent'
+                  }">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-start gap-2.5">
+                        <div class="w-10 h-10 rounded-full bg-[#1B1D21] text-white text-xs font-bold flex items-center justify-center shrink-0">${pro.initials}</div>
+                        <div>
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-bold text-[#1B1D21]">${pro.name}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${pro.tier === 'Gold' ? 'bg-[#FCF1EA] text-[#FD6B22]' : 'bg-white text-[#1B1D21]'}">${pro.tier}</span>
+                          </div>
+                          <div class="text-xs text-[#8F92A1] mt-0.5">★ ${pro.rating} (${pro.jobs}) · ${pro.origin} · ${pro.eta}</div>
+                          <div class="text-xs text-[#4A4D57] mt-1">${pro.notes}</div>
+                        </div>
+                      </div>
+                      <span class="text-sm font-extrabold text-[#FD6B22] tabular-nums shrink-0">${formatInr(pCalc.subtotal)}</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-[#1B1D21] mb-1.5">Instructions for Partner</label>
+                <textarea rows="2" oninput="state.jobNotes=this.value" class="w-full rounded-2xl bg-[#F6F6F6] p-3 text-xs text-[#1B1D21] outline-none">${state.jobNotes}</textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="state.paymentMethod='upi'; renderAll();" class="relative bg-[#F6F6F6] rounded-[18px] p-3.5 flex flex-col items-center gap-1.5 cursor-pointer border-2 ${
+                  state.paymentMethod === 'upi' ? 'border-[#FD6B22] bg-white' : 'border-transparent'
+                }">
+                  <img src="./icons/pay-card.svg" alt="UPI" class="w-6 h-6" />
+                  <span class="text-xs font-bold text-[#1B1D21]">UPI After Service</span>
+                </button>
+                <button onclick="state.paymentMethod='cash'; renderAll();" class="relative bg-[#F6F6F6] rounded-[18px] p-3.5 flex flex-col items-center gap-1.5 cursor-pointer border-2 ${
+                  state.paymentMethod === 'cash'
+                    ? 'border-[#FD6B22] bg-white'
+                    : 'border-transparent'
+                }">
+                  <img src="./icons/pay-wallet.svg" alt="Cash" class="w-6 h-6" />
+                  <span class="text-xs font-bold text-[#1B1D21]">Cash to Partner</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+          const rightCol = `
+          <div class="bg-white rounded-[26px] p-5 shifty-card-shadow">
+            <h3 class="text-sm font-bold text-[#1B1D21] mb-3">Final Summary</h3>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between text-[#8F92A1]"><span>Subtotal</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(pricing.subtotal)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>Visiting charge</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(pricing.visiting)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>GST (18%)</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(pricing.gst)}</span></div>
+              <div class="pt-3 mt-2 border-t border-[#F1F3F5] flex justify-between items-center text-base font-extrabold">
+                <span class="text-[#1B1D21]">Pay After Job</span>
+                <span class="text-[#FD6B22] tabular-nums">${formatInr(pricing.total)}</span>
+              </div>
+            </div>
+            <button onclick="placeBooking()" class="shifty-btn shifty-btn-primary w-full mt-4 tabular-nums">
+              Confirm Booking (${formatInr(pricing.total)})
+            </button>
+          </div>
+        `;
+
+          if (isTablet) {
+            return `
+            <div class="shifty-sheet-soft p-5">
+              <div class="grid grid-cols-12 gap-5 items-start">
+                <div class="col-span-7">${leftCol}</div>
+                <div class="col-span-5 sticky top-4">${rightCol}</div>
+              </div>
+            </div>
+          `;
+          }
+
+          return `<div class="shifty-sheet-soft px-4 pt-5 pb-8 space-y-4">${leftCol}${rightCol}</div>`;
+        }
+
+        function renderBookingDetailPanel(b, embedded) {
+          const meta = STATUS_META[b.status];
+          const totals = calcBookingTotals(b);
+          const isLive = ['assigned', 'on_the_way', 'arrived'].includes(b.status);
+          const isInProg = b.status === 'in_progress';
+          const isDone = b.status === 'completed';
+          const isCanc = b.status === 'cancelled';
+          const steps = ['Booked', 'Assigned', 'On Way', 'Work', 'Done'];
+
+          return `
+          <div class="space-y-4">
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-1 rounded-full bg-[#F6F6F6] text-xs font-bold text-[#1B1D21] font-mono">${b.code}</span>
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${meta.pill}">${meta.label}</span>
+              </div>
+              <h3 class="text-base font-bold text-[#1B1D21]">${b.title}</h3>
+              <p class="text-xs text-[#8F92A1] mt-0.5">${b.slotDate} · ${b.slotTime}</p>
+              <p class="text-xs font-semibold text-[#3F8CFF] bg-[#E8F7FC] rounded-xl px-3 py-2 mt-2.5">${meta.desc}</p>
+
+              ${
+                !isCanc
+                  ? `
+                <div class="grid grid-cols-5 gap-1.5 mt-4 pt-3 border-t border-[#F1F3F5]">
+                  ${steps
+                    .map((lbl, idx) => {
+                      const done = meta.step > idx;
+                      const cur = meta.step === idx;
+                      return `<div class="text-center">
+                      <div class="h-1.5 rounded-full mb-1 ${done ? 'bg-[#4FBF67]' : cur ? 'bg-[#FD6B22]' : 'bg-[#E6E8EC]'}"></div>
+                      <span class="text-[11px] font-bold ${cur ? 'text-[#FD6B22]' : done ? 'text-[#4FBF67]' : 'text-[#8F92A1]'}">${lbl}</span>
+                    </div>`;
+                    })
+                    .join('')}
+                </div>
+              `
+                  : ''
+              }
+            </div>
+
+            ${
+              b.sos
+                ? `
+              <div class="rounded-[20px] bg-[#FEECEC] p-3.5 text-xs text-[#D93838] font-bold">
+                SOS Alert Dispatched (${b.sos.id}) · Safety Desk Notified
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              isLive
+                ? `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-xs font-bold text-[#1B1D21]">Live Partner Route</span>
+                  <button onclick="state.trackingLive=!state.trackingLive; renderAll();" class="text-xs font-bold text-[#3F8CFF] bg-transparent border-0 cursor-pointer">
+                    ${state.trackingLive ? '● Live GPS' : '○ Paused'}
+                  </button>
+                </div>
+                <div class="relative rounded-[18px] overflow-hidden bg-[#EEF2F7] h-40">
+                  <img src="./icons/map-card.svg" alt="Route" class="w-full h-full object-cover" />
+                  <svg viewBox="0 0 360 160" class="absolute inset-0 w-full h-full pointer-events-none">
+                    <path d="M55 120 L130 85 L230 85 L300 48" fill="none" stroke="#FD6B22" stroke-width="3.5" stroke-dasharray="6 5" class="route-dash" stroke-linecap="round"/>
+                    <g transform="translate(${b.status === 'arrived' ? 286 : 185}, ${b.status === 'arrived' ? 54 : 85})">
+                      <circle r="15" fill="#FD6B22" opacity="0.25" class="pulse-ring"/>
+                      <circle r="8" fill="#1B1D21" stroke="#FFFFFF" stroke-width="2.5"/>
+                    </g>
+                    <circle cx="300" cy="48" r="8" fill="#4FBF67" stroke="#FFFFFF" stroke-width="2.5"/>
+                  </svg>
+                  <div class="absolute bottom-2.5 left-2.5 right-2.5 bg-[#1B1D21]/92 text-white rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                    <span class="font-bold">${b.status === 'arrived' ? 'Partner arrived at gate' : `ETA ~${b.pro ? b.pro.eta : 9} mins`}</span>
+                    <span class="text-[#4FBF67] font-bold">Sector V</span>
+                  </div>
+                </div>
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              b.pro && !['requested', 'confirmed', 'cancelled'].includes(b.status)
+                ? `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-11 h-11 rounded-full bg-[#1B1D21] text-white font-bold text-sm flex items-center justify-center">${b.pro.initials}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-bold text-[#1B1D21]">${b.pro.name}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-[#FCF1EA] text-[#FD6B22] text-[11px] font-bold">${b.pro.tier}</span>
+                    </div>
+                    <div class="text-xs text-[#8F92A1]">★ ${b.pro.rating} · ${b.pro.jobs} jobs · ${b.pro.origin}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="showToast('Calling ${b.pro.name}...')" class="shifty-btn shifty-btn-sm shifty-btn-blue">
+                    <img src="./icons/prof-support.svg" alt="" class="w-4 h-4" />
+                    <span>Call Pro</span>
+                  </button>
+                  <button onclick="openSosModal('${b.id}')" class="shifty-btn shifty-btn-sm shifty-btn-danger">
+                    ${simpleIcon('sos', '#D93838', 15)}
+                    <span>SOS Safety</span>
+                  </button>
+                </div>
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              ['assigned', 'on_the_way', 'arrived', 'in_progress'].includes(b.status)
+                ? `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+                <div class="flex items-center justify-between mb-2.5">
+                  <div class="flex items-center gap-2">
+                    ${simpleIcon('shield', b.status === 'in_progress' ? '#FD6B22' : '#4FBF67', 18)}
+                    <span class="text-xs font-bold text-[#1B1D21]">
+                      ${b.status === 'in_progress' ? 'End Job OTP (Share after inspection)' : 'Start Job OTP (Share on arrival)'}
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex gap-2">
+                    ${(b.status === 'in_progress' ? b.endOtp || '9104' : b.startOtp || '4821')
+                      .split('')
+                      .map(
+                        (d) => `
+                      <div class="w-10 h-11 rounded-xl bg-[#F6F6F6] flex items-center justify-center text-lg font-extrabold text-[#1B1D21] tabular-nums">${d}</div>
+                    `,
+                      )
+                      .join('')}
+                  </div>
+                  <button onclick="showToast('OTP copied!')" class="shifty-btn shifty-btn-sm shifty-btn-soft">Copy</button>
+                </div>
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              isInProg
+                ? `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+                <div class="flex items-center gap-2 mb-3">
+                  ${simpleIcon('camera', '#3F8CFF', 18)}
+                  <span class="text-sm font-bold text-[#1B1D21]">Before &amp; After Inspection Photos</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="openPhotoModal('before')" class="rounded-[18px] bg-[#F6F6F6] p-2.5 text-left border-0 cursor-pointer">
+                    <div class="h-20 rounded-xl bg-[#DCE0E6] flex items-center justify-center text-xs font-bold text-[#4A4D57] mb-1.5">BEFORE</div>
+                    <div class="text-xs font-bold text-[#1B1D21]">Coil Dust Pre-Check</div>
+                  </button>
+                  <button onclick="openPhotoModal('after')" class="rounded-[18px] bg-[#EDF9F0] p-2.5 text-left border-0 cursor-pointer">
+                    <div class="h-20 rounded-xl bg-[#C6F0D0] flex items-center justify-center text-xs font-bold text-[#2F855A] mb-1.5">AFTER</div>
+                    <div class="text-xs font-bold text-[#1B1D21]">Foam-Jet Cleaned</div>
+                  </button>
+                </div>
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              (isInProg || isDone) && b.extras.length > 0
+                ? `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow space-y-2.5">
+                <div class="text-sm font-bold text-[#1B1D21]">Extra Work Approval</div>
+                ${b.extras
+                  .map(
+                    (ex) => `
+                  <div class="p-3.5 rounded-[18px] bg-[#F6F6F6]">
+                    <div class="flex justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-bold text-[#1B1D21]">${ex.title}</div>
+                        <div class="text-xs text-[#8F92A1]">${ex.note}</div>
+                      </div>
+                      <span class="text-xs font-extrabold text-[#FD6B22] tabular-nums">+${formatInr(ex.price)}</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                      <span class="text-xs font-bold ${ex.status === 'approved' ? 'text-[#4FBF67]' : ex.status === 'rejected' ? 'text-[#D93838]' : 'text-[#FD6B22]'}">${ex.status.toUpperCase()}</span>
+                      ${
+                        ex.status === 'pending'
+                          ? `
+                        <div class="flex gap-2">
+                          <button onclick="respondExtra('${b.id}','${ex.id}','rejected')" class="shifty-btn shifty-btn-sm shifty-btn-danger">Reject</button>
+                          <button onclick="respondExtra('${b.id}','${ex.id}','approved')" class="shifty-btn shifty-btn-sm shifty-btn-green">Approve</button>
+                        </div>
+                      `
+                          : ''
+                      }
+                    </div>
+                  </div>
+                `,
+                  )
+                  .join('')}
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              isDone
+                ? `
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-[#1B1D21]">Pay After Service</span>
+                  <span class="text-base font-extrabold text-[#FD6B22] tabular-nums">${formatInr(totals.total)}</span>
+                </div>
+                ${
+                  b.paymentConfirmed
+                    ? `
+                  <div class="p-3 rounded-[16px] bg-[#EDF9F0] text-xs font-bold text-[#2F855A]">
+                    ✓ Paid via ${b.paymentConfirmed.method.toUpperCase()} · Ref ${b.paymentConfirmed.ref}
+                  </div>
+                `
+                    : `
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="confirmBookingPay('${b.id}','upi')" class="shifty-btn shifty-btn-sm shifty-btn-primary">Confirm UPI</button>
+                    <button onclick="confirmBookingPay('${b.id}','cash')" class="shifty-btn shifty-btn-sm shifty-btn-dark">Confirm Cash</button>
+                  </div>
+                `
+                }
+
+                <div class="pt-2 border-t border-[#F1F3F5]">
+                  <button onclick="bToggleInv('${b.id}')" class="shifty-btn shifty-btn-sm shifty-btn-soft w-full">
+                    ${b.invoiceOpen ? 'Hide GST Invoice (#INV-PRS-2026-0842)' : 'View GST Tax Invoice (#INV-PRS-2026-0842)'}
+                  </button>
+                  ${
+                    b.invoiceOpen
+                      ? `
+                    <div class="mt-2.5 p-3.5 rounded-[16px] bg-[#F6F6F6] text-xs space-y-1">
+                      <div class="font-bold text-[#1B1D21]">Tax Invoice #INV-PRS-2026-0842 · SAC 998719</div>
+                      <div class="flex justify-between text-[#8F92A1]"><span>Taxable Value</span><span class="tabular-nums">${formatInr(totals.taxable)}</span></div>
+                      <div class="flex justify-between text-[#8F92A1]"><span>CGST 9% + SGST 9%</span><span class="tabular-nums">${formatInr(totals.gst)}</span></div>
+                      <div class="flex justify-between font-bold text-[#1B1D21] pt-1 border-t border-[#E6E8EC]"><span>Total</span><span class="tabular-nums">${formatInr(totals.total)}</span></div>
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div class="bg-white rounded-[26px] p-4 shifty-card-shadow">
+                <div class="text-sm font-bold text-[#1B1D21] mb-2">Rate Your Experience</div>
+                ${
+                  b.rating
+                    ? `
+                  <div class="p-3 rounded-[16px] bg-[#EDF9F0] text-xs font-bold text-[#2F855A]">
+                    ★ Rated ${b.rating.serviceStars}/5 Service · ${b.rating.proStars}/5 Partner
+                  </div>
+                `
+                    : `
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-semibold">Service Quality</span>
+                      <div class="flex gap-1">${[1, 2, 3, 4, 5].map((n) => `<button onclick="state.ratingDraft.serviceStars=${n}; renderAll();" class="bg-transparent border-0 cursor-pointer">${simpleIcon('star', n <= state.ratingDraft.serviceStars ? '#FD6B22' : '#D9D9D9', 20)}</button>`).join('')}</div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-semibold">Partner Rating</span>
+                      <div class="flex gap-1">${[1, 2, 3, 4, 5].map((n) => `<button onclick="state.ratingDraft.proStars=${n}; renderAll();" class="bg-transparent border-0 cursor-pointer">${simpleIcon('star', n <= state.ratingDraft.proStars ? '#FD6B22' : '#D9D9D9', 20)}</button>`).join('')}</div>
+                    </div>
+                    <button onclick="submitRating('${b.id}')" class="shifty-btn shifty-btn-sm shifty-btn-green w-full">Submit Rating</button>
+                  </div>
+                `
+                }
+              </div>
+            `
+                : ''
+            }
+
+            <div class="bg-white rounded-[26px] p-4 shifty-card-shadow text-xs space-y-1.5">
+              <div class="text-sm font-bold text-[#1B1D21] mb-1">Bill Breakdown</div>
+              <div class="flex justify-between text-[#8F92A1]"><span>Service Subtotal</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(b.baseSubtotal)}</span></div>
+              <div class="flex justify-between text-[#8F92A1]"><span>Visiting Charge</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(b.visiting)}</span></div>
+              ${totals.extrasApproved > 0 ? `<div class="flex justify-between text-[#3F8CFF]"><span>Approved Extras</span><span class="font-bold tabular-nums">+${formatInr(totals.extrasApproved)}</span></div>` : ''}
+              <div class="flex justify-between text-[#8F92A1]"><span>GST (18%)</span><span class="font-bold text-[#1B1D21] tabular-nums">${formatInr(totals.gst)}</span></div>
+              <div class="pt-2 border-t border-[#F1F3F5] flex justify-between font-extrabold text-sm">
+                <span>Total</span><span class="text-[#FD6B22] tabular-nums">${formatInr(totals.total)}</span>
+              </div>
+            </div>
+
+            ${
+              !isDone && !isCanc
+                ? `
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="openRescheduleModal('${b.id}')" class="shifty-btn shifty-btn-sm shifty-btn-soft">Reschedule</button>
+                <button onclick="openCancelModal('${b.id}')" class="shifty-btn shifty-btn-sm shifty-btn-danger">Cancel Booking</button>
+              </div>
+            `
+                : ''
+            }
+          </div>
+        `;
+        }
+
+        function renderBookings() {
+          const isTablet = state.viewport === 'tablet';
+          const activeList = state.bookings.filter(
+            (b) => b.status !== 'completed' && b.status !== 'cancelled',
+          );
+          const pastList = state.bookings.filter(
+            (b) => b.status === 'completed' || b.status === 'cancelled',
+          );
+          const list = state.bookingsTab === 'active' ? activeList : pastList;
+
+          const listHtml = `
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-2xl flex-1 shifty-card-shadow">
+                <button onclick="state.bookingsTab='active'; renderAll();" class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition ${
+                  state.bookingsTab === 'active'
+                    ? 'bg-[#FD6B22] text-white'
+                    : 'bg-transparent text-[#8F92A1]'
+                }">Active (${activeList.length})</button>
+                <button onclick="state.bookingsTab='past'; renderAll();" class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition ${
+                  state.bookingsTab === 'past'
+                    ? 'bg-[#FD6B22] text-white'
+                    : 'bg-transparent text-[#8F92A1]'
+                }">Past (${pastList.length})</button>
+              </div>
+              <button onclick="showToast('Bookings refreshed')" class="w-10 h-10 rounded-2xl bg-white shifty-card-shadow flex items-center justify-center border-0 cursor-pointer shrink-0">
+                ${simpleIcon('refresh', '#1B1D21', 18)}
+              </button>
+            </div>
+
+            ${list
+              .map((b) => {
+                const meta = STATUS_META[b.status];
+                const totals = calcBookingTotals(b);
+                const selected = isTablet && state.selectedBookingId === b.id;
+                return `
+                <div onclick="openBooking('${b.id}')" class="bg-white rounded-[24px] p-3.5 shifty-card-shadow cursor-pointer border-2 transition ${
+                  selected ? 'border-[#FD6B22]' : 'border-transparent'
+                }">
+                  <div class="relative h-24 rounded-[16px] overflow-hidden bg-[#EEF2F7] mb-3">
+                    <img src="./icons/map-card.svg" alt="" class="w-full h-full object-cover" />
+                    <img src="./icons/pin-yellow.svg" alt="" class="w-6 h-6 absolute left-1/2 top-7 -translate-x-1/2" />
+                    <span class="absolute top-2.5 left-2.5 px-3 py-0.5 rounded-full text-xs font-bold ${meta.pill}">${meta.label}</span>
+                    <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white text-xs font-bold text-[#1B1D21] tabular-nums">${formatInr(totals.total)}</span>
+                  </div>
+                  <div class="px-1">
+                    <div class="text-sm font-bold text-[#1B1D21]">${b.title}</div>
+                    <div class="text-xs text-[#8F92A1] mt-0.5 pb-2 border-b border-[#F1F3F5]">${b.slotDate} · ${b.slotTime} · ${b.code}</div>
+                    <div class="flex items-center gap-2 pt-2 text-xs text-[#1B1D21]">
+                      <img src="./icons/pin-green.svg" alt="" class="w-4 h-4 shrink-0" />
+                      <span class="truncate">${b.address}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+              })
+              .join('')}
+          </div>
+        `;
+
+          if (isTablet) {
+            const sel =
+              state.bookings.find((x) => x.id === state.selectedBookingId) || state.bookings[0];
+            return `
+            <div class="shifty-sheet-soft p-5">
+              <div class="grid grid-cols-12 gap-5 items-start">
+                <div class="col-span-5">${listHtml}</div>
+                <div class="col-span-7">${renderBookingDetailPanel(sel, true)}</div>
+              </div>
+            </div>
+          `;
+          }
+
+          return `<div class="shifty-sheet-soft px-4 pt-5 pb-8">${listHtml}</div>`;
+        }
+
+        function renderBookingDetailScreen() {
+          const b =
+            state.bookings.find((x) => x.id === state.selectedBookingId) || state.bookings[0];
+          return `<div class="shifty-sheet-soft px-4 pt-5 pb-8 ${state.viewport === 'tablet' ? 'max-w-3xl mx-auto' : ''}">${renderBookingDetailPanel(b, false)}</div>`;
+        }
+
+        function renderSupport() {
+          const isTablet = state.viewport === 'tablet';
+          const unread = state.notifications.filter((n) => !n.read).length;
+
+          const subTabs = `
+          <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-2xl shifty-card-shadow mb-4">
+            <button onclick="state.supportSubTab='tickets'; renderAll();" class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition ${
+              state.supportSubTab === 'tickets'
+                ? 'bg-[#FD6B22] text-white'
+                : 'bg-transparent text-[#8F92A1]'
+            }">Tickets (${state.tickets.length})</button>
+            <button onclick="state.supportSubTab='notifications'; renderAll();" class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition ${
+              state.supportSubTab === 'notifications'
+                ? 'bg-[#FD6B22] text-white'
+                : 'bg-transparent text-[#8F92A1]'
+            }">Alerts (${unread} unread)</button>
+          </div>
+        `;
+
+          if (state.supportSubTab === 'notifications') {
+            return `
+            <div class="shifty-sheet-soft px-4 pt-5 pb-8">
+              <div class="${isTablet ? 'max-w-2xl mx-auto' : ''}">
+                ${subTabs}
+                <div class="space-y-2.5">
+                  ${state.notifications
+                    .map(
+                      (n) => `
+                    <div class="bg-white rounded-[22px] p-4 shifty-card-shadow border-2 ${!n.read ? 'border-[#3F8CFF]' : 'border-transparent'}">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="text-sm font-bold text-[#1B1D21]">${n.title}</div>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${!n.read ? 'bg-[#E8F7FC] text-[#3F8CFF]' : 'bg-[#F6F6F6] text-[#8F92A1]'}">${n.read ? 'Read' : 'Unread'}</span>
+                      </div>
+                      <p class="text-xs text-[#4A4D57] mt-1">${n.body}</p>
+                      <div class="flex items-center justify-between mt-2.5">
+                        <span class="text-xs text-[#8F92A1]">${n.at}</span>
+                        ${!n.read ? `<button onclick="markRead('${n.id}')" class="shifty-btn shifty-btn-sm shifty-btn-blue">Mark read</button>` : ''}
+                      </div>
+                    </div>
+                  `,
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </div>
+          `;
+          }
+
+          const newTicket = `
+          <div class="bg-white rounded-[26px] p-4 shifty-card-shadow space-y-3">
+            <div class="flex items-center gap-2">
+              <img src="./icons/prof-support.svg" alt="" class="w-4 h-4" />
+              <span class="text-sm font-bold text-[#1B1D21]">Create Support Ticket</span>
+            </div>
+            <input type="text" value="${state.ticketDraft.subject}" oninput="state.ticketDraft.subject=this.value" placeholder="Issue summary..."
+              class="w-full rounded-2xl bg-[#F6F6F6] px-3.5 py-2.5 text-xs text-[#1B1D21] outline-none" />
+            <textarea rows="2" oninput="state.ticketDraft.message=this.value" placeholder="Describe your issue..."
+              class="w-full rounded-2xl bg-[#F6F6F6] p-3 text-xs text-[#1B1D21] outline-none">${state.ticketDraft.message}</textarea>
+            <button onclick="createTicket()" class="shifty-btn shifty-btn-primary shifty-btn-sm w-full">Submit Ticket</button>
+          </div>
+        `;
+
+          const threadList = `
+          <div class="space-y-3">
+            ${state.tickets
+              .map((tk) => {
+                const exp = state.expandedTicketId === tk.id;
+                return `
+                <div class="bg-white rounded-[24px] p-4 shifty-card-shadow">
+                  <div onclick="state.expandedTicketId = state.expandedTicketId === '${tk.id}' ? null : '${tk.id}'; renderAll();" class="cursor-pointer">
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="text-sm font-bold text-[#1B1D21]">${tk.subject}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tk.status === 'open' ? 'bg-[#FCF1EA] text-[#FD6B22]' : 'bg-[#E8F7FC] text-[#3F8CFF]'}">${tk.status}</span>
+                    </div>
+                    <div class="text-xs text-[#8F92A1] mt-1">${tk.category} · ${tk.bookingCode} · ${tk.createdAt}</div>
+                  </div>
+                  ${
+                    exp
+                      ? `
+                    <div class="mt-3 pt-3 border-t border-[#F1F3F5] space-y-2">
+                      ${tk.messages
+                        .map(
+                          (m) => `
+                        <div class="p-3 rounded-2xl text-xs ${m.sender === 'customer' ? 'bg-[#1B1D21] text-white ml-4' : 'bg-[#F6F6F6] text-[#1B1D21] mr-4'}">
+                          <div class="font-bold opacity-75 mb-0.5">${m.sender === 'customer' ? 'You' : 'Pariseva Support'} · ${m.at}</div>
+                          <div>${m.body}</div>
+                        </div>
+                      `,
+                        )
+                        .join('')}
+                      <div class="flex gap-2 pt-1">
+                        <input id="reply-${tk.id}" type="text" placeholder="Write a reply..." class="flex-1 rounded-xl bg-[#F6F6F6] px-3 py-2 text-xs outline-none" />
+                        <button onclick="sendReply('${tk.id}')" class="shifty-btn shifty-btn-sm shifty-btn-primary">Send</button>
+                      </div>
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+              `;
+              })
+              .join('')}
+          </div>
+        `;
+
+          return `
+          <div class="shifty-sheet-soft px-4 pt-5 pb-8">
+            ${subTabs}
+            <div class="${isTablet ? 'grid grid-cols-12 gap-5 items-start' : 'space-y-4'}">
+              <div class="${isTablet ? 'col-span-5' : ''}">${newTicket}</div>
+              <div class="${isTablet ? 'col-span-7' : ''}">${threadList}</div>
+            </div>
+          </div>
+        `;
+        }
+
+        function renderProfile() {
+          const initials =
+            state.fullName
+              .split(' ')
+              .map((w) => w[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase() || 'AR';
+          const isTablet = state.viewport === 'tablet';
+
+          return `
+          <div class="shifty-sheet px-6 pt-7 pb-8">
+            <div class="${isTablet ? 'max-w-3xl mx-auto grid grid-cols-12 gap-6 items-start' : 'space-y-6'}">
+              <div class="${isTablet ? 'col-span-5' : ''} flex flex-col items-center text-center">
+                <div class="w-20 h-20 rounded-[24px] bg-[#FCE9E9] flex items-center justify-center mb-3 text-2xl font-extrabold text-[#FD6B22]">${initials}</div>
+                <h2 class="text-lg font-bold text-[#1B1D21]">${state.fullName}</h2>
+                <p class="text-xs font-semibold text-[#FD6B22] mt-0.5">+91 ${state.phone}</p>
+                <div class="w-full mt-4 space-y-2.5 text-left">
+                  <input type="text" value="${state.fullName}" oninput="state.fullName=this.value" class="w-full rounded-xl bg-[#F6F6F6] px-3.5 py-2.5 text-xs font-bold text-[#1B1D21] outline-none" placeholder="Full Name" />
+                  <input type="email" value="${state.email}" oninput="state.email=this.value" class="w-full rounded-xl bg-[#F6F6F6] px-3.5 py-2.5 text-xs text-[#1B1D21] outline-none" placeholder="Email" />
+                  <button onclick="showToast('Profile saved')" class="shifty-btn shifty-btn-primary shifty-btn-sm w-full">Save Profile</button>
+                </div>
+              </div>
+
+              <div class="${isTablet ? 'col-span-7' : ''} space-y-5">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-[#FD6B22] mb-2.5">App Language</div>
+                  <div class="grid grid-cols-3 gap-2">
+                    ${[
+                      { c: 'en', l: 'English' },
+                      { c: 'hi', l: 'हिन्दी' },
+                      { c: 'bn', l: 'বাংলা' },
+                    ]
+                      .map(
+                        (x) => `
+                      <button onclick="setLang('${x.c}')" class="py-2 rounded-xl text-xs font-bold cursor-pointer border-0 ${
+                        state.lang === x.c
+                          ? 'bg-[#1B1D21] text-white'
+                          : 'bg-[#F6F6F6] text-[#1B1D21]'
+                      }">${x.l}</button>
+                    `,
+                      )
+                      .join('')}
+                  </div>
+                </div>
+
+                <div class="divide-y divide-[#F1F3F5]">
+                  <button onclick="openAddAddressModal()" class="w-full py-3.5 flex items-center gap-3.5 bg-transparent border-0 cursor-pointer text-left">
+                    <img src="./icons/prof-marker.svg" alt="" class="w-5 h-5" />
+                    <div class="flex-1">
+                      <div class="text-sm font-bold text-[#1B1D21]">Saved Addresses (${state.addresses.length})</div>
+                      <div class="text-xs text-[#8F92A1]">Home · Work · Salt Lake</div>
+                    </div>
+                    <img src="./icons/prof-forward.svg" alt="" class="w-4 h-4" />
+                  </button>
+
+                  <button onclick="goScreen('bookings')" class="w-full py-3.5 flex items-center gap-3.5 bg-transparent border-0 cursor-pointer text-left">
+                    <img src="./icons/prof-card.svg" alt="" class="w-5 h-5" />
+                    <div class="flex-1">
+                      <div class="text-sm font-bold text-[#1B1D21]">Payments &amp; GST Invoices</div>
+                      <div class="text-xs text-[#8F92A1]">Pay Cash/UPI after job</div>
+                    </div>
+                    <img src="./icons/prof-forward.svg" alt="" class="w-4 h-4" />
+                  </button>
+
+                  <div class="py-3.5 flex items-center gap-3.5">
+                    <img src="./icons/prof-bell.svg" alt="" class="w-5 h-5" />
+                    <div class="flex-1">
+                      <div class="text-sm font-bold text-[#1B1D21]">Live Pro Tracking Alerts</div>
+                      <div class="text-xs text-[#8F92A1]">OTP &amp; arrival updates</div>
+                    </div>
+                    <button onclick="state.pushNotif=!state.pushNotif; renderAll();" class="w-11 h-6 rounded-full p-0.5 border-0 cursor-pointer transition ${state.pushNotif ? 'bg-[#FD6B22]' : 'bg-[#D9D9D9]'}">
+                      <span class="block w-5 h-5 rounded-full bg-white transition-transform ${state.pushNotif ? 'translate-x-5' : 'translate-x-0'}"></span>
+                    </button>
+                  </div>
+
+                  <button onclick="goScreen('support')" class="w-full py-3.5 flex items-center gap-3.5 bg-transparent border-0 cursor-pointer text-left">
+                    <img src="./icons/prof-support.svg" alt="" class="w-5 h-5" />
+                    <div class="flex-1">
+                      <div class="text-sm font-bold text-[#1B1D21]">Contact Support</div>
+                      <div class="text-xs text-[#8F92A1]">24×7 helpdesk &amp; tickets</div>
+                    </div>
+                    <img src="./icons/prof-forward.svg" alt="" class="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div class="rounded-[20px] bg-[#F6F6F6] p-4 space-y-2.5">
+                  <div class="text-xs font-bold text-[#1B1D21]">Privacy &amp; Data Rights (DPDP)</div>
+                  ${state.dpdpReqId ? `<div class="text-xs font-bold text-[#4FBF67]">Export queued: ${state.dpdpReqId}</div>` : ''}
+                  <div class="grid grid-cols-2 gap-2">
+                    <button onclick="state.dpdpReqId='DPDP-'+Math.floor(1000+Math.random()*9000); showToast('DPDP data export queued'); renderAll();" class="shifty-btn shifty-btn-sm bg-white text-[#1B1D21]">Export My Data</button>
+                    <button onclick="showToast('Account deletion confirmation sent')" class="shifty-btn shifty-btn-sm shifty-btn-danger">Delete Account</button>
+                  </div>
+                </div>
+
+                <button onclick="logoutDemo()" class="w-full py-3 flex items-center gap-3 bg-transparent border-0 cursor-pointer text-left">
+                  <img src="./icons/prof-logout.svg" alt="" class="w-5 h-5" />
+                  <span class="text-sm font-bold text-[#1B1D21]">Logout</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        }
+
+        // =======================================================================
+        // 7. FLOATING CART BAR, BOTTOM NAV & SAFE-AREA OVERLAY
+        // =======================================================================
+        function renderFloatingCart() {
+          const el = document.getElementById('floating-cart-bar');
+          const show = state.screen === 'home' && state.cart.length > 0;
+          if (!show) {
+            el.classList.add('hidden');
+            el.innerHTML = '';
+            return;
+          }
+          const pricing = calcCartPricing(null);
+          el.classList.remove('hidden');
+          el.innerHTML = `
+          <div class="bg-[#1B1D21] text-white rounded-[18px] px-4 py-2.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold tabular-nums">${state.cart.length} ${state.cart.length === 1 ? 'item' : 'items'} · ${formatInr(pricing.subtotal)}</div>
+              <div class="text-[11px] text-slate-300">Pay after service</div>
+            </div>
+            <button onclick="goScreen('cart')" class="shifty-btn shifty-btn-sm shifty-btn-primary">View Cart →</button>
+          </div>
+        `;
+        }
+
+        function renderBottomNav() {
+          const navEl = document.getElementById('phone-bottom-nav');
+          const safe = state.viewport === 'mobile' ? SAFE_INSETS[state.navMode] : 0;
+          navEl.style.setProperty('--safe-bottom', `${safe}px`);
+
+          if (!hasBottomNav(state.screen)) {
+            navEl.classList.add('hidden');
+            return;
+          }
+          navEl.classList.remove('hidden');
+
+          const t = I18N[state.lang];
+          const activeTab =
+            state.screen === 'detail'
+              ? 'home'
+              : state.screen === 'checkout'
+                ? 'cart'
+                : state.screen === 'bookingDetail'
+                  ? 'bookings'
+                  : state.screen;
+
+          const tabs = [
+            {
+              id: 'home',
+              label: t.tabHome,
+              type: 'img',
+              activeSrc: 'nav-home-active.svg',
+              src: 'nav-home-white.svg',
+            },
+            { id: 'cart', label: t.tabCart, type: 'svg', badge: state.cart.length },
+            {
+              id: 'bookings',
+              label: t.tabBookings,
+              type: 'img',
+              activeSrc: 'nav-history-active.svg',
+              src: 'nav-history-white.svg',
+            },
+            { id: 'support', label: t.tabSupport, type: 'svg' },
+            {
+              id: 'profile',
+              label: t.tabProfile,
+              type: 'img',
+              activeSrc: 'nav-profile-active.svg',
+              src: 'nav-profile-white.svg',
+            },
+          ];
+
+          navEl.innerHTML = `
+          <div class="shifty-nav-row">
+            ${tabs
+              .map((tab) => {
+                const active = activeTab === tab.id;
+                const iconHtml =
+                  tab.type === 'img'
+                    ? `<img src="./icons/${active ? tab.activeSrc : tab.src}" alt="${tab.label}" class="w-5 h-5" />`
+                    : tab.id === 'cart'
+                      ? simpleIcon(
+                          active ? 'cartSolid' : 'cart',
+                          active ? '#FD6B22' : '#FFFFFF',
+                          20,
+                        )
+                      : simpleIcon('support', active ? '#FD6B22' : '#FFFFFF', 20);
+
+                const badgeHtml =
+                  tab.badge > 0
+                    ? `<span class="absolute -top-1 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#FD6B22] text-white text-[10px] font-bold flex items-center justify-center border border-[#1B1D21]">${tab.badge}</span>`
+                    : '';
+
+                return `
+                <button onclick="goScreen('${tab.id}')" class="shifty-nav-btn">
+                  ${
+                    active
+                      ? `<div class="shifty-nav-bubble relative">${iconHtml}${badgeHtml}</div>
+                       <span class="shifty-nav-label">${tab.label}</span>`
+                      : `<div class="relative opacity-90">${iconHtml}${badgeHtml}</div>`
+                  }
+                </button>
+              `;
+              })
+              .join('')}
+          </div>
+        `;
+        }
+
+        function renderSystemOverlay() {
+          const overlay = document.getElementById('phone-system-overlay');
+          if (state.viewport !== 'mobile') {
+            overlay.innerHTML = '';
+            overlay.style.height = '0px';
+            overlay.style.background = 'transparent';
+            return;
+          }
+          const safe = SAFE_INSETS[state.navMode];
+          overlay.style.height = `${safe}px`;
+
+          if (state.navMode === 'ios') {
+            const lightBg = !hasBottomNav(state.screen);
+            overlay.style.background = 'transparent';
+            overlay.className =
+              'pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center z-30';
+            overlay.innerHTML = `<div class="w-[134px] h-[5px] rounded-full ${lightBg ? 'bg-black/80' : 'bg-white/40'}"></div>`;
+          } else if (state.navMode === 'gesture') {
+            const lightBg = !hasBottomNav(state.screen);
+            overlay.style.background = 'transparent';
+            overlay.className =
+              'pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center z-30';
+            overlay.innerHTML = `<div class="w-[108px] h-[4px] rounded-full ${lightBg ? 'bg-black/65' : 'bg-white/45'}"></div>`;
+          } else {
+            overlay.style.background = 'rgba(17, 19, 23, 0.96)';
+            overlay.className =
+              'pointer-events-auto absolute bottom-0 left-0 right-0 flex items-center justify-around px-10 z-30 text-white/80 text-xs font-bold';
+            overlay.innerHTML = `
+            <button onclick="sysBack()" class="w-10 h-10 bg-transparent border-0 text-white/80 cursor-pointer">◁</button>
+            <button onclick="goScreen('home')" class="w-10 h-10 bg-transparent border-0 text-white/80 cursor-pointer">○</button>
+            <button onclick="showToast('Android Recents')" class="w-10 h-10 bg-transparent border-0 text-white/80 cursor-pointer">□</button>
+          `;
+          }
+        }
+
+        function renderModal() {
+          const modal = document.getElementById('phone-modal');
+          if (!state.detailModalOpen && !state.addAddrOpen && !state.customModalHtml) {
+            modal.classList.add('hidden');
+            modal.innerHTML = '';
+            return;
+          }
+          modal.classList.remove('hidden');
+
+          if (state.customModalHtml) {
+            modal.innerHTML = `<div class="animate-slide-up w-full max-w-md bg-white rounded-t-[32px] sm:rounded-[28px] p-5 max-h-[88%] overflow-y-auto">${state.customModalHtml}</div>`;
+            return;
+          }
+
+          if (state.addAddrOpen) {
+            modal.innerHTML = `
+            <div class="animate-slide-up w-full max-w-md bg-white rounded-t-[32px] sm:rounded-[28px] p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-[#1B1D21]">Add Service Address</h3>
+                <button onclick="state.addAddrOpen=false; renderAll();" class="w-8 h-8 rounded-full bg-[#F6F6F6] font-bold border-0 cursor-pointer">✕</button>
+              </div>
+              <div class="flex gap-2">
+                ${['Home', 'Work', 'Other']
+                  .map(
+                    (l) => `
+                  <button onclick="state.newAddr.label='${l}'; renderAll();" class="px-3.5 py-1.5 rounded-full text-xs font-bold border-0 cursor-pointer ${
+                    state.newAddr.label === l
+                      ? 'bg-[#FD6B22] text-white'
+                      : 'bg-[#F6F6F6] text-[#1B1D21]'
+                  }">${l}</button>
+                `,
+                  )
+                  .join('')}
+              </div>
+              <input type="text" value="${state.newAddr.house}" oninput="state.newAddr.house=this.value" placeholder="Flat / House No." class="w-full rounded-xl bg-[#F6F6F6] px-3.5 py-2.5 text-xs outline-none" />
+              <input type="text" value="${state.newAddr.street}" oninput="state.newAddr.street=this.value" placeholder="Street / Locality" class="w-full rounded-xl bg-[#F6F6F6] px-3.5 py-2.5 text-xs outline-none" />
+              <input type="text" maxlength="6" value="${state.newAddr.pincode}" oninput="state.newAddr.pincode=this.value.replace(/\\D/g,'').slice(0,6)" placeholder="6-digit Pincode" class="w-full rounded-xl bg-[#F6F6F6] px-3.5 py-2.5 text-xs outline-none" />
+              <button onclick="saveNewAddr()" class="shifty-btn shifty-btn-primary w-full">Save Address</button>
+            </div>
+          `;
+            return;
+          }
+
+          const safePad = state.viewport === 'mobile' ? SAFE_INSETS[state.navMode] : 20;
+          modal.innerHTML = `
+          <div style="padding-bottom:${Math.max(20, safePad)}px" class="animate-slide-up w-full bg-white rounded-t-[32px] p-5 max-h-[90%] overflow-y-auto no-scrollbar">
+            <div class="w-10 h-1 rounded-full bg-[#E6E8EC] mx-auto mb-3"></div>
+            ${renderDetailContent(true)}
+          </div>
+        `;
+        }
+
+        // =======================================================================
+        // 8. MASTER RENDER
+        // =======================================================================
+        function renderAll() {
+          document.querySelectorAll('.scr-tab').forEach((btn) => {
+            const active = btn.getAttribute('data-scr') === state.screen;
+            btn.className = `scr-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+              active ? 'bg-[#FD6B22] text-white' : 'text-slate-300 hover:text-white'
+            }`;
+          });
+
+          const frame = document.getElementById('phone-frame');
+          const vpM = document.getElementById('vp-mobile');
+          const vpT = document.getElementById('vp-tablet');
+          if (state.viewport === 'mobile') {
+            frame.classList.remove('viewport-tablet');
+            vpM.className =
+              'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#1B1D21] cursor-pointer';
+            vpT.className =
+              'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer';
+          } else {
+            frame.classList.add('viewport-tablet');
+            vpT.className =
+              'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#1B1D21] cursor-pointer';
+            vpM.className =
+              'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer';
+          }
+
+          ['ios', 'gesture', 'buttons'].forEach((m) => {
+            const b = document.getElementById(`pnav-${m}`);
+            const active = state.navMode === m && state.viewport === 'mobile';
+            b.className = `px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer transition ${
+              active ? 'bg-[#FD6B22] text-white' : 'text-slate-300 hover:text-white'
+            }`;
+          });
+
+          const csBar = document.getElementById('contract-state-bar');
+          const csPills = document.getElementById('contract-state-pills');
+          if (state.screen === 'bookingDetail') {
+            csBar.classList.remove('hidden');
+            const b =
+              state.bookings.find((x) => x.id === state.selectedBookingId) || state.bookings[0];
+            csPills.innerHTML = CONTRACT_STATES.map(
+              (st) => `
+            <button onclick="setContractState('${st}')" class="px-2.5 py-1 rounded-full text-xs font-bold border-0 cursor-pointer transition ${
+              b.status === st
+                ? 'bg-[#FD6B22] text-white'
+                : 'bg-white/10 text-slate-300 hover:text-white'
+            }">${STATUS_META[st].label}</button>
+          `,
+            ).join('');
+          } else {
+            csBar.classList.add('hidden');
+          }
+
+          renderHeader();
+
+          const body = document.getElementById('phone-body');
+          if (state.screen === 'login') body.innerHTML = renderLogin();
+          else if (state.screen === 'home' || state.screen === 'detail')
+            body.innerHTML = renderHome();
+          else if (state.screen === 'cart') body.innerHTML = renderCart();
+          else if (state.screen === 'checkout') body.innerHTML = renderCheckout();
+          else if (state.screen === 'bookings') body.innerHTML = renderBookings();
+          else if (state.screen === 'bookingDetail') body.innerHTML = renderBookingDetailScreen();
+          else if (state.screen === 'support') body.innerHTML = renderSupport();
+          else if (state.screen === 'profile') body.innerHTML = renderProfile();
+
+          renderFloatingCart();
+          renderBottomNav();
+          renderSystemOverlay();
+          renderModal();
+        }
+
+        // =======================================================================
+        // 9. GLOBAL ACTIONS
+        // =======================================================================
+        window.state = state;
+        window.renderAll = renderAll;
+        window.showToast = showToast;
+
+        window.goScreen = (scr) => {
+          state.customModalHtml = null;
+          state.addAddrOpen = false;
+          if (scr === 'detail') {
+            state.screen = 'detail';
+            state.detailModalOpen = state.viewport === 'mobile';
+          } else {
+            state.detailModalOpen = false;
+            state.screen = scr;
+          }
+          renderAll();
+        };
+
+        window.setViewport = (vp) => {
+          state.viewport = vp;
+          if (vp === 'tablet') state.detailModalOpen = false;
+          else if (state.screen === 'detail') state.detailModalOpen = true;
+          renderAll();
+        };
+
+        window.setNavMode = (mode) => {
+          state.navMode = mode;
+          state.viewport = 'mobile';
+          renderAll();
+        };
+
+        window.setLang = (c) => {
+          state.lang = c;
+          showToast(`Language: ${c === 'en' ? 'English' : c === 'hi' ? 'हिन्दी' : 'বাংলা'}`);
+          renderAll();
+        };
+
+        window.updatePhone = (val) => {
+          state.phone = val.replace(/\D/g, '').slice(0, 10);
+        };
+
+        window.sendOtp = () => {
+          if (!/^\d{10}$/.test(state.phone)) {
+            state.loginError = 'Enter a valid 10-digit mobile number.';
+            renderAll();
+            return;
+          }
+          if (!state.termsOk) {
+            state.loginError = 'Please accept Terms & DPDP Privacy Policy.';
+            renderAll();
+            return;
+          }
+          state.loginError = '';
+          state.loginStep = 'otp';
+          startOtpTimer();
+          renderAll();
+        };
+
+        window.fillDemoOtp = () => {
+          state.otpDigits = ['1', '2', '3', '4', '5', '6'];
+          state.loginError = '';
+          renderAll();
+        };
+        window.onOtpInput = (idx, val) => {
+          const d = val.replace(/\D/g, '').slice(-1);
+          state.otpDigits[idx] = d;
+          if (d && idx < 5) {
+            const next = document.querySelector(`[data-otp="${idx + 1}"]`);
+            if (next) next.focus();
+          }
+        };
+        window.verifyOtp = () => {
+          if (state.otpDigits.join('').length !== 6) {
+            state.loginError = 'Enter all 6 digits (or tap Fill 123456).';
+            renderAll();
+            return;
+          }
+          state.loginError = '';
+          state.loginStep = 'name';
+          renderAll();
+        };
+        window.resendOtp = () => {
+          startOtpTimer();
+          showToast('New OTP sent');
+          renderAll();
+        };
+        window.finishWelcome = () => {
+          if (!state.fullName.trim()) {
+            state.fullName = 'Ananya Roy';
+          }
+          state.screen = 'home';
+          showToast(`Welcome, ${state.fullName}!`);
+          renderAll();
+        };
+
+        window.checkPincode = () => {
+          const a = AREAS[state.pincodeInput];
+          if (!a) {
+            state.pincodeError = 'Try 700091, 700001, 700064, or 700156';
+            renderAll();
+            return;
+          }
+          state.pincodeError = '';
+          state.pincode = a.pincode;
+          state.pincodeOpen = false;
+          showToast(`Serving ${a.name} (${a.pincode})`);
+          renderAll();
+        };
+        window.pickPincode = (pin) => {
+          state.pincode = pin;
+          state.pincodeInput = pin;
+          state.pincodeError = '';
+          state.pincodeOpen = false;
+          showToast(`Area: ${AREAS[pin].name}`);
+          renderAll();
+        };
+        window.onSearchInput = (val) => {
+          state.searchQuery = val;
+          renderAll();
+          const el = document.getElementById('home-search-input');
+          if (el) {
+            el.focus();
+            el.setSelectionRange(val.length, val.length);
+          }
+        };
+        window.clearSearch = () => {
+          state.searchQuery = '';
+          renderAll();
+        };
+        window.setCategory = (id) => {
+          state.selectedCategory = id;
+          renderAll();
+        };
+
+        window.openServiceDetail = (id) => {
+          const svc = getService(id);
+          state.detailServiceId = svc.id;
+          const existing = state.cart.find((c) => c.serviceId === svc.id);
+          state.detailVariantId = existing ? existing.variantId : svc.variants[0].id;
+          state.detailAddonIds = existing ? [...existing.addonIds] : [];
+          state.openFaq = 0;
+          if (state.viewport === 'mobile') state.detailModalOpen = true;
+          renderAll();
+        };
+        window.closeModal = () => {
+          state.detailModalOpen = false;
+          state.addAddrOpen = false;
+          state.customModalHtml = null;
+          if (state.screen === 'detail') state.screen = 'home';
+          renderAll();
+        };
+        window.selectVariant = (id) => {
+          state.detailVariantId = id;
+          renderAll();
+        };
+        window.toggleAddon = (id) => {
+          state.detailAddonIds = state.detailAddonIds.includes(id)
+            ? state.detailAddonIds.filter((x) => x !== id)
+            : [...state.detailAddonIds, id];
+          renderAll();
+        };
+        window.toggleFaq = (idx) => {
+          state.openFaq = state.openFaq === idx ? -1 : idx;
+          renderAll();
+        };
+        window.toggleDetailInCart = () => {
+          const svc = getService(state.detailServiceId);
+          if (inCart(svc.id)) {
+            state.cart = state.cart.filter((c) => c.serviceId !== svc.id);
+            showToast('Removed from cart');
+          } else {
+            state.cart = [
+              {
+                serviceId: svc.id,
+                variantId: state.detailVariantId,
+                addonIds: [...state.detailAddonIds],
+              },
+            ];
+            showToast(`${svc.name} added`);
+          }
+          renderAll();
+        };
+        window.bookFromDetail = () => {
+          const svc = getService(state.detailServiceId);
+          state.cart = [
+            {
+              serviceId: svc.id,
+              variantId: state.detailVariantId,
+              addonIds: [...state.detailAddonIds],
+            },
+          ];
+          state.detailModalOpen = false;
+          state.screen = 'cart';
+          renderAll();
+        };
+        window.quickToggleCart = (id) => {
+          const svc = getService(id);
+          if (inCart(id)) {
+            state.cart = state.cart.filter((c) => c.serviceId !== id);
+            showToast('Removed from cart');
+          } else {
+            state.cart = [{ serviceId: svc.id, variantId: svc.variants[0].id, addonIds: [] }];
+            showToast(`${svc.name} added`);
+          }
+          renderAll();
+        };
+        window.quickBook = (id) => {
+          if (!inCart(id)) {
+            const svc = getService(id);
+            state.cart = [{ serviceId: svc.id, variantId: svc.variants[0].id, addonIds: [] }];
+          }
+          state.screen = 'cart';
+          renderAll();
+        };
+
+        window.customizeCartItem = (id) => {
+          if (state.viewport === 'tablet') {
+            state.screen = 'home';
+          }
+          openServiceDetail(id);
+        };
+        window.removeCartItem = (idx) => {
+          state.cart.splice(idx, 1);
+          showToast('Removed');
+          renderAll();
+        };
+        window.openAddAddressModal = () => {
+          state.addAddrOpen = true;
+          renderAll();
+        };
+        window.saveNewAddr = () => {
+          const addr = {
+            id: 'addr-' + Date.now(),
+            label: state.newAddr.label,
+            house: state.newAddr.house.trim() || 'Block AQ, House 12',
+            street: state.newAddr.street.trim() || 'Salt Lake Sector V, Kolkata',
+            pincode: /^\d{6}$/.test(state.newAddr.pincode) ? state.newAddr.pincode : '700091',
+            isDefault: false,
+          };
+          state.addresses.push(addr);
+          state.selectedAddressId = addr.id;
+          state.addAddrOpen = false;
+          showToast('Address saved');
+          renderAll();
+        };
+        window.selectCartDate = (num) => {
+          state.selectedDateNum = num;
+          const first = (SLOTS_BY_DATE[num] || []).find((s) => s.left > 0);
+          state.selectedSlotId = first ? first.id : null;
+          state.slotConfirmed = false;
+          renderAll();
+        };
+        window.selectCartSlot = (id) => {
+          state.selectedSlotId = id;
+          state.slotConfirmed = false;
+          renderAll();
+        };
+        window.confirmSlot = () => {
+          state.slotConfirmed = true;
+          showToast('Timeslot confirmed');
+          renderAll();
+        };
+
+        window.placeBooking = () => {
+          const pro =
+            state.selectedProviderId === 'auto'
+              ? PROVIDERS[0]
+              : PROVIDERS.find((p) => p.id === state.selectedProviderId) || PROVIDERS[0];
+          const p = calcCartPricing(state.selectedProviderId === 'auto' ? null : pro);
+          state.checkoutDone = { code: 'PRS-8429', otp: '4821', total: p.total, proName: pro.name };
+          showToast('Booking PRS-8429 confirmed!');
+          renderAll();
+        };
+
+        window.openBooking = (id) => {
+          state.selectedBookingId = id;
+          if (state.viewport === 'mobile') state.screen = 'bookingDetail';
+          renderAll();
+        };
+        window.setContractState = (st) => {
+          const b =
+            state.bookings.find((x) => x.id === state.selectedBookingId) || state.bookings[0];
+          b.status = st;
+          renderAll();
+        };
+        window.respondExtra = (bId, exId, decision) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          const ex = b && b.extras.find((e) => e.id === exId);
+          if (ex) ex.status = decision;
+          showToast(
+            decision === 'approved' ? 'Extra work approved & bill updated' : 'Extra work rejected',
+          );
+          renderAll();
+        };
+        window.confirmBookingPay = (bId, method) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          if (b) {
+            b.paymentConfirmed = {
+              method,
+              ref: 'TXN-' + Math.floor(100000 + Math.random() * 900000),
+            };
+            showToast(`Payment confirmed via ${method.toUpperCase()}`);
+            renderAll();
+          }
+        };
+        window.bToggleInv = (bId) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          if (b) {
+            b.invoiceOpen = !b.invoiceOpen;
+            renderAll();
+          }
+        };
+        window.submitRating = (bId) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          if (b) {
+            b.rating = {
+              serviceStars: state.ratingDraft.serviceStars,
+              proStars: state.ratingDraft.proStars,
+            };
+            showToast('Thank you for your review!');
+            renderAll();
+          }
+        };
+
+        window.openSosModal = (bId) => {
+          state.customModalHtml = `
+          <div class="space-y-3">
+            <div class="flex items-center gap-2.5">
+              ${simpleIcon('sos', '#D93838', 24)}
+              <div>
+                <h3 class="text-base font-bold text-[#1B1D21]">SOS Safety Alert</h3>
+                <p class="text-xs text-[#8F92A1]">24×7 Pariseva Safety Desk</p>
+              </div>
+            </div>
+            <p class="text-xs text-[#4A4D57]">Your live location and partner details will be escalated immediately.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="closeModal()" class="shifty-btn shifty-btn-sm shifty-btn-soft">Cancel</button>
+              <button onclick="triggerSos('${bId}')" class="shifty-btn shifty-btn-sm shifty-btn-danger-solid">Send SOS Now</button>
+            </div>
+          </div>
+        `;
+          renderAll();
+        };
+        window.triggerSos = (bId) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          if (b) b.sos = { id: 'SOS-904' };
+          state.customModalHtml = null;
+          showToast('SOS Alert sent (SOS-904)');
+          renderAll();
+        };
+        window.openPhotoModal = (kind) => {
+          const isBefore = kind === 'before';
+          state.customModalHtml = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${isBefore ? 'bg-[#F6F6F6] text-[#1B1D21]' : 'bg-[#EDF9F0] text-[#2F855A]'}">${isBefore ? 'BEFORE SERVICE' : 'AFTER SERVICE'}</span>
+              <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#F6F6F6] font-bold border-0 cursor-pointer">✕</button>
+            </div>
+            <div class="h-44 rounded-[20px] ${isBefore ? 'bg-[#DCE0E6]' : 'bg-[#C6F0D0]'} flex items-center justify-center text-sm font-bold text-[#1B1D21]">
+              ${isBefore ? 'Indoor Coil Dust Inspection' : 'Foam-Jet Rinsed & Sanitized'}
+            </div>
+            <p class="text-xs text-[#8F92A1]">Timestamp verified inside Pariseva Partner App</p>
+          </div>
+        `;
+          renderAll();
+        };
+        window.openRescheduleModal = (bId) => {
+          state.customModalHtml = `
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-[#1B1D21]">Reschedule Booking</h3>
+            <button onclick="applyResched('${bId}','Fri, 18 Dec','04:00 PM')" class="w-full p-3.5 rounded-[16px] bg-[#F6F6F6] text-left text-xs font-bold text-[#1B1D21] border-0 cursor-pointer">Fri, 18 Dec · 04:00 PM (3 slots)</button>
+            <button onclick="applyResched('${bId}','Sat, 19 Dec','10:00 AM')" class="w-full p-3.5 rounded-[16px] bg-[#F6F6F6] text-left text-xs font-bold text-[#1B1D21] border-0 cursor-pointer">Sat, 19 Dec · 10:00 AM (5 slots)</button>
+            <button onclick="closeModal()" class="shifty-btn shifty-btn-sm shifty-btn-soft w-full">Close</button>
+          </div>
+        `;
+          renderAll();
+        };
+        window.applyResched = (bId, d, tm) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          if (b) {
+            b.slotDate = d;
+            b.slotTime = tm;
+          }
+          state.customModalHtml = null;
+          showToast(`Rescheduled to ${d} · ${tm}`);
+          renderAll();
+        };
+        window.openCancelModal = (bId) => {
+          state.customModalHtml = `
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-[#1B1D21]">Cancel Booking?</h3>
+            <p class="text-xs text-[#8F92A1]">Free cancellation up to 2 hours before your slot.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="closeModal()" class="shifty-btn shifty-btn-sm shifty-btn-soft">Keep</button>
+              <button onclick="applyCancel('${bId}')" class="shifty-btn shifty-btn-sm shifty-btn-danger-solid">Confirm Cancel</button>
+            </div>
+          </div>
+        `;
+          renderAll();
+        };
+        window.applyCancel = (bId) => {
+          const b = state.bookings.find((x) => x.id === bId);
+          if (b) b.status = 'cancelled';
+          state.customModalHtml = null;
+          showToast('Booking cancelled');
+          renderAll();
+        };
+
+        window.openNotifications = () => {
+          state.screen = 'support';
+          state.supportSubTab = 'notifications';
+          renderAll();
+        };
+        window.markRead = (id) => {
+          const n = state.notifications.find((x) => x.id === id);
+          if (n) n.read = true;
+          renderAll();
+        };
+        window.createTicket = () => {
+          if (state.ticketDraft.subject.trim().length < 3) {
+            showToast('Enter a short ticket subject');
+            return;
+          }
+          state.tickets.unshift({
+            id: 't-' + Date.now(),
+            subject: state.ticketDraft.subject.trim(),
+            category: state.ticketDraft.category,
+            status: 'open',
+            bookingCode: state.ticketDraft.bookingCode,
+            createdAt: 'Just now',
+            messages: [
+              {
+                sender: 'customer',
+                body: state.ticketDraft.message.trim() || state.ticketDraft.subject.trim(),
+                at: 'Just now',
+              },
+            ],
+          });
+          state.ticketDraft.subject = '';
+          state.ticketDraft.message = '';
+          showToast('Support ticket created');
+          renderAll();
+        };
+        window.sendReply = (id) => {
+          const inp = document.getElementById(`reply-${id}`);
+          const txt = inp ? inp.value.trim() : '';
+          if (!txt) return;
+          const tk = state.tickets.find((x) => x.id === id);
+          if (tk) tk.messages.push({ sender: 'customer', body: txt, at: 'Just now' });
+          showToast('Reply sent');
+          renderAll();
+        };
+
+        window.logoutDemo = () => {
+          state.loginStep = 'phone';
+          state.otpDigits = ['', '', '', '', '', ''];
+          state.screen = 'login';
+          showToast('Signed out');
+          renderAll();
+        };
+
+        window.sysBack = () => {
+          if (state.detailModalOpen || state.addAddrOpen || state.customModalHtml) closeModal();
+          else if (state.screen === 'bookingDetail') goScreen('bookings');
+          else if (state.screen === 'checkout') goScreen('cart');
+          else if (state.screen === 'cart') goScreen('home');
+          else showToast('System Back');
+        };
+
+        window.resetDemo = () => {
+          const vp = state.viewport;
+          const scr = state.screen;
+          const nav = state.navMode;
+          state = makeInitialState();
+          state.viewport = vp;
+          state.screen = scr;
+          state.navMode = nav;
+          if (scr === 'detail' && vp === 'mobile') state.detailModalOpen = true;
+          showToast('Demo reset');
+          renderAll();
+        };
+
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>

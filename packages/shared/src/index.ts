@@ -7,4 +7,5 @@ export * from './engagement.js';
 export * from './errors.js';
 export * from './finance.js';
 export * from './health.js';
+export * from './icons.js';
 export * from './provider.js';

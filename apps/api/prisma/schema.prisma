@@ -176,9 +176,10 @@ model ProviderProfile {
   documents     ProviderDocument[]
   bankAccount   ProviderBankAccount?
   statusHistory ProviderStatusHistory[]
-  serviceAreas  ProviderServiceArea[]
-  categories    ProviderCategory[]
-  checks        ProviderCheck[]
+  serviceAreas     ProviderServiceArea[]
+  categories       ProviderCategory[]
+  serviceOfferings ProviderServiceOffering[]
+  checks           ProviderCheck[]
   availability  ProviderAvailability?
   lastLocation  ProviderLastLocation?
   stats         ProviderStats?
@@ -330,13 +331,16 @@ model Service {
   durationMinutes     Int      @default(60) @map("duration_minutes")
   gstRateBps          Int      @default(1800) @map("gst_rate_bps")
   visitingChargePaise Int      @default(0) @map("visiting_charge_paise")
+  minPricePaise       Int?     @map("min_price_paise")
+  maxPricePaise       Int?     @map("max_price_paise")
   isActive            Boolean  @default(true) @map("is_active")
 
-  category     Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  options      ServiceOption[]
-  prices       ServicePrice[]
-  bookingItems BookingItem[]
-  checklists   Checklist[]
+  category          Category                  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  options           ServiceOption[]
+  prices            ServicePrice[]
+  providerOfferings ProviderServiceOffering[]
+  bookingItems      BookingItem[]
+  checklists        Checklist[]
 
   @@index([categoryId, isActive])
   @@map("services")
@@ -510,6 +514,24 @@ model ProviderCategory {
   @@id([providerId, categoryId])
   @@index([categoryId])
   @@map("provider_categories")
+}
+
+model ProviderServiceOffering {
+  id                    String   @id @default(uuid()) @db.Uuid
+  providerId            String   @map("provider_id") @db.Uuid
+  serviceId             String   @map("service_id") @db.Uuid
+  customPricePaise      Int      @map("custom_price_paise")
+  customDurationMinutes Int?     @map("custom_duration_minutes")
+  customNotes           String?  @map("custom_notes")
+  isActive              Boolean  @default(true) @map("is_active")
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  provider ProviderProfile @relation(fields: [providerId], references: [userId], onDelete: Cascade)
+  service  Service         @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, serviceId])
+  @@index([serviceId, isActive])
+  @@map("provider_service_offerings")
 }
 
 model DeviceToken {

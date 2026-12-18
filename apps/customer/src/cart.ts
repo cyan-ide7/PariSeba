@@ -1,4 +1,4 @@
-import { ServiceDetail, ServiceDetailSchema } from '@pariseva/shared';
+import { AvailableProviderSummary, ServiceDetail, ServiceDetailSchema } from '@pariseva/shared';
 
 export interface CartItem {
   service: ServiceDetail;
@@ -25,7 +25,7 @@ export interface CustomerCartState {
 
 export interface AddToCartInput {
   service: ServiceDetail;
-  quantity: number;
+  quantity?: number;
   selectedOptionIds: readonly string[];
   areaId?: string | null;
   addedAt?: string;
@@ -42,10 +42,12 @@ export interface CartCheckoutPricingSummary {
   totalPaise: number;
 }
 
-function clampCartQuantity(quantity: number): number {
-  const safe = Number.isFinite(quantity) ? Math.floor(quantity) : 1;
-  return Math.max(1, Math.min(20, safe));
-}
+export type ProviderPricingContext = Pick<
+  AvailableProviderSummary,
+  'estimatedSubtotalPaise' | 'serviceOfferings'
+>;
+
+const SINGLE_SERVICE_QUANTITY = 1;
 
 /**
  * Normalizes option IDs to a deduplicated, deterministic sorted list.
@@ -81,7 +83,14 @@ export function clearCartState(): CustomerCartState {
 }
 
 /**
- * Adds a service item to the cart, enforcing a single service category per booking.
+ * Checks whether a service ID is currently present in the cart.
+ */
+export function isServiceInCart(cart: CustomerCartState, serviceId: string): boolean {
+  return cart.items.some((item) => item.service.id === serviceId);
+}
+
+/**
+ * Adds a single service item (quantity = 1) to the cart idempotently, enforcing one category per booking.
  */
 export function addItemToCart(cart: CustomerCartState, input: AddToCartInput): AddToCartResult {
   if (cart.items.length > 0 && cart.categoryId && cart.categoryId !== input.service.categoryId) {
@@ -94,7 +103,6 @@ export function addItemToCart(cart: CustomerCartState, input: AddToCartInput): A
 
   const normalizedOptions = normalizeCartOptionIds(input.selectedOptionIds);
   const targetKey = getCartItemKey(input.service.id, normalizedOptions);
-  const addQty = clampCartQuantity(input.quantity);
 
   let matched = false;
   const nextItems = cart.items.map((item) => {
@@ -105,14 +113,14 @@ export function addItemToCart(cart: CustomerCartState, input: AddToCartInput): A
     return {
       ...item,
       service: input.service,
-      quantity: Math.min(20, item.quantity + addQty),
+      quantity: SINGLE_SERVICE_QUANTITY,
     };
   });
 
   if (!matched) {
     nextItems.push({
       service: input.service,
-      quantity: addQty,
+      quantity: SINGLE_SERVICE_QUANTITY,
       selectedOptionIds: normalizedOptions,
       addedAt: input.addedAt ?? new Date().toISOString(),
     });
@@ -136,7 +144,7 @@ export function addItemToCart(cart: CustomerCartState, input: AddToCartInput): A
 }
 
 /**
- * Replaces the cart with a single item from a newly selected category.
+ * Replaces the cart with a single service item (quantity = 1) from a newly selected category.
  */
 export function replaceCartWithItem(input: AddToCartInput): CustomerCartState {
   return {
@@ -145,7 +153,7 @@ export function replaceCartWithItem(input: AddToCartInput): CustomerCartState {
     items: [
       {
         service: input.service,
-        quantity: clampCartQuantity(input.quantity),
+        quantity: SINGLE_SERVICE_QUANTITY,
         selectedOptionIds: normalizeCartOptionIds(input.selectedOptionIds),
         addedAt: input.addedAt ?? new Date().toISOString(),
       },
@@ -155,7 +163,7 @@ export function replaceCartWithItem(input: AddToCartInput): CustomerCartState {
 }
 
 /**
- * Updates the quantity of an existing cart item; removes the item if quantity <= 0.
+ * Keeps an existing cart item at quantity = 1 or removes it when nextQuantity <= 0.
  */
 export function updateCartItemQuantity(
   cart: CustomerCartState,
@@ -165,9 +173,8 @@ export function updateCartItemQuantity(
   if (!Number.isFinite(nextQuantity) || nextQuantity <= 0) {
     return removeCartItem(cart, itemKey);
   }
-  const safeQuantity = clampCartQuantity(nextQuantity);
   const nextItems = cart.items.map((item) =>
-    matchesCartItem(item, itemKey) ? { ...item, quantity: safeQuantity } : item,
+    matchesCartItem(item, itemKey) ? { ...item, quantity: SINGLE_SERVICE_QUANTITY } : item,
   );
   return {
     ...cart,
@@ -176,7 +183,7 @@ export function updateCartItemQuantity(
 }
 
 /**
- * Removes an item from the cart and resets category/slot metadata when the cart becomes empty.
+ * Removes an item from the cart by item key or service ID and resets metadata when empty.
  */
 export function removeCartItem(cart: CustomerCartState, itemKey: string): CustomerCartState {
   const nextItems = cart.items.filter((item) => !matchesCartItem(item, itemKey));
@@ -187,6 +194,16 @@ export function removeCartItem(cart: CustomerCartState, itemKey: string): Custom
     ...cart,
     items: nextItems,
   };
+}
+
+/**
+ * Removes all entries for a given service ID from the cart.
+ */
+export function removeServiceFromCart(
+  cart: CustomerCartState,
+  serviceId: string,
+): CustomerCartState {
+  return removeCartItem(cart, serviceId);
 }
 
 /**
@@ -228,7 +245,7 @@ export function updateCartItemsAreaPricing(
   }
   const nextItems = cart.items.map((item) => {
     const refreshed = detailsByServiceId.get(item.service.id);
-    return refreshed ? { ...item, service: refreshed } : item;
+    return refreshed ? { ...item, service: refreshed, quantity: SINGLE_SERVICE_QUANTITY } : item;
   });
   const keepSlot =
     cart.confirmedSlot !== null && cart.confirmedSlot.areaId === areaId ? cart.confirmedSlot : null;
@@ -241,35 +258,99 @@ export function updateCartItemsAreaPricing(
 }
 
 /**
- * Returns total unit count across all items in the cart.
+ * Returns total selected service count in the cart (1 per service item).
  */
 export function getCartItemCount(cart: CustomerCartState): number {
-  return cart.items.reduce((sum, item) => sum + Math.max(0, Math.floor(item.quantity)), 0);
+  return cart.items.length;
 }
 
-/**
- * Calculates unit price in whole paise for a single cart item including selected options.
- */
-export function calculateCartItemUnitPaise(
+function getCartItemOptionDeltaPaise(
   item: Pick<CartItem, 'service' | 'selectedOptionIds'>,
 ): number {
-  const basePrice = Math.max(0, item.service.areaPricePaise ?? 0);
   const selectedSet = new Set(item.selectedOptionIds);
-  const optionDelta = item.service.options.reduce(
+  return item.service.options.reduce(
     (sum, opt) => (selectedSet.has(opt.id) ? sum + opt.priceDeltaPaise : sum),
     0,
   );
+}
+
+/**
+ * Calculates single-service price in whole paise including selected options and optional partner base override.
+ */
+export function calculateCartItemUnitPaise(
+  item: Pick<CartItem, 'service' | 'selectedOptionIds'>,
+  customBasePricePaise?: number | null,
+): number {
+  const fallbackBase =
+    item.service.areaPricePaise ??
+    item.service.minPartnerPricePaise ??
+    item.service.minPricePaise ??
+    0;
+  const basePrice = Math.max(0, customBasePricePaise ?? fallbackBase);
+  const optionDelta = getCartItemOptionDeltaPaise(item);
   return Math.max(0, basePrice + optionDelta);
+}
+
+/**
+ * Resolves per-item prices for a cart, applying a selected partner's custom offerings when present.
+ */
+export function resolveCartLinePaiseList(
+  cart: CustomerCartState,
+  selectedProvider?: ProviderPricingContext | null,
+): number[] {
+  const offerings = selectedProvider?.serviceOfferings;
+  if (offerings && offerings.length > 0) {
+    const byServiceId = new Map(offerings.map((o) => [o.serviceId, o.customPricePaise]));
+    return cart.items.map((item) =>
+      calculateCartItemUnitPaise(item, byServiceId.get(item.service.id) ?? null),
+    );
+  }
+
+  if (
+    selectedProvider &&
+    typeof selectedProvider.estimatedSubtotalPaise === 'number' &&
+    Number.isFinite(selectedProvider.estimatedSubtotalPaise) &&
+    cart.items.length > 0
+  ) {
+    const standardLines = cart.items.map((item) => calculateCartItemUnitPaise(item));
+    const totalOptionDelta = cart.items.reduce(
+      (sum, item) => sum + getCartItemOptionDeltaPaise(item),
+      0,
+    );
+    const targetSubtotal = Math.max(
+      0,
+      Math.round(selectedProvider.estimatedSubtotalPaise) + totalOptionDelta,
+    );
+
+    if (cart.items.length === 1) {
+      return [targetSubtotal];
+    }
+
+    const standardTotal = standardLines.reduce((sum, val) => sum + val, 0);
+    let allocated = 0;
+    return cart.items.map((_, index) => {
+      if (index === cart.items.length - 1) {
+        return Math.max(0, targetSubtotal - allocated);
+      }
+      const share =
+        standardTotal > 0 ? standardLines[index]! / standardTotal : 1 / cart.items.length;
+      const value = Math.round(targetSubtotal * share);
+      allocated += value;
+      return value;
+    });
+  }
+
+  return cart.items.map((item) => calculateCartItemUnitPaise(item));
 }
 
 /**
  * Calculates the pre-tax, pre-discount subtotal across all cart items in whole paise.
  */
-export function calculateCartSubtotalPaise(cart: CustomerCartState): number {
-  return cart.items.reduce(
-    (sum, item) => sum + calculateCartItemUnitPaise(item) * clampCartQuantity(item.quantity),
-    0,
-  );
+export function calculateCartSubtotalPaise(
+  cart: CustomerCartState,
+  selectedProvider?: ProviderPricingContext | null,
+): number {
+  return resolveCartLinePaiseList(cart, selectedProvider).reduce((sum, line) => sum + line, 0);
 }
 
 /**
@@ -290,17 +371,21 @@ export function isConfirmedSlotValid(cart: CustomerCartState): boolean {
 }
 
 /**
- * Computes multi-item cart checkout pricing matching backend booking totals.
+ * Computes multi-item cart checkout pricing matching backend booking totals, with optional partner pricing.
  */
-export function calculateCartCheckoutPricing(cart: CustomerCartState): CartCheckoutPricingSummary {
-  const subtotalPaise = calculateCartSubtotalPaise(cart);
+export function calculateCartCheckoutPricing(
+  cart: CustomerCartState,
+  selectedProvider?: ProviderPricingContext | null,
+): CartCheckoutPricingSummary {
+  const lineTotals = resolveCartLinePaiseList(cart, selectedProvider);
+  const subtotalPaise = lineTotals.reduce((sum, line) => sum + line, 0);
   const visitingChargePaise = cart.items.reduce(
     (max, item) => Math.max(max, Math.max(0, Math.round(item.service.visitingChargePaise))),
     0,
   );
 
-  const gstPaise = cart.items.reduce((sum, item) => {
-    const lineTotal = calculateCartItemUnitPaise(item) * clampCartQuantity(item.quantity);
+  const gstPaise = cart.items.reduce((sum, item, idx) => {
+    const lineTotal = lineTotals[idx] ?? 0;
     const proportion = subtotalPaise > 0 ? lineTotal / subtotalPaise : 0;
     const taxableShare = Math.round((subtotalPaise + visitingChargePaise) * proportion);
     return sum + Math.round((taxableShare * item.service.gstRateBps) / 10000);
@@ -342,7 +427,7 @@ function parseConfirmedSlot(raw: unknown): ConfirmedTimeslot | null {
 }
 
 /**
- * Parses and validates serialized cart JSON into a safe CustomerCartState.
+ * Parses and validates serialized cart JSON into a safe CustomerCartState with quantity normalized to 1.
  */
 export function parseStoredCartJson(raw: string | null): CustomerCartState {
   if (!raw) {
@@ -366,10 +451,6 @@ export function parseStoredCartJson(raw: string | null): CustomerCartState {
       if (!serviceCheck.success) {
         continue;
       }
-      const quantity =
-        typeof itemObj.quantity === 'number' && Number.isFinite(itemObj.quantity)
-          ? Math.max(1, Math.min(20, Math.floor(itemObj.quantity)))
-          : 1;
       const selectedOptionIds = Array.isArray(itemObj.selectedOptionIds)
         ? itemObj.selectedOptionIds.filter((id): id is string => typeof id === 'string')
         : [];
@@ -380,7 +461,7 @@ export function parseStoredCartJson(raw: string | null): CustomerCartState {
 
       items.push({
         service: serviceCheck.data,
-        quantity,
+        quantity: SINGLE_SERVICE_QUANTITY,
         selectedOptionIds: normalizeCartOptionIds(selectedOptionIds),
         addedAt,
       });

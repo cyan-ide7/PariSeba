@@ -1,7 +1,7 @@
 import { ParisevaApiClient } from '@pariseva/shared';
 import { PartnerTranslations } from './i18n';
 
-export type PartnerTab = 'jobs' | 'schedule' | 'earnings' | 'profile';
+export type PartnerTab = 'jobs' | 'services' | 'schedule' | 'earnings' | 'profile';
 
 export type RunAuthenticatedFn = <T>(
   operation: (client: ParisevaApiClient, accessToken: string) => Promise<T>,

@@ -15,12 +15,12 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   addItemToCart,
   AddToCartInput,
@@ -31,12 +31,19 @@ import {
   CustomerCartState,
   getCartItemCount,
   removeCartItem,
+  removeServiceFromCart,
   replaceCartWithItem,
   setCartConfirmedSlot,
-  updateCartItemQuantity,
   updateCartItemsAreaPricing,
 } from './src/cart';
 import { getCustomerApiUrl } from './src/config';
+import {
+  confirmFirebasePhoneOtp,
+  type FirebaseConfirmationHandle,
+  isFirebaseOtpEnvEnabled,
+  mapFirebaseAuthError,
+  requestFirebasePhoneOtp,
+} from './src/firebaseAuth';
 import {
   buildProfileUpdatePayload,
   CustomerScreen,
@@ -56,6 +63,7 @@ import {
 } from './src/helpers';
 import { getTranslations } from './src/i18n';
 import { syncPushDeviceToken } from './src/push';
+import { useResponsiveLayout } from './src/responsive';
 import { BookingsScreen } from './src/screens/BookingsScreen';
 import { CartScreen } from './src/screens/CartScreen';
 import { CheckoutScreen } from './src/screens/CheckoutScreen';
@@ -82,7 +90,8 @@ import {
   WelcomeNameView,
 } from './src/views';
 
-export default function App() {
+function CustomerAppContent() {
+  const insets = useSafeAreaInsets();
   const apiUrl = getCustomerApiUrl();
   const [booting, setBooting] = useState(true);
   const [screen, setScreen] = useState<CustomerScreen>('login');
@@ -104,6 +113,10 @@ export default function App() {
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [firebasePhoneEnabled, setFirebasePhoneEnabled] = useState<boolean>(() =>
+    isFirebaseOtpEnvEnabled(),
+  );
+  const firebaseConfirmationRef = useRef<FirebaseConfirmationHandle | null>(null);
 
   const [welcomeName, setWelcomeName] = useState('');
   const [welcomeBusy, setWelcomeBusy] = useState(false);
@@ -129,6 +142,7 @@ export default function App() {
   const toastIdRef = useRef(0);
 
   const t = getTranslations(language);
+  const layout = useResponsiveLayout();
 
   const showToast = useCallback<ShowToastFn>((type, text) => {
     const nextId = ++toastIdRef.current;
@@ -170,8 +184,15 @@ export default function App() {
   const checkHealth = useCallback(async () => {
     setHealthError(null);
     try {
-      const result = await createClient().getHealth();
+      const client = createClient();
+      const [result, authConfig] = await Promise.all([
+        client.getHealth(),
+        client.getAuthConfig().catch(() => null),
+      ]);
       setHealth(result);
+      if (authConfig) {
+        setFirebasePhoneEnabled(authConfig.firebasePhoneAuthEnabled);
+      }
     } catch (err) {
       setHealth(null);
       setHealthError(err instanceof Error ? err.message : 'Unable to reach backend');
@@ -361,20 +382,36 @@ export default function App() {
 
     setAuthBusy(true);
     try {
-      const response = await createClient().requestOtp({
-        phone: phoneCheck.phone,
-        role: 'customer',
-      });
-      setNormalizedPhone(phoneCheck.phone);
-      setOtpSent(true);
-      setOtpInput('');
-      setCooldownSeconds(response.resendCooldownSeconds);
+      if (firebasePhoneEnabled) {
+        const confirmation = await requestFirebasePhoneOtp(phoneCheck.phone, {
+          platformOs: Platform.OS,
+        });
+        firebaseConfirmationRef.current = confirmation;
+        setNormalizedPhone(phoneCheck.phone);
+        setOtpSent(true);
+        setOtpInput('');
+        setCooldownSeconds(30);
+      } else {
+        const response = await createClient().requestOtp({
+          phone: phoneCheck.phone,
+          role: 'customer',
+        });
+        firebaseConfirmationRef.current = null;
+        setNormalizedPhone(phoneCheck.phone);
+        setOtpSent(true);
+        setOtpInput('');
+        setCooldownSeconds(response.resendCooldownSeconds);
+      }
     } catch (err) {
-      setAuthError(extractErrorMessage(err, t.genericError));
+      setAuthError(
+        firebasePhoneEnabled
+          ? mapFirebaseAuthError(err, t.genericError)
+          : extractErrorMessage(err, t.genericError),
+      );
     } finally {
       setAuthBusy(false);
     }
-  }, [createClient, phoneInput, t, termsAccepted]);
+  }, [createClient, firebasePhoneEnabled, phoneInput, t, termsAccepted]);
 
   const handleVerifyOtp = useCallback(async () => {
     setAuthError(null);
@@ -392,12 +429,27 @@ export default function App() {
 
     setAuthBusy(true);
     try {
-      const verifyResult = await createClient().verifyOtp({
-        phone: phoneCheck.phone,
-        otp: otpCheck.otp,
-        role: 'customer',
-        preferredLanguage: language,
-      });
+      let verifyResult;
+      if (firebasePhoneEnabled) {
+        const confirmation = firebaseConfirmationRef.current;
+        if (!confirmation) {
+          throw new Error('Please request a new Firebase OTP first.');
+        }
+        const idToken = await confirmFirebasePhoneOtp(confirmation, otpCheck.otp);
+        verifyResult = await createClient().verifyFirebaseAuth({
+          idToken,
+          role: 'customer',
+          preferredLanguage: language,
+        });
+        firebaseConfirmationRef.current = null;
+      } else {
+        verifyResult = await createClient().verifyOtp({
+          phone: phoneCheck.phone,
+          otp: otpCheck.otp,
+          role: 'customer',
+          preferredLanguage: language,
+        });
+      }
 
       const nextTokens: AuthTokensResponse = {
         accessToken: verifyResult.accessToken,
@@ -437,7 +489,11 @@ export default function App() {
       setScreen(nextScreen);
     } catch (err) {
       if (!(err instanceof SessionExpiredError)) {
-        setAuthError(extractErrorMessage(err, t.genericError));
+        setAuthError(
+          firebasePhoneEnabled
+            ? mapFirebaseAuthError(err, extractErrorMessage(err, t.genericError))
+            : extractErrorMessage(err, t.genericError),
+        );
       }
     } finally {
       setAuthBusy(false);
@@ -445,6 +501,7 @@ export default function App() {
   }, [
     applyMeToForm,
     createClient,
+    firebasePhoneEnabled,
     language,
     normalizedPhone,
     otpInput,
@@ -644,16 +701,17 @@ export default function App() {
     [language, showToast, t.addedToCartToast, updateCart],
   );
 
-  const handleUpdateCartQuantity = useCallback(
-    (itemKey: string, nextQuantity: number) => {
-      updateCart(updateCartItemQuantity(cart, itemKey, nextQuantity));
-    },
-    [cart, updateCart],
-  );
-
   const handleRemoveCartItem = useCallback(
     (itemKey: string) => {
       updateCart(removeCartItem(cart, itemKey));
+      showToast('info', t.removedFromCartToast);
+    },
+    [cart, showToast, t.removedFromCartToast, updateCart],
+  );
+
+  const handleRemoveServiceFromCart = useCallback(
+    (serviceId: string) => {
+      updateCart(removeServiceFromCart(cart, serviceId));
       showToast('info', t.removedFromCartToast);
     },
     [cart, showToast, t.removedFromCartToast, updateCart],
@@ -707,179 +765,206 @@ export default function App() {
     isSignedInMain && !checkoutOpen && activeTab === 'home' && cart.items.length > 0;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            isSignedInMain ? styles.scrollMain : styles.scrollCentered,
-          ]}
-          keyboardShouldPersistTaps="handled"
+    <View style={styles.safeArea}>
+      <StatusBar style="light" />
+      <TopBar t={t} topInset={Math.max(insets.top, Platform.OS === 'android' ? 24 : 8)} />
+      <View style={styles.sheetBody}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <TopBar t={t} />
-
-          {booting ? (
-            <View style={styles.bootCard}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
-              <Text style={styles.bootText}>{t.loadingSession}</Text>
-            </View>
-          ) : screen === 'welcome' && tokens ? (
-            <WelcomeNameView
-              t={t}
-              fullName={welcomeName}
-              busy={welcomeBusy}
-              error={welcomeError}
-              onChangeFullName={setWelcomeName}
-              onSubmit={() => void handleSubmitWelcomeName()}
-            />
-          ) : isSignedInMain && tokens ? (
-            checkoutOpen && cart.items.length > 0 ? (
-              <CheckoutScreen
+          <ScrollView
+            contentContainerStyle={[
+              styles.scrollContent,
+              {
+                paddingHorizontal: layout.horizontalPadding,
+                paddingBottom: isSignedInMain ? 24 : Math.max(insets.bottom, 16) + 12,
+              },
+              isSignedInMain ? styles.scrollMain : styles.scrollCentered,
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {booting ? (
+              <View style={styles.bootCard}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={styles.bootText}>{t.loadingSession}</Text>
+              </View>
+            ) : screen === 'welcome' && tokens ? (
+              <WelcomeNameView
                 t={t}
-                language={language}
-                cart={cart}
-                runAuthed={(op) => runAuthed(op)}
-                onBack={() => {
-                  setCheckoutOpen(false);
-                  setActiveTab('cart');
-                }}
-                onRefreshAreaPricing={handleRefreshCartAreaPricing}
-                onBookingCreated={handleBookingCreated}
-                onShowToast={showToast}
+                fullName={welcomeName}
+                busy={welcomeBusy}
+                error={welcomeError}
+                onChangeFullName={setWelcomeName}
+                onSubmit={() => void handleSubmitWelcomeName()}
               />
-            ) : activeTab === 'home' ? (
-              <HomeCatalogScreen
-                t={t}
-                language={language}
-                runAuthed={(op) => runAuthed(op)}
-                onAddToCart={handleAddToCart}
-                onReplaceCart={handleReplaceCart}
-                onBookNow={handleBookNow}
-                onShowToast={showToast}
-              />
-            ) : activeTab === 'cart' ? (
-              <CartScreen
-                t={t}
-                language={language}
-                cart={cart}
-                runAuthed={(op) => runAuthed(op)}
-                onUpdateQuantity={handleUpdateCartQuantity}
-                onRemoveItem={handleRemoveCartItem}
-                onAddMoreServices={() => handleSelectTab('home')}
-                onRefreshAreaPricing={handleRefreshCartAreaPricing}
-                onConfirmTimeslot={handleConfirmTimeslot}
-                onProceedToCheckout={() => setCheckoutOpen(true)}
-                onShowToast={showToast}
-              />
-            ) : activeTab === 'bookings' ? (
-              <BookingsScreen
-                t={t}
-                apiUrl={apiUrl}
-                accessToken={tokens.accessToken}
-                initialBookingId={initialBookingId}
-                onClearInitialBookingId={() => setInitialBookingId(null)}
-                runAuthed={(op) => runAuthed(op)}
-                onShowToast={showToast}
-              />
-            ) : activeTab === 'support' ? (
-              <SupportScreen t={t} runAuthed={(op) => runAuthed(op)} />
+            ) : isSignedInMain && tokens ? (
+              checkoutOpen && cart.items.length > 0 ? (
+                <CheckoutScreen
+                  t={t}
+                  language={language}
+                  cart={cart}
+                  runAuthed={(op) => runAuthed(op)}
+                  onBack={() => {
+                    setCheckoutOpen(false);
+                    setActiveTab('cart');
+                  }}
+                  onRefreshAreaPricing={handleRefreshCartAreaPricing}
+                  onBookingCreated={handleBookingCreated}
+                  onShowToast={showToast}
+                />
+              ) : activeTab === 'home' ? (
+                <HomeCatalogScreen
+                  t={t}
+                  language={language}
+                  cart={cart}
+                  runAuthed={(op) => runAuthed(op)}
+                  onAddToCart={handleAddToCart}
+                  onReplaceCart={handleReplaceCart}
+                  onRemoveService={handleRemoveServiceFromCart}
+                  onBookNow={handleBookNow}
+                  onShowToast={showToast}
+                />
+              ) : activeTab === 'cart' ? (
+                <CartScreen
+                  t={t}
+                  language={language}
+                  cart={cart}
+                  runAuthed={(op) => runAuthed(op)}
+                  onRemoveItem={handleRemoveCartItem}
+                  onAddMoreServices={() => handleSelectTab('home')}
+                  onRefreshAreaPricing={handleRefreshCartAreaPricing}
+                  onConfirmTimeslot={handleConfirmTimeslot}
+                  onProceedToCheckout={() => setCheckoutOpen(true)}
+                  onShowToast={showToast}
+                />
+              ) : activeTab === 'bookings' ? (
+                <BookingsScreen
+                  t={t}
+                  apiUrl={apiUrl}
+                  accessToken={tokens.accessToken}
+                  initialBookingId={initialBookingId}
+                  onClearInitialBookingId={() => setInitialBookingId(null)}
+                  runAuthed={(op) => runAuthed(op)}
+                  onShowToast={showToast}
+                />
+              ) : activeTab === 'support' ? (
+                <SupportScreen t={t} runAuthed={(op) => runAuthed(op)} />
+              ) : (
+                <ProfileHomeView
+                  t={t}
+                  displayName={displayName}
+                  phone={me?.user.phone ?? ''}
+                  fullName={fullName}
+                  email={email}
+                  gender={gender}
+                  language={language}
+                  savingProfile={profileBusy}
+                  loggingOut={logoutBusy}
+                  exportingData={exportingData}
+                  deletingAccount={deletingAccount}
+                  dataRequestResult={dataRequestResult}
+                  dpdpError={dpdpError}
+                  error={profileError}
+                  success={profileSuccess}
+                  onChangeFullName={setFullName}
+                  onChangeEmail={setEmail}
+                  onSelectGender={setGender}
+                  onQuickSwitchLanguage={(nextLang) => void handleQuickSwitchLanguage(nextLang)}
+                  onSaveProfile={() => void handleSaveProfile()}
+                  onLogout={() => void handleLogout()}
+                  onRequestDataExport={() => void handleRequestDataExport()}
+                  onRequestAccountDeletion={() => void handleRequestAccountDeletion()}
+                />
+              )
             ) : (
-              <ProfileHomeView
+              <OtpLoginView
                 t={t}
-                displayName={displayName}
-                phone={me?.user.phone ?? ''}
-                fullName={fullName}
-                email={email}
-                gender={gender}
                 language={language}
-                savingProfile={profileBusy}
-                loggingOut={logoutBusy}
-                exportingData={exportingData}
-                deletingAccount={deletingAccount}
-                dataRequestResult={dataRequestResult}
-                dpdpError={dpdpError}
-                error={profileError}
-                success={profileSuccess}
-                onChangeFullName={setFullName}
-                onChangeEmail={setEmail}
-                onSelectGender={setGender}
-                onQuickSwitchLanguage={(nextLang) => void handleQuickSwitchLanguage(nextLang)}
-                onSaveProfile={() => void handleSaveProfile()}
-                onLogout={() => void handleLogout()}
-                onRequestDataExport={() => void handleRequestDataExport()}
-                onRequestAccountDeletion={() => void handleRequestAccountDeletion()}
+                phoneInput={phoneInput}
+                normalizedPhone={normalizedPhone}
+                termsAccepted={termsAccepted}
+                otpInput={otpInput}
+                otpSent={otpSent}
+                cooldownSeconds={cooldownSeconds}
+                busy={authBusy}
+                error={authError}
+                hideDevOtpHint={firebasePhoneEnabled}
+                onSelectLanguage={(nextLang) => void handleSelectLoginLanguage(nextLang)}
+                onChangePhoneInput={setPhoneInput}
+                onToggleTerms={() => setTermsAccepted((prev) => !prev)}
+                onChangeOtpInput={setOtpInput}
+                onRequestOtp={() => void handleRequestOtp()}
+                onVerifyOtp={() => void handleVerifyOtp()}
+                onEditPhone={() => {
+                  firebaseConfirmationRef.current = null;
+                  setOtpSent(false);
+                  setOtpInput('');
+                  setAuthError(null);
+                }}
               />
-            )
-          ) : (
-            <OtpLoginView
+            )}
+
+            <FooterHealthBar
               t={t}
-              language={language}
-              phoneInput={phoneInput}
-              normalizedPhone={normalizedPhone}
-              termsAccepted={termsAccepted}
-              otpInput={otpInput}
-              otpSent={otpSent}
-              cooldownSeconds={cooldownSeconds}
-              busy={authBusy}
-              error={authError}
-              onSelectLanguage={(nextLang) => void handleSelectLoginLanguage(nextLang)}
-              onChangePhoneInput={setPhoneInput}
-              onToggleTerms={() => setTermsAccepted((prev) => !prev)}
-              onChangeOtpInput={setOtpInput}
-              onRequestOtp={() => void handleRequestOtp()}
-              onVerifyOtp={() => void handleVerifyOtp()}
-              onEditPhone={() => {
-                setOtpSent(false);
-                setOtpInput('');
-                setAuthError(null);
-              }}
+              health={health}
+              healthError={healthError}
+              onRefreshHealth={() => void checkHealth()}
             />
-          )}
+          </ScrollView>
 
-          <FooterHealthBar
-            t={t}
-            health={health}
-            healthError={healthError}
-            onRefreshHealth={() => void checkHealth()}
+          {showFloatingCartBar ? (
+            <FloatingCartBar
+              t={t}
+              itemCount={cartItemCount}
+              subtotalPaise={cartSubtotalPaise}
+              onOpenCart={() => handleSelectTab('cart')}
+            />
+          ) : null}
+
+          {isSignedInMain ? (
+            <BottomTabBar
+              t={t}
+              activeTab={activeTab}
+              cartItemCount={cartItemCount}
+              bottomInset={Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 12)}
+              onSelectTab={handleSelectTab}
+            />
+          ) : null}
+
+          <ToastBanner
+            toast={toast}
+            onDismiss={dismissToast}
+            bottomOffset={
+              (isSignedInMain ? (showFloatingCartBar ? 156 : 92) : 20) +
+              Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 12)
+            }
           />
-        </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    </View>
+  );
+}
 
-        {showFloatingCartBar ? (
-          <FloatingCartBar
-            t={t}
-            itemCount={cartItemCount}
-            subtotalPaise={cartSubtotalPaise}
-            onOpenCart={() => handleSelectTab('cart')}
-          />
-        ) : null}
-
-        {isSignedInMain ? (
-          <BottomTabBar
-            t={t}
-            activeTab={activeTab}
-            cartItemCount={cartItemCount}
-            onSelectTab={handleSelectTab}
-          />
-        ) : null}
-
-        <ToastBanner
-          toast={toast}
-          onDismiss={dismissToast}
-          bottomOffset={isSignedInMain ? (showFloatingCartBar ? 132 : 76) : 20}
-        />
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <CustomerAppContent />
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: COLORS.primary,
+  },
+  sheetBody: {
+    flex: 1,
     backgroundColor: COLORS.bg,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
   },
   flex: {
     flex: 1,

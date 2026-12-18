@@ -9,17 +9,25 @@ import {
 } from '@pariseva/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
+  LayoutChangeEvent,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { AddToCartInput, AddToCartResult } from '../cart';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AddToCartInput, AddToCartResult, CustomerCartState, isServiceInCart } from '../cart';
+import { ParisevaIcon, ParisevaIconName } from '../components/ParisevaIcon';
+import {
+  ActionButton,
+  EmptyStateCard,
+  SectionHeader,
+  SkeletonCardList,
+  StatusPill,
+} from '../components/UiKit';
 import {
   AuthedRunner,
   calculateServiceDetailPrice,
@@ -31,14 +39,17 @@ import {
   validatePincode,
 } from '../helpers';
 import { CustomerTranslations } from '../i18n';
-import { COLORS, sharedStyles } from '../theme';
+import { getGridItemWidth, useResponsiveLayout } from '../responsive';
+import { CARD_SHADOW, COLORS, sharedStyles } from '../theme';
 
 interface HomeCatalogScreenProps {
   t: CustomerTranslations;
   language: LanguageCode;
+  cart: CustomerCartState;
   runAuthed: AuthedRunner;
   onAddToCart: (input: AddToCartInput) => AddToCartResult;
   onReplaceCart: (input: AddToCartInput) => void;
+  onRemoveService: (serviceId: string) => void;
   onBookNow: () => void;
   onShowToast: ShowToastFn;
 }
@@ -46,15 +57,19 @@ interface HomeCatalogScreenProps {
 export function HomeCatalogScreen({
   t,
   language,
+  cart,
   runAuthed,
   onAddToCart,
   onReplaceCart,
+  onRemoveService,
   onBookNow,
   onShowToast,
 }: HomeCatalogScreenProps) {
+  const layout = useResponsiveLayout();
   const [pincodeInput, setPincodeInput] = useState('');
   const [areaCheck, setAreaCheck] = useState<AreaCheckResponse | null>(null);
   const [selectedArea, setSelectedArea] = useState<ServiceArea | null>(null);
+  const [pincodeDrawerOpen, setPincodeDrawerOpen] = useState(true);
   const [areaBusy, setAreaBusy] = useState(false);
   const [areaError, setAreaError] = useState<string | null>(null);
 
@@ -67,15 +82,16 @@ export function HomeCatalogScreen({
 
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catGridWidth, setCatGridWidth] = useState<number>(0);
 
-  // Service Detail Modal state
+  // Service Detail Modal / Split-pane state
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [serviceDetail, setServiceDetail] = useState<ServiceDetail | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
-  const [quantity, setQuantity] = useState(1);
+  const [quickBusyServiceId, setQuickBusyServiceId] = useState<string | null>(null);
   const [pendingMismatch, setPendingMismatch] = useState<{
     mode: 'add' | 'book';
     input: AddToCartInput;
@@ -132,7 +148,12 @@ export function HomeCatalogScreen({
     try {
       const result = await runAuthed((client) => client.checkArea(check.pincode));
       setAreaCheck(result);
-      setSelectedArea(result.serviceable && result.area ? result.area : null);
+      if (result.serviceable && result.area) {
+        setSelectedArea(result.area);
+        setPincodeDrawerOpen(false);
+      } else {
+        setSelectedArea(null);
+      }
     } catch (err) {
       if (!(err instanceof SessionExpiredError)) {
         const msg = extractErrorMessage(err, t.genericError);
@@ -149,17 +170,19 @@ export function HomeCatalogScreen({
     setSelectedArea(null);
     setPincodeInput('');
     setAreaError(null);
+    setPincodeDrawerOpen(true);
   }, []);
 
   const openServiceDetail = useCallback(
     async (serviceId: string) => {
-      setDetailOpen(true);
+      if (!layout.isSplitPane) {
+        setDetailOpen(true);
+      }
       setDetailLoading(true);
       setDetailError(null);
       setServiceDetail(null);
       setSelectedVariantId(null);
       setSelectedAddonIds([]);
-      setQuantity(1);
       setPendingMismatch(null);
 
       try {
@@ -179,7 +202,7 @@ export function HomeCatalogScreen({
         setDetailLoading(false);
       }
     },
-    [runAuthed, selectedArea?.id, t.genericError],
+    [layout.isSplitPane, runAuthed, selectedArea?.id, t.genericError],
   );
 
   const handleSearchSubmit = useCallback(() => {
@@ -234,18 +257,29 @@ export function HomeCatalogScreen({
     if (!serviceDetail) {
       return null;
     }
-    return calculateServiceDetailPrice(serviceDetail, selectedOptions, quantity);
-  }, [quantity, selectedOptions, serviceDetail]);
+    return calculateServiceDetailPrice(serviceDetail, selectedOptions, 1);
+  }, [selectedOptions, serviceDetail]);
+
+  const detailInCart = useMemo(
+    () => (serviceDetail ? isServiceInCart(cart, serviceDetail.id) : false),
+    [cart, serviceDetail],
+  );
 
   const submitCartAction = useCallback(
     (mode: 'add' | 'book') => {
       if (!serviceDetail) {
         return;
       }
+      if (mode === 'add' && isServiceInCart(cart, serviceDetail.id)) {
+        onRemoveService(serviceDetail.id);
+        setPendingMismatch(null);
+        return;
+      }
+
       const input: AddToCartInput = {
         service: serviceDetail,
         selectedOptionIds: selectedOptions.map((opt) => opt.id),
-        quantity,
+        quantity: 1,
         areaId: selectedArea?.id ?? null,
       };
       const result = onAddToCart(input);
@@ -254,12 +288,84 @@ export function HomeCatalogScreen({
         return;
       }
       setPendingMismatch(null);
-      setDetailOpen(false);
+      if (!layout.isSplitPane) {
+        setDetailOpen(false);
+      }
       if (mode === 'book') {
         onBookNow();
       }
     },
-    [onAddToCart, onBookNow, quantity, selectedArea?.id, selectedOptions, serviceDetail],
+    [
+      cart,
+      layout.isSplitPane,
+      onAddToCart,
+      onBookNow,
+      onRemoveService,
+      selectedArea?.id,
+      selectedOptions,
+      serviceDetail,
+    ],
+  );
+
+  const handleQuickServiceAction = useCallback(
+    async (svc: ServiceSummary, mode: 'toggle' | 'book') => {
+      const alreadyInCart = isServiceInCart(cart, svc.id);
+      if (mode === 'toggle' && alreadyInCart) {
+        onRemoveService(svc.id);
+        return;
+      }
+      if (mode === 'book' && alreadyInCart) {
+        onBookNow();
+        return;
+      }
+
+      setQuickBusyServiceId(svc.id);
+      try {
+        const detail =
+          serviceDetail?.id === svc.id
+            ? serviceDetail
+            : await runAuthed((client) => client.getServiceDetail(svc.id, selectedArea?.id));
+        const defaultVariant = detail.options.find((opt) => opt.optionType === 'variant');
+        const input: AddToCartInput = {
+          service: detail,
+          selectedOptionIds: defaultVariant ? [defaultVariant.id] : [],
+          quantity: 1,
+          areaId: selectedArea?.id ?? null,
+        };
+        const result = onAddToCart(input);
+        if (!result.ok) {
+          setServiceDetail(detail);
+          setSelectedVariantId(defaultVariant?.id ?? null);
+          setSelectedAddonIds([]);
+          setPendingMismatch({ mode: mode === 'book' ? 'book' : 'add', input });
+          if (!layout.isSplitPane) {
+            setDetailOpen(true);
+          }
+          return;
+        }
+        if (mode === 'book') {
+          onBookNow();
+        }
+      } catch (err) {
+        if (!(err instanceof SessionExpiredError)) {
+          onShowToast('error', extractErrorMessage(err, t.genericError));
+        }
+      } finally {
+        setQuickBusyServiceId(null);
+      }
+    },
+    [
+      cart,
+      layout.isSplitPane,
+      onAddToCart,
+      onBookNow,
+      onRemoveService,
+      onShowToast,
+      runAuthed,
+      selectedArea?.id,
+      serviceDetail,
+      t.genericError,
+    ],
   );
 
   const handleConfirmReplaceCart = useCallback(() => {
@@ -269,103 +375,615 @@ export function HomeCatalogScreen({
     const { mode, input } = pendingMismatch;
     onReplaceCart(input);
     setPendingMismatch(null);
-    setDetailOpen(false);
+    if (!layout.isSplitPane) {
+      setDetailOpen(false);
+    }
     if (mode === 'book') {
       onBookNow();
     }
-  }, [onBookNow, onReplaceCart, pendingMismatch]);
+  }, [layout.isSplitPane, onBookNow, onReplaceCart, pendingMismatch]);
 
-  return (
-    <View style={styles.container}>
-      {/* Pincode Serviceability Checker */}
-      <View style={sharedStyles.card}>
-        <Text style={sharedStyles.badge}>{t.stepBadge}</Text>
-        <Text style={sharedStyles.title}>{t.homeTitle}</Text>
+  const handleCategoryGridLayout = useCallback((event: LayoutChangeEvent) => {
+    const measured = event.nativeEvent.layout.width;
+    if (measured > 0) {
+      setCatGridWidth(measured);
+    }
+  }, []);
 
-        <Text style={sharedStyles.fieldLabel}>{t.pincodeLabel}</Text>
-        <View style={styles.inlineRow}>
-          <TextInput
-            style={[sharedStyles.input, styles.flexInput]}
-            value={pincodeInput}
-            onChangeText={setPincodeInput}
-            placeholder={t.pincodePlaceholder}
-            placeholderTextColor={COLORS.placeholder}
-            keyboardType="number-pad"
-            maxLength={6}
-            testID="pincode-input"
+  const fallbackGridContainerWidth = useMemo(() => {
+    const fullInner =
+      Math.min(layout.width - layout.horizontalPadding * 2, layout.contentMaxWidth) -
+      layout.cardPadding * 2;
+    return layout.isSplitPane ? Math.floor(fullInner * 0.54) : fullInner;
+  }, [layout]);
+
+  const effectiveGridWidth = catGridWidth > 0 ? catGridWidth : fallbackGridContainerWidth;
+  const categoryCardWidth = getGridItemWidth(effectiveGridWidth, layout.columns, layout.gridGap);
+
+  const renderMismatchBanner = () =>
+    pendingMismatch ? (
+      <View style={sharedStyles.warnBanner} testID="category-mismatch-prompt">
+        <Text style={styles.mismatchTitle}>{t.categoryMismatchTitle}</Text>
+        <Text style={styles.mismatchBody}>{t.categoryMismatchBody}</Text>
+        <View style={sharedStyles.rowWrap}>
+          <ActionButton
+            label={t.replaceCartButton}
+            onPress={handleConfirmReplaceCart}
+            variant="primary"
+            compact
+            testID="replace-cart-button"
           />
-          <Pressable
-            style={[
-              sharedStyles.primaryButton,
-              styles.inlineBtn,
-              areaBusy && sharedStyles.buttonDisabled,
-            ]}
-            onPress={() => void handleCheckPincode()}
-            disabled={areaBusy}
-            testID="check-pincode-button"
-          >
-            <Text style={sharedStyles.primaryButtonText}>
-              {areaBusy ? t.checkingPincode : t.checkPincode}
-            </Text>
-          </Pressable>
+          <ActionButton
+            label={t.keepCartButton}
+            onPress={() => setPendingMismatch(null)}
+            variant="secondary"
+            compact
+            testID="keep-cart-button"
+          />
+        </View>
+      </View>
+    ) : null;
+
+  const renderDetailContent = () => {
+    if (detailLoading) {
+      return <SkeletonCardList count={2} compact={layout.isCompact} />;
+    }
+    if (detailError) {
+      return <Text style={sharedStyles.errorBanner}>{detailError}</Text>;
+    }
+    if (!serviceDetail || !detailPricing) {
+      return (
+        <EmptyStateCard
+          iconName="hdr-category"
+          title={t.viewDetails}
+          subtitle={t.selectServicePrompt}
+        />
+      );
+    }
+
+    const detailUnitPrice = detailPricing.unitPricePaise;
+    const hasAreaOrPartnerPrice =
+      serviceDetail.areaPricePaise != null ||
+      serviceDetail.minPartnerPricePaise != null ||
+      serviceDetail.minPricePaise != null;
+    const effectiveUnitPaise =
+      serviceDetail.areaPricePaise != null
+        ? detailUnitPrice
+        : Math.max(
+            0,
+            (serviceDetail.minPartnerPricePaise ?? serviceDetail.minPricePaise ?? 0) +
+              selectedOptions.reduce((sum, opt) => sum + opt.priceDeltaPaise, 0),
+          );
+
+    return (
+      <>
+        <View style={styles.detailTopMeta}>
+          <StatusPill
+            label={`${detailPricing.totalDurationMinutes} ${t.durationMins}`}
+            tone="accent"
+          />
+          {(serviceDetail.activeProvidersCount ?? 0) > 0 ? (
+            <StatusPill
+              label={`${serviceDetail.activeProvidersCount} ${
+                serviceDetail.activeProvidersCount === 1
+                  ? t.proAvailableSingular
+                  : t.proAvailablePlural
+              }`}
+              tone="success"
+            />
+          ) : null}
         </View>
 
-        {areaError ? <Text style={sharedStyles.errorBanner}>{areaError}</Text> : null}
+        <Text style={sharedStyles.subtitle}>{serviceDetail.description}</Text>
 
-        {areaCheck ? (
-          areaCheck.serviceable && areaCheck.area ? (
-            <View style={[sharedStyles.successBanner, sharedStyles.rowBetween]}>
-              <Text style={styles.areaStatusText}>
-                {t.serviceableIn} {areaCheck.area.name} ({areaCheck.area.areaType})
+        {/* Variants */}
+        {variants.length > 0 ? (
+          <View style={styles.detailBlock}>
+            <Text style={sharedStyles.sectionTitle}>{t.variantsTitle}</Text>
+            {variants.map((variant) => {
+              const active = selectedVariantId === variant.id;
+              return (
+                <Pressable
+                  key={variant.id}
+                  style={[sharedStyles.subCard, active && sharedStyles.subCardSelected]}
+                  onPress={() => setSelectedVariantId(active ? null : variant.id)}
+                >
+                  <View style={sharedStyles.rowBetween}>
+                    <Text style={styles.optionName}>{variant.name}</Text>
+                    <Text style={styles.optionDelta}>
+                      {variant.priceDeltaPaise >= 0 ? '+' : ''}
+                      {formatPaise(variant.priceDeltaPaise)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {/* Add-ons */}
+        {addons.length > 0 ? (
+          <View style={styles.detailBlock}>
+            <Text style={sharedStyles.sectionTitle}>{t.addonsTitle}</Text>
+            {addons.map((addon) => {
+              const active = selectedAddonIds.includes(addon.id);
+              return (
+                <Pressable
+                  key={addon.id}
+                  style={[sharedStyles.subCard, active && sharedStyles.subCardSelected]}
+                  onPress={() => toggleAddon(addon.id)}
+                >
+                  <View style={sharedStyles.rowBetween}>
+                    <Text style={styles.optionName}>
+                      {active ? '✓ ' : '+ '}
+                      {addon.name}
+                    </Text>
+                    <Text style={styles.optionDelta}>
+                      {addon.priceDeltaPaise >= 0 ? '+' : ''}
+                      {formatPaise(addon.priceDeltaPaise)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {/* Live Price Summary (always single service, no quantity controls) */}
+        <View style={styles.priceBox}>
+          <Text style={sharedStyles.sectionTitle}>{t.priceSummaryTitle}</Text>
+          <View style={sharedStyles.rowBetween}>
+            <Text style={sharedStyles.metaText}>{t.baseAndOptions}</Text>
+            <Text style={styles.priceVal}>
+              {hasAreaOrPartnerPrice
+                ? formatPaise(
+                    serviceDetail.areaPricePaise != null
+                      ? detailPricing.subtotalPaise
+                      : effectiveUnitPaise,
+                  )
+                : t.priceOnAreaCheck}
+            </Text>
+          </View>
+          <View style={sharedStyles.rowBetween}>
+            <Text style={sharedStyles.metaText}>{t.visitingCharge}</Text>
+            <Text style={styles.priceVal}>{formatPaise(detailPricing.visitingChargePaise)}</Text>
+          </View>
+          <View style={sharedStyles.rowBetween}>
+            <Text style={sharedStyles.metaText}>
+              {t.gstLabel} ({(serviceDetail.gstRateBps / 100).toFixed(0)}%)
+            </Text>
+            <Text style={styles.priceVal}>{formatPaise(detailPricing.gstPaise)}</Text>
+          </View>
+          <View style={sharedStyles.divider} />
+          <View style={sharedStyles.rowBetween}>
+            <Text style={styles.totalLabel}>
+              {t.totalLabel} ({detailPricing.totalDurationMinutes} {t.durationMins})
+            </Text>
+            <Text style={styles.totalValue} testID="service-detail-total">
+              {formatPaise(detailPricing.totalPaise)}
+            </Text>
+          </View>
+        </View>
+
+        {renderMismatchBanner()}
+
+        <View style={styles.modalActionsRow}>
+          <ActionButton
+            label={detailInCart ? t.addedServiceButton : t.addServiceButton}
+            variant={detailInCart ? 'success' : 'secondary'}
+            onPress={() => submitCartAction('add')}
+            style={styles.modalActionBtn}
+            testID="add-to-cart-button"
+          />
+          <ActionButton
+            label={t.bookNow}
+            variant="primary"
+            onPress={() => submitCartAction('book')}
+            style={styles.modalActionBtn}
+            testID="book-now-button"
+          />
+        </View>
+
+        {/* Inclusions */}
+        {serviceDetail.inclusions.length > 0 ? (
+          <View style={styles.infoSection}>
+            <Text style={sharedStyles.sectionTitle}>{t.inclusionsTitle}</Text>
+            {serviceDetail.inclusions.map((item, idx) => (
+              <Text key={idx} style={styles.listItem}>
+                ✓ {item}
               </Text>
-              <Pressable onPress={handleClearArea}>
-                <Text style={styles.clearLink}>{t.clearArea}</Text>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Exclusions */}
+        {serviceDetail.exclusions.length > 0 ? (
+          <View style={styles.infoSection}>
+            <Text style={sharedStyles.sectionTitle}>{t.exclusionsTitle}</Text>
+            {serviceDetail.exclusions.map((item, idx) => (
+              <Text key={idx} style={styles.listItemMuted}>
+                ✕ {item}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
+        {/* FAQs */}
+        {serviceDetail.faqs.length > 0 ? (
+          <View style={styles.infoSection}>
+            <Text style={sharedStyles.sectionTitle}>{t.faqsTitle}</Text>
+            {serviceDetail.faqs.map((faq, idx) => (
+              <View key={idx} style={sharedStyles.subCard}>
+                <Text style={styles.faqQ}>Q: {faq.question}</Text>
+                <Text style={sharedStyles.metaText}>{faq.answer}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </>
+    );
+  };
+
+  const categoriesCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.categoriesTitle}
+        actionLabel={t.refreshLabel}
+        onActionPress={() =>
+          void loadCatalog(selectedArea?.id, selectedCategoryId, activeSearchQuery)
+        }
+      />
+
+      <View
+        style={[styles.categoryGrid, { gap: layout.gridGap }]}
+        onLayout={handleCategoryGridLayout}
+      >
+        <Pressable
+          style={({ pressed }) => [
+            styles.categoryCard,
+            { width: categoryCardWidth },
+            selectedCategoryId === null && !activeSearchQuery && styles.categoryCardActive,
+            pressed && styles.pressedScale,
+          ]}
+          onPress={() => {
+            setActiveSearchQuery(null);
+            setSelectedCategoryId(null);
+          }}
+          testID="category-all"
+        >
+          <View
+            style={[
+              styles.catIconBadge,
+              selectedCategoryId === null && !activeSearchQuery && styles.catIconBadgeActive,
+            ]}
+          >
+            <ParisevaIcon
+              name="hdr-category"
+              size={18}
+              color={
+                selectedCategoryId === null && !activeSearchQuery ? COLORS.white : COLORS.accent
+              }
+            />
+          </View>
+          <Text
+            style={[
+              styles.categoryText,
+              selectedCategoryId === null && !activeSearchQuery && styles.categoryTextActive,
+            ]}
+            numberOfLines={2}
+          >
+            {t.allCategories}
+          </Text>
+        </Pressable>
+
+        {categories.map((cat) => {
+          const active = selectedCategoryId === cat.id && !activeSearchQuery;
+          const label = getLocalizedName(cat.nameEn, cat.nameLocal, language);
+          const lowerSlug = cat.slug.toLowerCase();
+          const catIcon: ParisevaIconName =
+            lowerSlug.includes('ac') ||
+            lowerSlug.includes('cool') ||
+            lowerSlug.includes('appliance')
+              ? 'cat-ac'
+              : lowerSlug.includes('plumb') ||
+                  lowerSlug.includes('water') ||
+                  lowerSlug.includes('tap')
+                ? 'cat-plumbing'
+                : lowerSlug.includes('electr') || lowerSlug.includes('wire')
+                  ? 'cat-electrician'
+                  : lowerSlug.includes('office')
+                    ? 'cat-office'
+                    : lowerSlug.includes('comm')
+                      ? 'cat-commercial'
+                      : lowerSlug.includes('clean') ||
+                          lowerSlug.includes('house') ||
+                          lowerSlug.includes('home')
+                        ? 'cat-house'
+                        : 'svc-worker';
+          return (
+            <Pressable
+              key={cat.id}
+              style={({ pressed }) => [
+                styles.categoryCard,
+                { width: categoryCardWidth },
+                active && styles.categoryCardActive,
+                pressed && styles.pressedScale,
+              ]}
+              onPress={() => {
+                setActiveSearchQuery(null);
+                setSelectedCategoryId(cat.id);
+              }}
+              testID={`category-${cat.slug}`}
+            >
+              <View style={[styles.catIconBadge, active && styles.catIconBadgeActive]}>
+                <ParisevaIcon name={catIcon} size={18} color={active ? COLORS.white : undefined} />
+              </View>
+              <Text
+                style={[styles.categoryText, active && styles.categoryTextActive]}
+                numberOfLines={2}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  const servicesCard = (
+    <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+      <SectionHeader
+        title={t.servicesTitle}
+        subtitle={
+          selectedArea ? `${t.deliveringToPrefix} ${selectedArea.name}` : t.priceOnAreaCheck
+        }
+      />
+      {catalogError ? <Text style={sharedStyles.errorBanner}>{catalogError}</Text> : null}
+
+      {!layout.isSplitPane ? renderMismatchBanner() : null}
+
+      {loadingCatalog ? (
+        <SkeletonCardList count={4} compact={layout.isCompact} />
+      ) : services.length === 0 ? (
+        <EmptyStateCard
+          iconName="ui-search"
+          title={t.noServicesFound}
+          actionLabel={activeSearchQuery ? t.clearSearch : t.refreshLabel}
+          onActionPress={
+            activeSearchQuery
+              ? handleClearSearch
+              : () => void loadCatalog(selectedArea?.id, selectedCategoryId, activeSearchQuery)
+          }
+        />
+      ) : (
+        services.map((svc) => {
+          const startingPricePaise =
+            svc.minPartnerPricePaise ?? svc.areaPricePaise ?? svc.minPricePaise ?? null;
+          const activePros = svc.activeProvidersCount ?? 0;
+          const inCart = isServiceInCart(cart, svc.id);
+          const isQuickBusy = quickBusyServiceId === svc.id;
+          const isInspected = layout.isSplitPane && serviceDetail?.id === svc.id;
+
+          return (
+            <View
+              key={svc.id}
+              style={[styles.serviceCard, isInspected && styles.serviceCardSelected]}
+              testID={`service-card-${svc.slug}`}
+            >
+              <Pressable
+                onPress={() => void openServiceDetail(svc.id)}
+                style={({ pressed }) => [pressed && styles.pressedFade]}
+              >
+                <View style={styles.serviceHeaderRow}>
+                  <Text style={styles.serviceTitle}>
+                    {getLocalizedName(svc.nameEn, svc.nameLocal, language)}
+                  </Text>
+                  <View style={styles.priceBadgePill}>
+                    <Text style={styles.priceBadge}>
+                      {startingPricePaise !== null
+                        ? `${t.fromPricePrefix} ${formatPaise(startingPricePaise)}`
+                        : t.priceOnAreaCheck}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={[sharedStyles.metaText, styles.serviceDesc]} numberOfLines={2}>
+                  {svc.description}
+                </Text>
+
+                <View style={[sharedStyles.rowWrap, styles.serviceMetaPills]}>
+                  <StatusPill label={`${svc.durationMinutes} ${t.durationMins}`} tone="neutral" />
+                  {activePros > 0 ? (
+                    <StatusPill
+                      label={`${activePros} ${
+                        activePros === 1 ? t.proAvailableSingular : t.proAvailablePlural
+                      }`}
+                      tone="success"
+                    />
+                  ) : null}
+                  {svc.visitingChargePaise > 0 ? (
+                    <Text style={sharedStyles.mutedText}>
+                      {t.visitingCharge}: {formatPaise(svc.visitingChargePaise)}
+                    </Text>
+                  ) : null}
+                </View>
               </Pressable>
+
+              <View
+                style={[styles.serviceActionsRow, layout.isCompact && styles.serviceActionsCompact]}
+              >
+                <ActionButton
+                  label={inCart ? t.addedServiceButton : t.addServiceButton}
+                  variant={inCart ? 'success' : 'secondary'}
+                  compact
+                  busy={isQuickBusy}
+                  onPress={() => void handleQuickServiceAction(svc, 'toggle')}
+                  style={styles.serviceActionBtn}
+                  testID={`toggle-service-${svc.slug}`}
+                />
+                <ActionButton
+                  label={t.bookNow}
+                  variant="primary"
+                  compact
+                  busy={isQuickBusy}
+                  onPress={() => void handleQuickServiceAction(svc, 'book')}
+                  style={styles.serviceActionBtn}
+                  testID={`book-service-${svc.slug}`}
+                />
+                <ActionButton
+                  label={t.viewDetails}
+                  variant="ghost"
+                  compact
+                  onPress={() => void openServiceDetail(svc.id)}
+                  testID={`view-service-${svc.slug}`}
+                />
+              </View>
             </View>
-          ) : (
-            <Text style={sharedStyles.warnBanner}>{t.notServiceable}</Text>
-          )
+          );
+        })
+      )}
+    </View>
+  );
+
+  return (
+    <View style={[styles.container, { maxWidth: layout.contentMaxWidth }]}>
+      {/* Sticky Discovery Bar: Location Pill + Pincode + Search */}
+      <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+        <View style={styles.locationHeaderRow}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.locationPill,
+              selectedArea && styles.locationPillActive,
+              pressed && styles.pressedFade,
+            ]}
+            onPress={() => setPincodeDrawerOpen((prev) => !prev)}
+            testID="location-pill-toggle"
+          >
+            <View style={styles.locationPillContent}>
+              <ParisevaIcon
+                name="prof-marker"
+                size={15}
+                color={selectedArea ? COLORS.accentDark : COLORS.text}
+              />
+              <Text
+                style={[styles.locationPillText, selectedArea && styles.locationPillTextActive]}
+              >
+                {selectedArea
+                  ? `${t.deliveringToPrefix} ${selectedArea.name} ▾`
+                  : `${t.setLocationLabel} ▾`}
+              </Text>
+            </View>
+          </Pressable>
+
+          {selectedArea ? (
+            <Pressable onPress={handleClearArea}>
+              <Text style={styles.clearLink}>{t.clearArea}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {pincodeDrawerOpen || !selectedArea ? (
+          <View style={styles.pincodeDrawer}>
+            <Text style={sharedStyles.fieldLabel}>{t.pincodeLabel}</Text>
+            <View style={styles.inlineRow}>
+              <TextInput
+                style={[sharedStyles.input, styles.flexInput, styles.compactInput]}
+                value={pincodeInput}
+                onChangeText={setPincodeInput}
+                placeholder={t.pincodePlaceholder}
+                placeholderTextColor={COLORS.placeholder}
+                keyboardType="number-pad"
+                maxLength={6}
+                returnKeyType="done"
+                onSubmitEditing={() => void handleCheckPincode()}
+                testID="pincode-input"
+              />
+              <ActionButton
+                label={t.checkPincode}
+                busyLabel={t.checkingPincode}
+                busy={areaBusy}
+                onPress={() => void handleCheckPincode()}
+                variant="primary"
+                compact
+                style={styles.inlineActionBtn}
+                testID="check-pincode-button"
+              />
+            </View>
+
+            {areaError ? <Text style={sharedStyles.errorBanner}>{areaError}</Text> : null}
+
+            {areaCheck ? (
+              areaCheck.serviceable && areaCheck.area ? (
+                <View style={[sharedStyles.successBanner, sharedStyles.rowBetween]}>
+                  <Text style={styles.areaStatusText}>
+                    {t.serviceableIn} {areaCheck.area.name} ({areaCheck.area.areaType})
+                  </Text>
+                  <Pressable onPress={handleClearArea}>
+                    <Text style={styles.clearLink}>{t.clearArea}</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Text style={sharedStyles.warnBanner}>{t.notServiceable}</Text>
+              )
+            ) : null}
+          </View>
         ) : null}
 
         {/* Search Bar */}
         <View style={styles.inlineRow}>
+          <View style={styles.searchIconAdornment}>
+            <ParisevaIcon name="ui-search" size={16} color={COLORS.textMuted} />
+          </View>
           <TextInput
-            style={[sharedStyles.input, styles.flexInput]}
+            style={[sharedStyles.input, styles.flexInput, styles.compactInput]}
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder={t.searchPlaceholder}
             placeholderTextColor={COLORS.placeholder}
+            returnKeyType="search"
             onSubmitEditing={handleSearchSubmit}
             testID="catalog-search-input"
           />
-          <Pressable
-            style={[sharedStyles.accentButton, styles.inlineBtn]}
+          <ActionButton
+            label={t.searchButton}
+            variant="accent"
+            compact
             onPress={handleSearchSubmit}
+            style={styles.inlineActionBtn}
             testID="catalog-search-button"
-          >
-            <Text style={sharedStyles.primaryButtonText}>{t.searchButton}</Text>
-          </Pressable>
+          />
           {activeSearchQuery ? (
-            <Pressable
-              style={[sharedStyles.secondaryButton, styles.inlineBtn]}
+            <ActionButton
+              label={t.clearSearch}
+              variant="secondary"
+              compact
               onPress={handleClearSearch}
-            >
-              <Text style={sharedStyles.secondaryButtonText}>{t.clearSearch}</Text>
-            </Pressable>
+              style={styles.inlineActionBtn}
+            />
           ) : null}
         </View>
       </View>
 
-      {/* Banners */}
+      {/* Urban Company style Trust Hero Card */}
+      <View style={[styles.heroCard, { padding: layout.cardPadding }]}>
+        <StatusPill label={t.homeTitle} tone="accent" />
+        <Text style={[styles.heroHeadline, layout.isCompact && styles.heroHeadlineCompact]}>
+          {t.heroHeadline}
+        </Text>
+        <Text style={styles.heroSubtext}>{t.heroSubtext}</Text>
+      </View>
+
+      {/* Featured Banners */}
       {banners.length > 0 ? (
-        <View style={sharedStyles.card}>
-          <Text style={sharedStyles.sectionTitle}>{t.featuredBanners}</Text>
+        <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+          <SectionHeader title={t.featuredBanners} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.bannerRow}>
               {banners.map((banner) => (
                 <Pressable
                   key={banner.id}
-                  style={styles.bannerCard}
+                  style={({ pressed }) => [styles.bannerCard, pressed && styles.pressedScale]}
                   onPress={() => handleBannerPress(banner)}
                   testID={`banner-${banner.id}`}
                 >
@@ -378,327 +996,77 @@ export function HomeCatalogScreen({
         </View>
       ) : null}
 
-      {/* Categories Grid */}
-      <View style={sharedStyles.card}>
-        <View style={sharedStyles.rowBetween}>
-          <Text style={sharedStyles.sectionTitle}>{t.categoriesTitle}</Text>
-          <Pressable
-            onPress={() =>
-              void loadCatalog(selectedArea?.id, selectedCategoryId, activeSearchQuery)
-            }
-          >
-            <Text style={styles.clearLink}>{t.refreshLabel}</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.categoryGrid}>
-          <Pressable
-            style={[
-              styles.categoryCard,
-              selectedCategoryId === null && !activeSearchQuery && styles.categoryCardActive,
-            ]}
-            onPress={() => {
-              setActiveSearchQuery(null);
-              setSelectedCategoryId(null);
-            }}
-            testID="category-all"
-          >
-            <Text
-              style={[
-                styles.categoryText,
-                selectedCategoryId === null && !activeSearchQuery && styles.categoryTextActive,
-              ]}
-            >
-              {t.allCategories}
-            </Text>
-          </Pressable>
-
-          {categories.map((cat) => {
-            const active = selectedCategoryId === cat.id && !activeSearchQuery;
-            return (
-              <Pressable
-                key={cat.id}
-                style={[styles.categoryCard, active && styles.categoryCardActive]}
-                onPress={() => {
-                  setActiveSearchQuery(null);
-                  setSelectedCategoryId(cat.id);
-                }}
-                testID={`category-${cat.slug}`}
-              >
-                <Text style={[styles.categoryText, active && styles.categoryTextActive]}>
-                  {getLocalizedName(cat.nameEn, cat.nameLocal, language)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* Services List */}
-      <View style={sharedStyles.card}>
-        <Text style={sharedStyles.sectionTitle}>{t.servicesTitle}</Text>
-        {catalogError ? <Text style={sharedStyles.errorBanner}>{catalogError}</Text> : null}
-
-        {loadingCatalog ? (
-          <View style={styles.centeredBox}>
-            <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={sharedStyles.metaText}>{t.loadingLabel}</Text>
+      {/* Main Content: Split-pane on >=768px, stacked on mobile */}
+      {layout.isSplitPane ? (
+        <View style={styles.splitContainer}>
+          <View style={styles.splitLeft}>
+            {categoriesCard}
+            {servicesCard}
           </View>
-        ) : services.length === 0 ? (
-          <Text style={sharedStyles.metaText}>{t.noServicesFound}</Text>
-        ) : (
-          services.map((svc) => (
-            <View key={svc.id} style={sharedStyles.subCard} testID={`service-card-${svc.slug}`}>
-              <View style={sharedStyles.rowBetween}>
-                <Text style={styles.serviceTitle}>
-                  {getLocalizedName(svc.nameEn, svc.nameLocal, language)}
-                </Text>
-                <Text style={styles.priceBadge}>
-                  {svc.areaPricePaise !== null && svc.areaPricePaise !== undefined
-                    ? formatPaise(svc.areaPricePaise)
-                    : t.priceOnAreaCheck}
-                </Text>
-              </View>
-              <Text style={[sharedStyles.metaText, styles.serviceDesc]}>{svc.description}</Text>
-              <View style={[sharedStyles.rowBetween, styles.serviceFooter]}>
-                <Text style={sharedStyles.mutedText}>
-                  {svc.durationMinutes} {t.durationMins} · {t.visitingCharge}:{' '}
-                  {formatPaise(svc.visitingChargePaise)}
-                </Text>
-                <Pressable
-                  style={sharedStyles.accentButton}
-                  onPress={() => void openServiceDetail(svc.id)}
-                  testID={`view-service-${svc.slug}`}
-                >
-                  <Text style={styles.smallBtnText}>{t.viewDetails}</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))
-        )}
-      </View>
-
-      {/* Service Detail Modal */}
-      <Modal visible={detailOpen} animationType="slide" onRequestClose={() => setDetailOpen(false)}>
-        <SafeAreaView style={styles.modalSafe}>
-          <ScrollView contentContainerStyle={styles.modalScroll}>
-            <View style={sharedStyles.card}>
-              <View style={[sharedStyles.rowBetween, styles.modalHeader]}>
-                <Text style={sharedStyles.title}>
-                  {serviceDetail
+          <View style={styles.splitRight}>
+            <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+              <SectionHeader
+                title={
+                  serviceDetail
                     ? getLocalizedName(serviceDetail.nameEn, serviceDetail.nameLocal, language)
-                    : t.viewDetails}
-                </Text>
-                <Pressable
-                  style={sharedStyles.secondaryButton}
-                  onPress={() => setDetailOpen(false)}
-                  testID="close-service-detail"
-                >
-                  <Text style={sharedStyles.secondaryButtonText}>{t.closeLabel}</Text>
-                </Pressable>
-              </View>
-
-              {detailLoading ? (
-                <View style={styles.centeredBox}>
-                  <ActivityIndicator size="large" color={COLORS.primary} />
-                  <Text style={sharedStyles.metaText}>{t.loadingLabel}</Text>
-                </View>
-              ) : detailError ? (
-                <Text style={sharedStyles.errorBanner}>{detailError}</Text>
-              ) : serviceDetail && detailPricing ? (
-                <>
-                  <Text style={sharedStyles.subtitle}>{serviceDetail.description}</Text>
-
-                  {/* Variants */}
-                  {variants.length > 0 ? (
-                    <View style={styles.detailBlock}>
-                      <Text style={sharedStyles.sectionTitle}>{t.variantsTitle}</Text>
-                      {variants.map((variant) => {
-                        const active = selectedVariantId === variant.id;
-                        return (
-                          <Pressable
-                            key={variant.id}
-                            style={[sharedStyles.subCard, active && sharedStyles.subCardSelected]}
-                            onPress={() => setSelectedVariantId(active ? null : variant.id)}
-                          >
-                            <View style={sharedStyles.rowBetween}>
-                              <Text style={styles.optionName}>{variant.name}</Text>
-                              <Text style={styles.optionDelta}>
-                                {variant.priceDeltaPaise >= 0 ? '+' : ''}
-                                {formatPaise(variant.priceDeltaPaise)}
-                              </Text>
-                            </View>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ) : null}
-
-                  {/* Add-ons */}
-                  {addons.length > 0 ? (
-                    <View style={styles.detailBlock}>
-                      <Text style={sharedStyles.sectionTitle}>{t.addonsTitle}</Text>
-                      {addons.map((addon) => {
-                        const active = selectedAddonIds.includes(addon.id);
-                        return (
-                          <Pressable
-                            key={addon.id}
-                            style={[sharedStyles.subCard, active && sharedStyles.subCardSelected]}
-                            onPress={() => toggleAddon(addon.id)}
-                          >
-                            <View style={sharedStyles.rowBetween}>
-                              <Text style={styles.optionName}>
-                                {active ? '✓ ' : '+ '}
-                                {addon.name}
-                              </Text>
-                              <Text style={styles.optionDelta}>
-                                {addon.priceDeltaPaise >= 0 ? '+' : ''}
-                                {formatPaise(addon.priceDeltaPaise)}
-                              </Text>
-                            </View>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ) : null}
-
-                  {/* Quantity */}
-                  <View style={[sharedStyles.rowBetween, styles.detailBlock]}>
-                    <Text style={sharedStyles.sectionTitle}>{t.quantityLabel}</Text>
-                    <View style={sharedStyles.rowWrap}>
-                      <Pressable
-                        style={sharedStyles.secondaryButton}
-                        onPress={() => setQuantity((q) => Math.max(1, q - 1))}
-                        testID="qty-minus"
-                      >
-                        <Text style={sharedStyles.secondaryButtonText}>-</Text>
-                      </Pressable>
-                      <Text style={styles.qtyValue} testID="qty-value">
-                        {quantity}
-                      </Text>
-                      <Pressable
-                        style={sharedStyles.secondaryButton}
-                        onPress={() => setQuantity((q) => Math.min(20, q + 1))}
-                        testID="qty-plus"
-                      >
-                        <Text style={sharedStyles.secondaryButtonText}>+</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-
-                  {/* Live Price Summary */}
-                  <View style={styles.priceBox}>
-                    <Text style={sharedStyles.sectionTitle}>{t.priceSummaryTitle}</Text>
-                    <View style={sharedStyles.rowBetween}>
-                      <Text style={sharedStyles.metaText}>{t.baseAndOptions}</Text>
-                      <Text style={styles.priceVal}>
-                        {formatPaise(detailPricing.subtotalPaise)}
-                      </Text>
-                    </View>
-                    <View style={sharedStyles.rowBetween}>
-                      <Text style={sharedStyles.metaText}>{t.visitingCharge}</Text>
-                      <Text style={styles.priceVal}>
-                        {formatPaise(detailPricing.visitingChargePaise)}
-                      </Text>
-                    </View>
-                    <View style={sharedStyles.rowBetween}>
-                      <Text style={sharedStyles.metaText}>
-                        {t.gstLabel} ({(serviceDetail.gstRateBps / 100).toFixed(0)}%)
-                      </Text>
-                      <Text style={styles.priceVal}>{formatPaise(detailPricing.gstPaise)}</Text>
-                    </View>
-                    <View style={sharedStyles.divider} />
-                    <View style={sharedStyles.rowBetween}>
-                      <Text style={styles.totalLabel}>
-                        {t.totalLabel} ({detailPricing.totalDurationMinutes} {t.durationMins})
-                      </Text>
-                      <Text style={styles.totalValue} testID="service-detail-total">
-                        {formatPaise(detailPricing.totalPaise)}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {pendingMismatch ? (
-                    <View style={sharedStyles.warnBanner} testID="category-mismatch-prompt">
-                      <Text style={styles.mismatchTitle}>{t.categoryMismatchTitle}</Text>
-                      <Text style={styles.mismatchBody}>{t.categoryMismatchBody}</Text>
-                      <View style={sharedStyles.rowWrap}>
-                        <Pressable
-                          style={sharedStyles.primaryButton}
-                          onPress={handleConfirmReplaceCart}
-                          testID="replace-cart-button"
-                        >
-                          <Text style={sharedStyles.primaryButtonText}>{t.replaceCartButton}</Text>
-                        </Pressable>
-                        <Pressable
-                          style={sharedStyles.secondaryButton}
-                          onPress={() => setPendingMismatch(null)}
-                          testID="keep-cart-button"
-                        >
-                          <Text style={sharedStyles.secondaryButtonText}>{t.keepCartButton}</Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  ) : null}
-
-                  <View style={styles.modalActionsRow}>
-                    <Pressable
-                      style={[sharedStyles.secondaryButton, styles.modalActionBtn]}
-                      onPress={() => submitCartAction('add')}
-                      testID="add-to-cart-button"
-                    >
-                      <Text style={sharedStyles.secondaryButtonText}>{t.addToCart}</Text>
-                    </Pressable>
-                    <Pressable
-                      style={[sharedStyles.primaryButton, styles.modalActionBtn]}
-                      onPress={() => submitCartAction('book')}
-                      testID="book-now-button"
-                    >
-                      <Text style={sharedStyles.primaryButtonText}>{t.bookNow}</Text>
-                    </Pressable>
-                  </View>
-
-                  {/* Inclusions */}
-                  {serviceDetail.inclusions.length > 0 ? (
-                    <View style={styles.infoSection}>
-                      <Text style={sharedStyles.sectionTitle}>{t.inclusionsTitle}</Text>
-                      {serviceDetail.inclusions.map((item, idx) => (
-                        <Text key={idx} style={styles.listItem}>
-                          ✓ {item}
-                        </Text>
-                      ))}
-                    </View>
-                  ) : null}
-
-                  {/* Exclusions */}
-                  {serviceDetail.exclusions.length > 0 ? (
-                    <View style={styles.infoSection}>
-                      <Text style={sharedStyles.sectionTitle}>{t.exclusionsTitle}</Text>
-                      {serviceDetail.exclusions.map((item, idx) => (
-                        <Text key={idx} style={styles.listItemMuted}>
-                          ✕ {item}
-                        </Text>
-                      ))}
-                    </View>
-                  ) : null}
-
-                  {/* FAQs */}
-                  {serviceDetail.faqs.length > 0 ? (
-                    <View style={styles.infoSection}>
-                      <Text style={sharedStyles.sectionTitle}>{t.faqsTitle}</Text>
-                      {serviceDetail.faqs.map((faq, idx) => (
-                        <View key={idx} style={sharedStyles.subCard}>
-                          <Text style={styles.faqQ}>Q: {faq.question}</Text>
-                          <Text style={sharedStyles.metaText}>{faq.answer}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </>
-              ) : null}
+                    : t.viewDetails
+                }
+                actionLabel={serviceDetail ? t.closeLabel : undefined}
+                onActionPress={
+                  serviceDetail
+                    ? () => {
+                        setServiceDetail(null);
+                        setPendingMismatch(null);
+                      }
+                    : undefined
+                }
+              />
+              {renderDetailContent()}
             </View>
-          </ScrollView>
-        </SafeAreaView>
+          </View>
+        </View>
+      ) : (
+        <>
+          {categoriesCard}
+          {servicesCard}
+        </>
+      )}
+
+      {/* Mobile Service Detail Modal (<768px) */}
+      <Modal
+        visible={detailOpen && !layout.isSplitPane}
+        animationType="slide"
+        onRequestClose={() => setDetailOpen(false)}
+      >
+        <SafeAreaProvider>
+          <SafeAreaView style={styles.modalSafe} edges={['top', 'bottom', 'left', 'right']}>
+            <ScrollView
+              contentContainerStyle={[
+                styles.modalScroll,
+                { paddingHorizontal: layout.horizontalPadding },
+              ]}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
+                <View style={[sharedStyles.rowBetween, styles.modalHeader]}>
+                  <Text style={[sharedStyles.title, styles.modalTitle]}>
+                    {serviceDetail
+                      ? getLocalizedName(serviceDetail.nameEn, serviceDetail.nameLocal, language)
+                      : t.viewDetails}
+                  </Text>
+                  <ActionButton
+                    label={t.closeLabel}
+                    variant="secondary"
+                    compact
+                    onPress={() => setDetailOpen(false)}
+                    testID="close-service-detail"
+                  />
+                </View>
+                {renderDetailContent()}
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </View>
   );
@@ -709,17 +1077,64 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
+  locationHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 10,
+    flexWrap: 'wrap',
+  },
+  locationPill: {
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  locationPillContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  searchIconAdornment: {
+    width: 34,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationPillActive: {
+    backgroundColor: COLORS.accentSoft,
+    borderColor: COLORS.accent,
+  },
+  locationPillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  locationPillTextActive: {
+    color: COLORS.accentDark,
+  },
+  pincodeDrawer: {
+    marginBottom: 4,
+  },
   inlineRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 8,
   },
   flexInput: {
     flex: 1,
   },
-  inlineBtn: {
-    paddingVertical: 11,
-    paddingHorizontal: 14,
+  compactInput: {
+    marginBottom: 0,
+    paddingVertical: 9,
+  },
+  inlineActionBtn: {
+    minHeight: 40,
   },
   areaStatusText: {
     color: COLORS.successText,
@@ -730,7 +1145,29 @@ const styles = StyleSheet.create({
   clearLink: {
     color: COLORS.accent,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  heroCard: {
+    width: '100%',
+    backgroundColor: COLORS.primary,
+    borderRadius: 20,
+    marginBottom: 14,
+    gap: 8,
+    ...CARD_SHADOW,
+  },
+  heroHeadline: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: COLORS.white,
+    letterSpacing: -0.3,
+  },
+  heroHeadlineCompact: {
+    fontSize: 17,
+  },
+  heroSubtext: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#A4ACB6',
   },
   bannerRow: {
     flexDirection: 'row',
@@ -739,15 +1176,15 @@ const styles = StyleSheet.create({
   bannerCard: {
     width: 220,
     padding: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: COLORS.accentSoft,
     borderWidth: 1,
-    borderColor: '#bae6fd',
+    borderColor: '#FFD4BC',
   },
   bannerTag: {
     fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.accent,
+    fontWeight: '800',
+    color: COLORS.accentDark,
     marginBottom: 4,
   },
   bannerTitle: {
@@ -758,66 +1195,140 @@ const styles = StyleSheet.create({
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
   },
   categoryCard: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   categoryCardActive: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
+  catIconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: COLORS.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catIconBadgeActive: {
+    backgroundColor: COLORS.accent,
+  },
   categoryText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: COLORS.text,
+    textAlign: 'center',
   },
   categoryTextActive: {
     color: COLORS.white,
   },
-  centeredBox: {
-    alignItems: 'center',
-    paddingVertical: 16,
+  splitContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  splitLeft: {
+    flex: 1.25,
+  },
+  splitRight: {
+    flex: 1,
+  },
+  serviceCard: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    padding: 14,
+    backgroundColor: COLORS.surface,
+    marginBottom: 12,
+    ...CARD_SHADOW,
+  },
+  serviceCardSelected: {
+    borderColor: COLORS.accent,
+    borderWidth: 1.5,
+    backgroundColor: COLORS.accentSoft,
+  },
+  serviceHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: 8,
   },
   serviceTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
     flex: 1,
   },
+  priceBadgePill: {
+    backgroundColor: COLORS.accentSoft,
+    borderWidth: 1,
+    borderColor: '#FFD4BC',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
   priceBadge: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.accent,
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.accentDark,
   },
   serviceDesc: {
-    marginTop: 4,
+    marginTop: 5,
     marginBottom: 10,
   },
-  serviceFooter: {
-    alignItems: 'center',
+  serviceMetaPills: {
+    marginBottom: 12,
   },
-  smallBtnText: {
-    color: COLORS.white,
-    fontSize: 13,
-    fontWeight: '600',
+  serviceActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  serviceActionsCompact: {
+    gap: 6,
+  },
+  serviceActionBtn: {
+    flexGrow: 1,
+  },
+  pressedFade: {
+    opacity: 0.78,
+  },
+  pressedScale: {
+    opacity: 0.9,
+    transform: [{ scale: 0.98 }],
   },
   modalSafe: {
     flex: 1,
     backgroundColor: COLORS.bg,
   },
   modalScroll: {
-    padding: 16,
+    paddingTop: 16,
+    paddingBottom: 32,
     alignItems: 'center',
   },
   modalHeader: {
-    marginBottom: 8,
+    marginBottom: 10,
+  },
+  modalTitle: {
+    flex: 1,
+    marginBottom: 0,
+  },
+  detailTopMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
   },
   detailBlock: {
     marginBottom: 14,
@@ -831,17 +1342,11 @@ const styles = StyleSheet.create({
   optionDelta: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.accent,
-  },
-  qtyValue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.text,
-    paddingHorizontal: 12,
+    color: COLORS.accentDark,
   },
   priceBox: {
     backgroundColor: COLORS.bg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
@@ -855,13 +1360,13 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   totalValue: {
     fontSize: 17,
-    fontWeight: '700',
-    color: COLORS.accent,
+    fontWeight: '800',
+    color: COLORS.accentDark,
   },
   modalActionsRow: {
     flexDirection: 'row',

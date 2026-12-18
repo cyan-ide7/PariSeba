@@ -13,17 +13,27 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ParisevaIcon, ParisevaIconName } from './src/components/ParisevaIcon';
+import { ActionButton, SkeletonCardList, StatusPill } from './src/components/UiKit';
 import { getPartnerApiUrl } from './src/config';
 import {
+  confirmFirebasePhoneOtp,
+  type FirebaseConfirmationHandle,
+  isFirebaseOtpEnvEnabled,
+  mapFirebaseAuthError,
+  requestFirebasePhoneOtp,
+} from './src/firebaseAuth';
+import {
+  countActivePricedServices,
   executeWithTokenRefresh,
   extractErrorMessage,
   getHeaderStatusBadgeMode,
@@ -39,10 +49,12 @@ import {
 } from './src/helpers';
 import { formatTemplate, getTranslations, LANGUAGE_OPTIONS } from './src/i18n';
 import { syncPushDeviceToken } from './src/push';
+import { useResponsiveLayout } from './src/responsive';
 import { EarningsTicketsScreen } from './src/screens/EarningsTicketsScreen';
 import { JobsFeedScreen } from './src/screens/JobsFeedScreen';
 import { KycOnboardingScreen } from './src/screens/KycOnboardingScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
+import { ServicesCustomizerScreen } from './src/screens/ServicesCustomizerScreen';
 import {
   clearStoredTokens,
   getStoredLanguage,
@@ -77,7 +89,10 @@ function createAuthedClient(accessToken?: string): ParisevaApiClient {
   });
 }
 
-export default function App() {
+function PartnerAppContent() {
+  const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
+
   const [screen, setScreen] = useState<AuthScreenName>('login');
   const [activeTab, setActiveTab] = useState<PartnerTab>('jobs');
   const [showKycScreen, setShowKycScreen] = useState(false);
@@ -97,6 +112,7 @@ export default function App() {
   const [providerStatus, setProviderStatus] = useState<ProviderStatusResponse | null>(null);
   const [isOnline, setIsOnline] = useState(false);
   const [hasActiveJob, setHasActiveJob] = useState(false);
+  const [activeServicesCount, setActiveServicesCount] = useState<number | null>(null);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
 
   // OTP Login state
@@ -107,6 +123,10 @@ export default function App() {
   const [otpSent, setOtpSent] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [submittingAuth, setSubmittingAuth] = useState(false);
+  const [firebasePhoneEnabled, setFirebasePhoneEnabled] = useState<boolean>(() =>
+    isFirebaseOtpEnvEnabled(),
+  );
+  const firebaseConfirmationRef = useRef<FirebaseConfirmationHandle | null>(null);
 
   // Profile state
   const [fullNameInput, setFullNameInput] = useState('');
@@ -189,6 +209,7 @@ export default function App() {
     setProviderStatus(null);
     setIsOnline(false);
     setHasActiveJob(false);
+    setActiveServicesCount(null);
     setShowKycScreen(false);
     setActiveTab('jobs');
     setOtpSent(false);
@@ -232,16 +253,26 @@ export default function App() {
       setShowKycScreen(status.onboardingStatus !== 'active');
       if (status.onboardingStatus === 'active') {
         try {
-          const schedule = await runAuthenticated((client) => client.listProviderSchedule());
+          const [schedule, services] = await Promise.all([
+            runAuthenticated((client) => client.listProviderSchedule()),
+            runAuthenticated((client) => client.getProviderServices()),
+          ]);
           setHasActiveJob(hasActiveAcceptedJob(schedule));
+          setActiveServicesCount(countActivePricedServices(services));
         } catch {
-          // Non-fatal if schedule cannot be fetched during status bootstrap
+          // Non-fatal during bootstrap
         }
       } else {
         setHasActiveJob(false);
+        try {
+          const services = await runAuthenticated((client) => client.getProviderServices());
+          setActiveServicesCount(countActivePricedServices(services));
+        } catch {
+          // Non-fatal if categories not selected yet
+        }
       }
     } catch {
-      // Non-fatal if Step 3 backend endpoint is unavailable in minimal Step 1 mode
+      // Non-fatal if Step 3 backend endpoint is unavailable
     }
   }, [runAuthenticated]);
 
@@ -249,8 +280,15 @@ export default function App() {
     setCheckingHealth(true);
     setHealthError(null);
     try {
-      const result = await createAuthedClient().getHealth();
+      const client = createAuthedClient();
+      const [result, authConfig] = await Promise.all([
+        client.getHealth(),
+        client.getAuthConfig().catch(() => null),
+      ]);
       setHealth(result);
+      if (authConfig) {
+        setFirebasePhoneEnabled(authConfig.firebasePhoneAuthEnabled);
+      }
     } catch (err) {
       setHealth(null);
       setHealthError(err instanceof Error ? err.message : 'Unable to reach backend');
@@ -409,20 +447,36 @@ export default function App() {
 
     setSubmittingAuth(true);
     try {
-      const response = await createAuthedClient().requestOtp({
-        phone: phoneResult.value,
-        role: 'provider',
-      });
-      setNormalizedPhone(phoneResult.value);
-      setOtpSent(true);
-      setOtpInput('');
-      setCooldownSeconds(response.resendCooldownSeconds);
+      if (firebasePhoneEnabled) {
+        const confirmation = await requestFirebasePhoneOtp(phoneResult.value, {
+          platformOs: Platform.OS,
+        });
+        firebaseConfirmationRef.current = confirmation;
+        setNormalizedPhone(phoneResult.value);
+        setOtpSent(true);
+        setOtpInput('');
+        setCooldownSeconds(30);
+      } else {
+        const response = await createAuthedClient().requestOtp({
+          phone: phoneResult.value,
+          role: 'provider',
+        });
+        firebaseConfirmationRef.current = null;
+        setNormalizedPhone(phoneResult.value);
+        setOtpSent(true);
+        setOtpInput('');
+        setCooldownSeconds(response.resendCooldownSeconds);
+      }
     } catch (err) {
-      showError(extractErrorMessage(err, t.genericError));
+      showError(
+        firebasePhoneEnabled
+          ? mapFirebaseAuthError(err, t.genericError)
+          : extractErrorMessage(err, t.genericError),
+      );
     } finally {
       setSubmittingAuth(false);
     }
-  }, [clearBanners, phoneInput, showError, t, termsAccepted]);
+  }, [clearBanners, firebasePhoneEnabled, phoneInput, showError, t, termsAccepted]);
 
   const handleResendOtp = useCallback(async () => {
     if (!normalizedPhone || cooldownSeconds > 0) {
@@ -432,17 +486,36 @@ export default function App() {
     clearBanners();
     setSubmittingAuth(true);
     try {
-      const response = await createAuthedClient().requestOtp({
-        phone: normalizedPhone,
-        role: 'provider',
-      });
-      setCooldownSeconds(response.resendCooldownSeconds);
+      if (firebasePhoneEnabled) {
+        const confirmation = await requestFirebasePhoneOtp(normalizedPhone, {
+          platformOs: Platform.OS,
+        });
+        firebaseConfirmationRef.current = confirmation;
+        setCooldownSeconds(30);
+      } else {
+        const response = await createAuthedClient().requestOtp({
+          phone: normalizedPhone,
+          role: 'provider',
+        });
+        setCooldownSeconds(response.resendCooldownSeconds);
+      }
     } catch (err) {
-      showError(extractErrorMessage(err, t.genericError));
+      showError(
+        firebasePhoneEnabled
+          ? mapFirebaseAuthError(err, t.genericError)
+          : extractErrorMessage(err, t.genericError),
+      );
     } finally {
       setSubmittingAuth(false);
     }
-  }, [clearBanners, cooldownSeconds, normalizedPhone, showError, t.genericError]);
+  }, [
+    clearBanners,
+    cooldownSeconds,
+    firebasePhoneEnabled,
+    normalizedPhone,
+    showError,
+    t.genericError,
+  ]);
 
   const handleVerifyOtp = useCallback(async () => {
     if (!normalizedPhone) {
@@ -459,12 +532,27 @@ export default function App() {
 
     setSubmittingAuth(true);
     try {
-      const verifyResponse = await createAuthedClient().verifyOtp({
-        phone: normalizedPhone,
-        otp: otpResult.value,
-        role: 'provider',
-        preferredLanguage: language,
-      });
+      let verifyResponse;
+      if (firebasePhoneEnabled) {
+        const confirmation = firebaseConfirmationRef.current;
+        if (!confirmation) {
+          throw new Error('Please request a new Firebase OTP first.');
+        }
+        const idToken = await confirmFirebasePhoneOtp(confirmation, otpResult.value);
+        verifyResponse = await createAuthedClient().verifyFirebaseAuth({
+          idToken,
+          role: 'provider',
+          preferredLanguage: language,
+        });
+        firebaseConfirmationRef.current = null;
+      } else {
+        verifyResponse = await createAuthedClient().verifyOtp({
+          phone: normalizedPhone,
+          otp: otpResult.value,
+          role: 'provider',
+          preferredLanguage: language,
+        });
+      }
 
       const nextTokens: AuthTokensResponse = {
         accessToken: verifyResponse.accessToken,
@@ -495,12 +583,17 @@ export default function App() {
       setScreen('main');
       void loadProviderStatusSafe();
     } catch (err) {
-      showError(extractErrorMessage(err, t.genericError));
+      showError(
+        firebasePhoneEnabled
+          ? mapFirebaseAuthError(err, extractErrorMessage(err, t.genericError))
+          : extractErrorMessage(err, t.genericError),
+      );
     } finally {
       setSubmittingAuth(false);
     }
   }, [
     clearBanners,
+    firebasePhoneEnabled,
     language,
     loadProviderStatusSafe,
     normalizedPhone,
@@ -584,6 +677,12 @@ export default function App() {
     );
   }, []);
 
+  const openServicesScreen = useCallback(() => {
+    clearBanners();
+    setShowKycScreen(false);
+    setActiveTab('services');
+  }, [clearBanners]);
+
   const healthStatusText = formatHealthStatus(health, healthError);
   const onboardingStatus =
     providerStatus?.onboardingStatus ?? me?.providerProfile?.onboardingStatus ?? 'draft';
@@ -591,23 +690,81 @@ export default function App() {
   const headerBadgeMode = getHeaderStatusBadgeMode(onboardingStatus, isOnline);
   const showProfileKycDot = shouldShowProfileKycBadge(onboardingStatus);
   const isSignedIn = !booting && screen === 'main' && Boolean(me && tokens);
+  const hasConfiguredServices = activeServicesCount === null ? null : activeServicesCount > 0;
+  const partnerDisplayName =
+    providerStatus?.fullName?.trim() ||
+    me?.providerProfile?.fullName?.trim() ||
+    t.headerPartnerDefaultName;
 
-  const tabs: readonly { key: PartnerTab; label: string; icon: string }[] = [
-    { key: 'jobs', label: t.tabJobs, icon: '🛠️' },
-    { key: 'schedule', label: t.tabSchedule, icon: '📅' },
-    { key: 'earnings', label: t.tabEarnings, icon: '₹' },
-    { key: 'profile', label: t.tabProfile, icon: '👤' },
+  const tabs: readonly {
+    key: PartnerTab;
+    label: string;
+    icon: ParisevaIconName;
+    activeIcon: ParisevaIconName;
+  }[] = [
+    { key: 'jobs', label: t.tabJobs, icon: 'part-jobs-white', activeIcon: 'part-jobs-active' },
+    {
+      key: 'services',
+      label: t.tabServices,
+      icon: 'part-tag-white',
+      activeIcon: 'part-tag-active',
+    },
+    {
+      key: 'schedule',
+      label: t.tabSchedule,
+      icon: 'part-schedule-white',
+      activeIcon: 'part-schedule-active',
+    },
+    {
+      key: 'earnings',
+      label: t.tabEarnings,
+      icon: 'part-earnings-white',
+      activeIcon: 'part-earnings-active',
+    },
+    {
+      key: 'profile',
+      label: t.tabProfile,
+      icon: 'nav-profile-white',
+      activeIcon: 'nav-profile-active',
+    },
   ];
 
+  const topSafeInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 8);
+  const bottomSafeInset = Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 12);
+
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
-      <View style={styles.appShell}>
-        {/* Sticky Top Header */}
-        <View style={styles.stickyHeader} testID="partner-sticky-header">
+    <View style={styles.container}>
+      <StatusBar style="light" />
+      <View style={[styles.appShell, { maxWidth: layout.contentMaxWidth }]}>
+        {/* Dark Charcoal Sticky Top Header with dedicated notification bar inset */}
+        <View
+          style={[
+            styles.stickyHeader,
+            layout.compact && styles.stickyHeaderCompact,
+            { paddingTop: (layout.compact ? 10 : 12) + topSafeInset },
+          ]}
+          testID="partner-sticky-header"
+        >
           <View style={styles.headerTextGroup}>
-            <Text style={styles.title}>{t.appTitle}</Text>
-            <Text style={styles.subtitle}>{t.appSubtitle}</Text>
+            <View style={styles.headerBrandRow}>
+              <Text
+                style={[styles.headerTitleLight, layout.compact && styles.headerTitleCompact]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {isSignedIn ? partnerDisplayName : t.appTitle}
+              </Text>
+              {isSignedIn && !layout.compact ? (
+                <View style={styles.partnerTierChip}>
+                  <Text style={styles.partnerTierChipText} numberOfLines={1}>
+                    {t.headerProTierLabel}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.headerSubtitleLight} numberOfLines={1} ellipsizeMode="tail">
+              {isSignedIn ? t.appTitle : t.appSubtitle}
+            </Text>
           </View>
 
           {!booting && screen === 'login' ? (
@@ -641,6 +798,7 @@ export default function App() {
             <Pressable
               style={[
                 styles.headerStatusPill,
+                layout.compact && styles.headerStatusPillCompact,
                 headerBadgeMode === 'kyc'
                   ? styles.headerStatusPillWarning
                   : headerBadgeMode === 'online'
@@ -677,9 +835,12 @@ export default function App() {
                       ? styles.headerStatusTextOnline
                       : styles.headerStatusTextOffline,
                 ]}
+                numberOfLines={1}
               >
                 {headerBadgeMode === 'kyc'
-                  ? t.headerKycBadge
+                  ? layout.compact
+                    ? t.kycBadgeShort
+                    : t.headerKycBadge
                   : headerBadgeMode === 'online'
                     ? hasActiveJob
                       ? `${t.headerOnlineBadge} 🔒`
@@ -690,414 +851,458 @@ export default function App() {
           ) : null}
         </View>
 
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
+        <KeyboardAvoidingView
+          style={styles.flex1}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={styles.card}>
-            {errorBanner ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{errorBanner}</Text>
-              </View>
-            ) : null}
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={[
+              styles.scrollContent,
+              {
+                padding: layout.horizontalPadding,
+                paddingBottom: isSignedIn ? 32 : Math.max(40, bottomSafeInset + 20),
+              },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={[styles.card, { padding: layout.cardPadding }]}>
+              {errorBanner ? (
+                <View style={styles.errorBox}>
+                  <Text style={styles.errorText}>{errorBanner}</Text>
+                </View>
+              ) : null}
 
-            {successBanner ? (
-              <View style={styles.successBox}>
-                <Text style={styles.successText}>{successBanner}</Text>
-              </View>
-            ) : null}
+              {successBanner ? (
+                <View style={styles.successBox}>
+                  <Text style={styles.successText}>{successBanner}</Text>
+                </View>
+              ) : null}
 
-            {booting ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#5b21b6" />
-                <Text style={styles.loadingText}>{t.loadingSession}</Text>
-              </View>
-            ) : null}
+              {booting ? (
+                <View style={{ gap: 12 }}>
+                  <Text style={styles.loadingText}>{t.loadingSession}</Text>
+                  <SkeletonCardList count={2} compact={layout.compact} testID="session-skeleton" />
+                </View>
+              ) : null}
 
-            {!booting && screen === 'login' ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>{t.loginTitle}</Text>
-                <Text style={styles.sectionSubtitle}>{t.loginSubtitle}</Text>
+              {!booting && screen === 'login' ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>{t.loginTitle}</Text>
+                  <Text style={styles.sectionSubtitle}>{t.loginSubtitle}</Text>
 
-                {!otpSent ? (
-                  <View>
-                    <Text style={styles.fieldLabel}>{t.phoneLabel}</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={phoneInput}
-                      onChangeText={setPhoneInput}
-                      placeholder={t.phonePlaceholder}
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="phone-pad"
-                      autoCapitalize="none"
-                      editable={!submittingAuth}
-                      testID="phone-input"
-                    />
+                  {!otpSent ? (
+                    <View>
+                      <Text style={styles.fieldLabel}>{t.phoneLabel}</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={phoneInput}
+                        onChangeText={setPhoneInput}
+                        placeholder={t.phonePlaceholder}
+                        placeholderTextColor="#94a3b8"
+                        keyboardType="phone-pad"
+                        autoCapitalize="none"
+                        editable={!submittingAuth}
+                        testID="phone-input"
+                      />
 
-                    <Pressable
-                      style={styles.checkboxRow}
-                      onPress={() => setTermsAccepted((prev) => !prev)}
-                      disabled={submittingAuth}
-                      testID="terms-checkbox"
-                    >
-                      <View
-                        style={[styles.checkboxBox, termsAccepted && styles.checkboxBoxChecked]}
+                      <Pressable
+                        style={styles.checkboxRow}
+                        onPress={() => setTermsAccepted((prev) => !prev)}
+                        disabled={submittingAuth}
+                        testID="terms-checkbox"
                       >
-                        {termsAccepted ? <Text style={styles.checkboxTick}>✓</Text> : null}
-                      </View>
-                      <Text style={styles.checkboxLabel}>{t.termsConsent}</Text>
-                    </Pressable>
-
-                    <Pressable
-                      style={[styles.primaryButton, submittingAuth && styles.buttonDisabled]}
-                      onPress={() => void handleSendOtp()}
-                      disabled={submittingAuth}
-                      testID="send-otp-button"
-                    >
-                      <Text style={styles.primaryButtonText}>
-                        {submittingAuth ? t.sendingOtpButton : t.sendOtpButton}
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View>
-                    <View style={styles.infoBox}>
-                      <View style={styles.otpBannerRow}>
-                        <Text style={[styles.infoText, styles.flex1]}>
-                          {formatTemplate(t.otpSentBanner, { phone: normalizedPhone ?? '' })}
-                        </Text>
-                        <Pressable
-                          onPress={() => {
-                            setOtpSent(false);
-                            setOtpInput('');
-                            setCooldownSeconds(0);
-                            clearBanners();
-                          }}
-                          disabled={submittingAuth}
-                          testID="edit-phone-button"
+                        <View
+                          style={[styles.checkboxBox, termsAccepted && styles.checkboxBoxChecked]}
                         >
-                          <Text style={styles.inlineLinkText}>{t.editPhoneButton}</Text>
-                        </Pressable>
+                          {termsAccepted ? <Text style={styles.checkboxTick}>✓</Text> : null}
+                        </View>
+                        <Text style={styles.checkboxLabel}>{t.termsConsent}</Text>
+                      </Pressable>
+
+                      <ActionButton
+                        label={submittingAuth ? t.sendingOtpButton : t.sendOtpButton}
+                        onPress={() => void handleSendOtp()}
+                        variant="primary"
+                        loading={submittingAuth}
+                        disabled={submittingAuth}
+                        testID="send-otp-button"
+                      />
+                    </View>
+                  ) : (
+                    <View>
+                      <View style={styles.infoBox}>
+                        <View style={styles.otpBannerRow}>
+                          <Text style={[styles.infoText, styles.flex1]}>
+                            {formatTemplate(t.otpSentBanner, { phone: normalizedPhone ?? '' })}
+                          </Text>
+                          <Pressable
+                            onPress={() => {
+                              firebaseConfirmationRef.current = null;
+                              setOtpSent(false);
+                              setOtpInput('');
+                              setCooldownSeconds(0);
+                              clearBanners();
+                            }}
+                            disabled={submittingAuth}
+                            testID="edit-phone-button"
+                          >
+                            <Text style={styles.inlineLinkText}>{t.editPhoneButton}</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+
+                      <Text style={styles.fieldLabel}>{t.otpLabel}</Text>
+                      <TextInput
+                        style={styles.otpInput}
+                        value={otpInput}
+                        onChangeText={setOtpInput}
+                        placeholder={t.otpPlaceholder}
+                        placeholderTextColor="#94a3b8"
+                        keyboardType="number-pad"
+                        maxLength={6}
+                        editable={!submittingAuth}
+                        testID="otp-input"
+                      />
+
+                      <ActionButton
+                        label={submittingAuth ? t.verifyingOtpButton : t.verifyOtpButton}
+                        onPress={() => void handleVerifyOtp()}
+                        variant="primary"
+                        loading={submittingAuth}
+                        disabled={submittingAuth}
+                        testID="verify-otp-button"
+                      />
+
+                      <View style={styles.secondaryActionsRow}>
+                        <ActionButton
+                          label={
+                            cooldownSeconds > 0
+                              ? formatTemplate(t.resendCooldownTemplate, {
+                                  seconds: cooldownSeconds,
+                                })
+                              : t.resendOtpButton
+                          }
+                          onPress={() => void handleResendOtp()}
+                          variant="secondary"
+                          disabled={cooldownSeconds > 0 || submittingAuth}
+                          testID="resend-otp-button"
+                        />
                       </View>
                     </View>
+                  )}
+                </View>
+              ) : null}
 
-                    <Text style={styles.fieldLabel}>{t.otpLabel}</Text>
-                    <TextInput
-                      style={styles.otpInput}
-                      value={otpInput}
-                      onChangeText={setOtpInput}
-                      placeholder={t.otpPlaceholder}
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      editable={!submittingAuth}
-                      testID="otp-input"
-                    />
-
-                    <Pressable
-                      style={[styles.primaryButton, submittingAuth && styles.buttonDisabled]}
-                      onPress={() => void handleVerifyOtp()}
-                      disabled={submittingAuth}
-                      testID="verify-otp-button"
-                    >
-                      <Text style={styles.primaryButtonText}>
-                        {submittingAuth ? t.verifyingOtpButton : t.verifyOtpButton}
+              {!booting && screen === 'main' && me && tokens ? (
+                <View>
+                  {/* Prominent KYC Callout if not yet active */}
+                  {onboardingStatus !== 'active' && !showKycScreen ? (
+                    <View style={styles.warningBox} testID="kyc-onboarding-banner">
+                      <Text style={styles.warningTitle}>
+                        {t.kycBannerTitle} · {onboardingBadgeText}
                       </Text>
-                    </Pressable>
+                      <Text style={styles.warningText}>{t.kycBannerSubtitle}</Text>
+                      <ActionButton
+                        label={t.openKycButton}
+                        onPress={() => {
+                          clearBanners();
+                          setShowKycScreen(true);
+                        }}
+                        variant="primary"
+                        size="sm"
+                        testID="banner-open-kyc-button"
+                      />
+                    </View>
+                  ) : null}
 
-                    <View style={styles.secondaryActionsRow}>
-                      <Pressable
+                  {showKycScreen ? (
+                    <KycOnboardingScreen
+                      t={t}
+                      runAuthenticated={runAuthenticated}
+                      onError={showError}
+                      onSuccess={showSuccess}
+                      clearBanners={clearBanners}
+                      providerStatus={providerStatus}
+                      initialFullName={me.providerProfile?.fullName ?? ''}
+                      onStatusUpdated={handleProviderStatusUpdated}
+                      onProfileNameUpdated={(savedName) => {
+                        setFullNameInput(savedName);
+                        setMe((prev) =>
+                          prev && prev.providerProfile
+                            ? {
+                                ...prev,
+                                providerProfile: {
+                                  ...prev.providerProfile,
+                                  fullName: savedName,
+                                },
+                              }
+                            : prev,
+                        );
+                      }}
+                      onBack={() => setShowKycScreen(false)}
+                      hasConfiguredServices={hasConfiguredServices}
+                      onOpenServices={openServicesScreen}
+                    />
+                  ) : null}
+
+                  {!showKycScreen && activeTab === 'jobs' ? (
+                    <JobsFeedScreen
+                      t={t}
+                      runAuthenticated={runAuthenticated}
+                      onError={showError}
+                      onSuccess={showSuccess}
+                      clearBanners={clearBanners}
+                      isOnline={isOnline}
+                      onOnlineChanged={setIsOnline}
+                      hasActiveJob={hasActiveJob}
+                      onActiveJobLockChanged={setHasActiveJob}
+                      queueStorage={partnerOfflineQueueStorage}
+                      selectedBookingId={selectedBookingId}
+                      onClearSelectedBooking={() => setSelectedBookingId(null)}
+                      hasConfiguredServices={hasConfiguredServices}
+                      onOpenServices={openServicesScreen}
+                    />
+                  ) : null}
+
+                  {!showKycScreen && activeTab === 'services' ? (
+                    <ServicesCustomizerScreen
+                      t={t}
+                      runAuthenticated={runAuthenticated}
+                      onError={showError}
+                      onSuccess={showSuccess}
+                      clearBanners={clearBanners}
+                      onOpenKyc={() => {
+                        clearBanners();
+                        setShowKycScreen(true);
+                      }}
+                      onServicesUpdated={(count) => setActiveServicesCount(count)}
+                    />
+                  ) : null}
+
+                  {!showKycScreen && activeTab === 'schedule' ? (
+                    <ScheduleScreen
+                      t={t}
+                      runAuthenticated={runAuthenticated}
+                      onError={showError}
+                      onSuccess={showSuccess}
+                      clearBanners={clearBanners}
+                      onOpenJob={(bookingId) => {
+                        setSelectedBookingId(bookingId);
+                        setActiveTab('jobs');
+                      }}
+                    />
+                  ) : null}
+
+                  {!showKycScreen && activeTab === 'earnings' ? (
+                    <EarningsTicketsScreen
+                      t={t}
+                      runAuthenticated={runAuthenticated}
+                      onError={showError}
+                      onSuccess={showSuccess}
+                      clearBanners={clearBanners}
+                    />
+                  ) : null}
+
+                  {!showKycScreen && activeTab === 'profile' ? (
+                    <View style={styles.section}>
+                      <Text style={styles.sectionTitle}>{t.profileTitle}</Text>
+                      <Text style={styles.sectionSubtitle}>{t.profileSubtitle}</Text>
+
+                      <View style={styles.metaCard}>
+                        <View style={styles.metaRow}>
+                          <Text style={styles.metaLabel}>{t.phoneFieldLabel}</Text>
+                          <Text style={styles.metaValue}>{me.user.phone ?? '—'}</Text>
+                        </View>
+                        <View style={styles.metaDivider} />
+                        <View style={styles.metaRow}>
+                          <Text style={styles.metaLabel}>{t.onboardingStatusLabel}</Text>
+                          <StatusPill
+                            label={onboardingBadgeText}
+                            tone={
+                              onboardingStatus === 'active' || onboardingStatus === 'approved'
+                                ? 'success'
+                                : onboardingStatus === 'rejected' ||
+                                    onboardingStatus === 'suspended'
+                                  ? 'danger'
+                                  : 'warning'
+                            }
+                            compact
+                            testID="onboarding-status-badge"
+                          />
+                        </View>
+                      </View>
+
+                      <View style={{ gap: 8, marginBottom: 14 }}>
+                        <ActionButton
+                          label={t.openKycButton}
+                          onPress={() => {
+                            clearBanners();
+                            setShowKycScreen(true);
+                          }}
+                          variant="secondary"
+                          testID="profile-open-kyc-button"
+                        />
+                        <ActionButton
+                          label={t.servicesProfileCardButton}
+                          icon="🧰"
+                          onPress={openServicesScreen}
+                          variant="secondary"
+                          testID="profile-open-services-button"
+                        />
+                      </View>
+
+                      <Text style={styles.fieldLabel}>{t.fullNameLabel}</Text>
+                      <TextInput
                         style={[
-                          styles.secondaryButton,
-                          (cooldownSeconds > 0 || submittingAuth) && styles.buttonDisabled,
+                          styles.input,
+                          profileFieldError === 'fullName' && styles.inputError,
                         ]}
-                        onPress={() => void handleResendOtp()}
-                        disabled={cooldownSeconds > 0 || submittingAuth}
-                        testID="resend-otp-button"
+                        value={fullNameInput}
+                        onChangeText={(val) => {
+                          setFullNameInput(val);
+                          if (profileFieldError === 'fullName') {
+                            setProfileFieldError(null);
+                          }
+                          setProfileFeedback(null);
+                        }}
+                        placeholder={t.fullNamePlaceholder}
+                        placeholderTextColor="#94a3b8"
+                        editable={!savingProfile && !loggingOut}
+                        testID="fullname-input"
+                      />
+
+                      <Text style={styles.fieldLabel}>{t.emailLabel}</Text>
+                      <TextInput
+                        style={[styles.input, profileFieldError === 'email' && styles.inputError]}
+                        value={emailInput}
+                        onChangeText={(val) => {
+                          setEmailInput(val);
+                          if (profileFieldError === 'email') {
+                            setProfileFieldError(null);
+                          }
+                          setProfileFeedback(null);
+                        }}
+                        placeholder={t.emailPlaceholder}
+                        placeholderTextColor="#94a3b8"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        editable={!savingProfile && !loggingOut}
+                        testID="email-input"
+                      />
+
+                      {profileFeedback ? (
+                        <View
+                          style={
+                            profileFeedback.type === 'error'
+                              ? styles.inlineFeedbackError
+                              : styles.inlineFeedbackSuccess
+                          }
+                          testID="profile-feedback-banner"
+                        >
+                          <Text
+                            style={
+                              profileFeedback.type === 'error'
+                                ? styles.errorText
+                                : styles.successText
+                            }
+                          >
+                            {profileFeedback.text}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      <ActionButton
+                        label={savingProfile ? t.savingProfileButton : t.saveProfileButton}
+                        onPress={() => void handleSaveProfile()}
+                        variant="primary"
+                        loading={savingProfile}
+                        disabled={savingProfile || loggingOut}
+                        testID="save-profile-button"
+                      />
+
+                      <View style={styles.languageSwitcherSection}>
+                        <View style={styles.languageSwitcherHeader}>
+                          <Text style={styles.fieldLabel}>{t.languageLabel}</Text>
+                        </View>
+
+                        <View style={styles.languagePillRow}>
+                          {LANGUAGE_OPTIONS.map((option) => {
+                            const active = language === option.code;
+                            return (
+                              <Pressable
+                                key={option.code}
+                                style={[styles.languagePill, active && styles.languagePillActive]}
+                                onPress={() => {
+                                  if (!active) {
+                                    void applyLanguageSelection(option.code);
+                                  }
+                                }}
+                                disabled={savingLanguage}
+                                testID={`profile-lang-${option.code}`}
+                              >
+                                <Text
+                                  style={[
+                                    styles.languagePillText,
+                                    active && styles.languagePillTextActive,
+                                  ]}
+                                >
+                                  {option.nativeLabel}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </View>
+
+                      <Pressable
+                        style={[styles.logoutButton, loggingOut && styles.buttonDisabled]}
+                        onPress={() => void handleLogout()}
+                        disabled={loggingOut || savingProfile}
+                        testID="logout-button"
                       >
-                        <Text style={styles.secondaryButtonText}>
-                          {cooldownSeconds > 0
-                            ? formatTemplate(t.resendCooldownTemplate, { seconds: cooldownSeconds })
-                            : t.resendOtpButton}
+                        <Text style={styles.logoutButtonText}>
+                          {loggingOut ? t.loggingOutButton : t.logoutButton}
                         </Text>
                       </Pressable>
                     </View>
-                  </View>
-                )}
-              </View>
-            ) : null}
+                  ) : null}
+                </View>
+              ) : null}
 
-            {!booting && screen === 'main' && me && tokens ? (
-              <View>
-                {/* Prominent KYC Callout if not yet active */}
-                {onboardingStatus !== 'active' && !showKycScreen ? (
-                  <View style={styles.warningBox} testID="kyc-onboarding-banner">
-                    <Text style={styles.warningTitle}>
-                      {t.kycBannerTitle} · {onboardingBadgeText}
-                    </Text>
-                    <Text style={styles.warningText}>{t.kycBannerSubtitle}</Text>
-                    <Pressable
-                      style={styles.primaryButton}
-                      onPress={() => {
-                        clearBanners();
-                        setShowKycScreen(true);
-                      }}
-                      testID="banner-open-kyc-button"
-                    >
-                      <Text style={styles.primaryButtonText}>{t.openKycButton}</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-
-                {showKycScreen ? (
-                  <KycOnboardingScreen
-                    t={t}
-                    runAuthenticated={runAuthenticated}
-                    onError={showError}
-                    onSuccess={showSuccess}
-                    clearBanners={clearBanners}
-                    providerStatus={providerStatus}
-                    initialFullName={me.providerProfile?.fullName ?? ''}
-                    onStatusUpdated={handleProviderStatusUpdated}
-                    onProfileNameUpdated={(savedName) => {
-                      setFullNameInput(savedName);
-                      setMe((prev) =>
-                        prev && prev.providerProfile
-                          ? {
-                              ...prev,
-                              providerProfile: {
-                                ...prev.providerProfile,
-                                fullName: savedName,
-                              },
-                            }
-                          : prev,
-                      );
-                    }}
-                    onBack={() => setShowKycScreen(false)}
-                  />
-                ) : null}
-
-                {!showKycScreen && activeTab === 'jobs' ? (
-                  <JobsFeedScreen
-                    t={t}
-                    runAuthenticated={runAuthenticated}
-                    onError={showError}
-                    onSuccess={showSuccess}
-                    clearBanners={clearBanners}
-                    isOnline={isOnline}
-                    onOnlineChanged={setIsOnline}
-                    hasActiveJob={hasActiveJob}
-                    onActiveJobLockChanged={setHasActiveJob}
-                    queueStorage={partnerOfflineQueueStorage}
-                    selectedBookingId={selectedBookingId}
-                    onClearSelectedBooking={() => setSelectedBookingId(null)}
-                  />
-                ) : null}
-
-                {!showKycScreen && activeTab === 'schedule' ? (
-                  <ScheduleScreen
-                    t={t}
-                    runAuthenticated={runAuthenticated}
-                    onError={showError}
-                    onSuccess={showSuccess}
-                    clearBanners={clearBanners}
-                    onOpenJob={(bookingId) => {
-                      setSelectedBookingId(bookingId);
-                      setActiveTab('jobs');
-                    }}
-                  />
-                ) : null}
-
-                {!showKycScreen && activeTab === 'earnings' ? (
-                  <EarningsTicketsScreen
-                    t={t}
-                    runAuthenticated={runAuthenticated}
-                    onError={showError}
-                    onSuccess={showSuccess}
-                    clearBanners={clearBanners}
-                  />
-                ) : null}
-
-                {!showKycScreen && activeTab === 'profile' ? (
-                  <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t.profileTitle}</Text>
-                    <Text style={styles.sectionSubtitle}>{t.profileSubtitle}</Text>
-
-                    <View style={styles.metaCard}>
-                      <View style={styles.metaRow}>
-                        <Text style={styles.metaLabel}>{t.phoneFieldLabel}</Text>
-                        <Text style={styles.metaValue}>{me.user.phone ?? '—'}</Text>
-                      </View>
-                      <View style={styles.metaDivider} />
-                      <View style={styles.metaRow}>
-                        <Text style={styles.metaLabel}>{t.onboardingStatusLabel}</Text>
-                        <View style={styles.onboardingBadge}>
-                          <Text style={styles.onboardingBadgeText} testID="onboarding-status-badge">
-                            {onboardingBadgeText}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    <Pressable
-                      style={[styles.secondaryButton, { marginBottom: 14 }]}
-                      onPress={() => {
-                        clearBanners();
-                        setShowKycScreen(true);
-                      }}
-                      testID="profile-open-kyc-button"
-                    >
-                      <Text style={styles.secondaryButtonText}>{t.openKycButton}</Text>
-                    </Pressable>
-
-                    <Text style={styles.fieldLabel}>{t.fullNameLabel}</Text>
-                    <TextInput
-                      style={[styles.input, profileFieldError === 'fullName' && styles.inputError]}
-                      value={fullNameInput}
-                      onChangeText={(val) => {
-                        setFullNameInput(val);
-                        if (profileFieldError === 'fullName') {
-                          setProfileFieldError(null);
-                        }
-                        setProfileFeedback(null);
-                      }}
-                      placeholder={t.fullNamePlaceholder}
-                      placeholderTextColor="#94a3b8"
-                      editable={!savingProfile && !loggingOut}
-                      testID="fullname-input"
-                    />
-
-                    <Text style={styles.fieldLabel}>{t.emailLabel}</Text>
-                    <TextInput
-                      style={[styles.input, profileFieldError === 'email' && styles.inputError]}
-                      value={emailInput}
-                      onChangeText={(val) => {
-                        setEmailInput(val);
-                        if (profileFieldError === 'email') {
-                          setProfileFieldError(null);
-                        }
-                        setProfileFeedback(null);
-                      }}
-                      placeholder={t.emailPlaceholder}
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      editable={!savingProfile && !loggingOut}
-                      testID="email-input"
-                    />
-
-                    {profileFeedback ? (
-                      <View
-                        style={
-                          profileFeedback.type === 'error'
-                            ? styles.inlineFeedbackError
-                            : styles.inlineFeedbackSuccess
-                        }
-                        testID="profile-feedback-banner"
-                      >
-                        <Text
-                          style={
-                            profileFeedback.type === 'error' ? styles.errorText : styles.successText
-                          }
-                        >
-                          {profileFeedback.text}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    <Pressable
-                      style={[styles.primaryButton, savingProfile && styles.buttonDisabled]}
-                      onPress={() => void handleSaveProfile()}
-                      disabled={savingProfile || loggingOut}
-                      testID="save-profile-button"
-                    >
-                      <Text style={styles.primaryButtonText}>
-                        {savingProfile ? t.savingProfileButton : t.saveProfileButton}
-                      </Text>
-                    </Pressable>
-
-                    <View style={styles.languageSwitcherSection}>
-                      <View style={styles.languageSwitcherHeader}>
-                        <Text style={styles.fieldLabel}>{t.languageLabel}</Text>
-                      </View>
-
-                      <View style={styles.languagePillRow}>
-                        {LANGUAGE_OPTIONS.map((option) => {
-                          const active = language === option.code;
-                          return (
-                            <Pressable
-                              key={option.code}
-                              style={[styles.languagePill, active && styles.languagePillActive]}
-                              onPress={() => {
-                                if (!active) {
-                                  void applyLanguageSelection(option.code);
-                                }
-                              }}
-                              disabled={savingLanguage}
-                              testID={`profile-lang-${option.code}`}
-                            >
-                              <Text
-                                style={[
-                                  styles.languagePillText,
-                                  active && styles.languagePillTextActive,
-                                ]}
-                              >
-                                {option.nativeLabel}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </View>
-
-                    <Pressable
-                      style={[styles.logoutButton, loggingOut && styles.buttonDisabled]}
-                      onPress={() => void handleLogout()}
-                      disabled={loggingOut || savingProfile}
-                      testID="logout-button"
-                    >
-                      <Text style={styles.logoutButtonText}>
-                        {loggingOut ? t.loggingOutButton : t.logoutButton}
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-
-            {/* Subtle Footer Status Line */}
-            <Pressable
-              style={styles.footerHealthRow}
-              onPress={() => void checkHealth()}
-              disabled={checkingHealth}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.healthLabel}: ${healthStatusText}`}
-            >
-              <View
-                style={[
-                  styles.footerHealthDot,
-                  healthError
-                    ? styles.footerHealthDotError
-                    : health?.status === 'ok'
-                      ? styles.footerHealthDotOk
-                      : null,
-                ]}
-              />
-              <Text style={styles.footerHealthText}>{t.footerHealthPrefix}:</Text>
-              <Text style={styles.footerHealthValue} testID="health-status">
-                {healthStatusText}
-              </Text>
-            </Pressable>
-          </View>
-        </ScrollView>
+              {/* Subtle Footer Status Line */}
+              <Pressable
+                style={styles.footerHealthRow}
+                onPress={() => void checkHealth()}
+                disabled={checkingHealth}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.healthLabel}: ${healthStatusText}`}
+              >
+                <View
+                  style={[
+                    styles.footerHealthDot,
+                    healthError
+                      ? styles.footerHealthDotError
+                      : health?.status === 'ok'
+                        ? styles.footerHealthDotOk
+                        : null,
+                  ]}
+                />
+                <Text style={styles.footerHealthText}>{t.footerHealthPrefix}:</Text>
+                <Text style={styles.footerHealthValue} testID="health-status">
+                  {healthStatusText}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
 
         {/* Floating ToastBanner pinned above sticky bottom bar */}
         {toast ? (
           <Pressable
             style={[
               styles.toastContainer,
-              isSignedIn ? styles.toastAboveBottomBar : styles.toastBottomDefault,
+              { bottom: (isSignedIn ? 88 : 20) + bottomSafeInset },
               toast.type === 'error' ? styles.toastError : styles.toastSuccess,
             ]}
             onPress={() => setToast(null)}
@@ -1133,12 +1338,22 @@ export default function App() {
           </Pressable>
         ) : null}
 
-        {/* Persistent Sticky Bottom 4-Tab Navigation Bar */}
+        {/* Persistent Sticky Bottom 5-Tab Navigation Bar */}
         {isSignedIn ? (
-          <View style={styles.bottomTabBar} testID="partner-tab-bar">
+          <View
+            style={[
+              styles.bottomTabBar,
+              layout.compact && styles.bottomTabBarCompact,
+              { paddingBottom: bottomSafeInset + 6 },
+            ]}
+            testID="partner-tab-bar"
+          >
             {tabs.map((tab) => {
               const active = activeTab === tab.key && !showKycScreen;
               const isProfileWithKycBadge = tab.key === 'profile' && showProfileKycDot;
+              const isServicesNeedsSetup =
+                tab.key === 'services' && hasConfiguredServices === false;
+
               return (
                 <Pressable
                   key={tab.key}
@@ -1151,20 +1366,29 @@ export default function App() {
                   testID={`tab-${tab.key}`}
                 >
                   <View style={styles.bottomTabLabelRow}>
-                    <Text style={styles.bottomTabIcon}>{tab.icon}</Text>
-                    {isProfileWithKycBadge ? (
+                    <ParisevaIcon name={active ? tab.activeIcon : tab.icon} size={20} />
+                    {isProfileWithKycBadge || isServicesNeedsSetup ? (
                       <View
                         style={[
                           styles.bottomTabBadgeDot,
-                          showKycScreen && styles.bottomTabBadgeDotActive,
+                          (showKycScreen || active) && styles.bottomTabBadgeDotActive,
                         ]}
-                        testID="profile-kyc-badge-dot"
+                        testID={
+                          isProfileWithKycBadge
+                            ? 'profile-kyc-badge-dot'
+                            : 'services-setup-badge-dot'
+                        }
                       />
                     ) : null}
                   </View>
                   <Text
-                    style={[styles.bottomTabText, active && styles.bottomTabTextActive]}
+                    style={[
+                      styles.bottomTabText,
+                      layout.compact && styles.bottomTabTextCompact,
+                      active && styles.bottomTabTextActive,
+                    ]}
                     numberOfLines={1}
+                    ellipsizeMode="tail"
                   >
                     {tab.label}
                   </Text>
@@ -1179,6 +1403,14 @@ export default function App() {
           </View>
         ) : null}
       </View>
-    </SafeAreaView>
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <PartnerAppContent />
+    </SafeAreaProvider>
   );
 }

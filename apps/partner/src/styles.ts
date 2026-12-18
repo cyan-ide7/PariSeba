@@ -1,43 +1,122 @@
 import { StyleSheet } from 'react-native';
 
+export const PARTNER_COLORS = {
+  canvas: '#F6F6F6',
+  surface: '#ffffff',
+  surfaceMuted: '#F8F9FB',
+  ink: '#1B1D21',
+  inkSecondary: '#334155',
+  inkMuted: '#64748b',
+  border: '#E8EBF0',
+  borderStrong: '#cbd5e1',
+  primary: '#FD6B22',
+  primaryDark: '#E55A14',
+  primaryTint: '#FFE7D9',
+  primarySoft: '#FFF4ED',
+  emerald: '#4FBF67',
+  emeraldDark: '#1E7E3E',
+  emeraldTint: '#ecfdf5',
+  emeraldBorder: '#a7f3d0',
+  amber: '#d97706',
+  amberDark: '#92400e',
+  amberTint: '#fffbeb',
+  amberBorder: '#fde68a',
+  danger: '#dc2626',
+  dangerDark: '#b91c1c',
+  dangerTint: '#fef2f2',
+  dangerBorder: '#fecaca',
+} as const;
+
 export const partnerStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: PARTNER_COLORS.canvas,
   },
   appShell: {
     flex: 1,
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: PARTNER_COLORS.surfaceMuted,
   },
   stickyHeader: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#1B1D21',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#2A2D34',
     paddingHorizontal: 16,
     paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+  },
+  stickyHeaderCompact: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  headerTextGroup: {
+    flex: 1,
+    minWidth: 0,
+  },
+  headerBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
+  },
+  headerTitleLight: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#ffffff',
+    letterSpacing: -0.2,
+    flexShrink: 1,
+  },
+  headerTitleCompact: {
+    fontSize: 15,
+  },
+  headerSubtitleLight: {
+    fontSize: 12,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  partnerTierChip: {
+    backgroundColor: 'rgba(253, 107, 34, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 107, 34, 0.55)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    flexShrink: 0,
+  },
+  partnerTierChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#FFB188',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
   headerStatusPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
+    flexShrink: 0,
+  },
+  headerStatusPillCompact: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    gap: 5,
   },
   headerStatusPillOnline: {
     backgroundColor: '#ecfdf5',
     borderColor: '#a7f3d0',
   },
   headerStatusPillOffline: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderColor: '#cbd5e1',
   },
   headerStatusPillWarning: {
@@ -50,7 +129,7 @@ export const partnerStyles = StyleSheet.create({
     borderRadius: 4,
   },
   headerStatusDotOnline: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#4FBF67',
   },
   headerStatusDotOffline: {
     backgroundColor: '#64748b',
@@ -63,7 +142,7 @@ export const partnerStyles = StyleSheet.create({
     fontWeight: '700',
   },
   headerStatusTextOnline: {
-    color: '#047857',
+    color: '#1E7E3E',
   },
   headerStatusTextOffline: {
     color: '#475569',
@@ -83,10 +162,10 @@ export const partnerStyles = StyleSheet.create({
   card: {
     width: '100%',
     backgroundColor: '#ffffff',
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
   },
   headerRow: {
     flexDirection: 'row',
@@ -95,24 +174,10 @@ export const partnerStyles = StyleSheet.create({
     gap: 12,
     marginBottom: 14,
   },
-  headerTextGroup: {
-    flex: 1,
-  },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#ede9fe',
-    color: '#5b21b6',
-    fontSize: 12,
-    fontWeight: '600',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginBottom: 6,
-  },
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#1B1D21',
     marginBottom: 4,
   },
   subtitle: {
@@ -136,7 +201,7 @@ export const partnerStyles = StyleSheet.create({
     borderColor: '#fecaca',
   },
   healthPillChecking: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderColor: '#cbd5e1',
   },
   healthPillLabel: {
@@ -148,7 +213,7 @@ export const partnerStyles = StyleSheet.create({
   healthPillValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#1B1D21',
     marginTop: 2,
   },
   loadingContainer: {
@@ -173,7 +238,7 @@ export const partnerStyles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#1B1D21',
     marginBottom: 4,
   },
   sectionSubtitle: {
@@ -184,7 +249,7 @@ export const partnerStyles = StyleSheet.create({
   subSectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#1B1D21',
     marginBottom: 8,
     marginTop: 12,
   },
@@ -210,7 +275,7 @@ export const partnerStyles = StyleSheet.create({
     marginBottom: 12,
   },
   successText: {
-    color: '#047857',
+    color: '#1E7E3E',
     fontSize: 13,
     fontWeight: '500',
   },
@@ -234,21 +299,21 @@ export const partnerStyles = StyleSheet.create({
     marginBottom: 8,
   },
   infoBox: {
-    backgroundColor: '#f5f3ff',
+    backgroundColor: '#FFF4ED',
     borderWidth: 1,
-    borderColor: '#ddd6fe',
+    borderColor: '#FFD4BC',
     borderRadius: 10,
     padding: 12,
     marginBottom: 12,
   },
   infoText: {
-    color: '#5b21b6',
+    color: '#FD6B22',
     fontSize: 13,
     fontWeight: '500',
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderRadius: 12,
     padding: 4,
     gap: 4,
@@ -262,7 +327,7 @@ export const partnerStyles = StyleSheet.create({
     alignItems: 'center',
   },
   tabButtonActive: {
-    backgroundColor: '#5b21b6',
+    backgroundColor: '#FD6B22',
   },
   tabButtonText: {
     fontSize: 12,
@@ -283,20 +348,20 @@ export const partnerStyles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
     backgroundColor: '#ffffff',
   },
   languageCardSelected: {
-    borderColor: '#5b21b6',
-    backgroundColor: '#f5f3ff',
+    borderColor: '#FD6B22',
+    backgroundColor: '#FFF4ED',
   },
   languageNative: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0f172a',
+    color: '#1B1D21',
   },
   languageNativeSelected: {
-    color: '#5b21b6',
+    color: '#FD6B22',
   },
   languageSub: {
     fontSize: 12,
@@ -313,13 +378,13 @@ export const partnerStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioOuterSelected: {
-    borderColor: '#5b21b6',
+    borderColor: '#FD6B22',
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#5b21b6',
+    backgroundColor: '#FD6B22',
   },
   fieldLabel: {
     fontSize: 13,
@@ -334,7 +399,7 @@ export const partnerStyles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#0f172a',
+    color: '#1B1D21',
     backgroundColor: '#ffffff',
     marginBottom: 12,
   },
@@ -377,8 +442,8 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   checkboxBoxChecked: {
-    backgroundColor: '#5b21b6',
-    borderColor: '#5b21b6',
+    backgroundColor: '#FD6B22',
+    borderColor: '#FD6B22',
   },
   checkboxTick: {
     color: '#ffffff',
@@ -392,7 +457,7 @@ export const partnerStyles = StyleSheet.create({
     lineHeight: 18,
   },
   primaryButton: {
-    backgroundColor: '#5b21b6',
+    backgroundColor: '#FD6B22',
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -416,7 +481,7 @@ export const partnerStyles = StyleSheet.create({
     fontWeight: '700',
   },
   successButton: {
-    backgroundColor: '#059669',
+    backgroundColor: '#4FBF67',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -432,7 +497,7 @@ export const partnerStyles = StyleSheet.create({
     gap: 8,
   },
   secondaryButton: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -441,7 +506,7 @@ export const partnerStyles = StyleSheet.create({
     borderColor: '#cbd5e1',
   },
   secondaryButtonText: {
-    color: '#0f172a',
+    color: '#1B1D21',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -449,7 +514,7 @@ export const partnerStyles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 11,
     borderRadius: 8,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderWidth: 1,
     borderColor: '#cbd5e1',
     alignItems: 'center',
@@ -457,7 +522,7 @@ export const partnerStyles = StyleSheet.create({
   smallButtonText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#0f172a',
+    color: '#1B1D21',
   },
   linkButton: {
     alignItems: 'center',
@@ -465,7 +530,7 @@ export const partnerStyles = StyleSheet.create({
     marginTop: 4,
   },
   linkButtonText: {
-    color: '#5b21b6',
+    color: '#FD6B22',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -473,18 +538,18 @@ export const partnerStyles = StyleSheet.create({
     opacity: 0.55,
   },
   metaCard: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F8F9FB',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
     padding: 14,
     marginBottom: 14,
   },
   itemCard: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F8F9FB',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
     padding: 14,
     marginBottom: 12,
   },
@@ -492,7 +557,7 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#faf5ff',
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#8b5cf6',
+    borderColor: '#FD6B22',
     padding: 14,
     marginBottom: 14,
   },
@@ -504,7 +569,7 @@ export const partnerStyles = StyleSheet.create({
   },
   metaDivider: {
     height: 1,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#E8EBF0',
     marginVertical: 8,
   },
   metaLabel: {
@@ -514,7 +579,7 @@ export const partnerStyles = StyleSheet.create({
   },
   metaValue: {
     fontSize: 14,
-    color: '#0f172a',
+    color: '#1B1D21',
     fontWeight: '600',
   },
   mutedText: {
@@ -539,7 +604,7 @@ export const partnerStyles = StyleSheet.create({
     borderColor: '#a7f3d0',
   },
   statusBadgeApprovedText: {
-    color: '#047857',
+    color: '#1E7E3E',
   },
   statusBadgeRejected: {
     backgroundColor: '#fef2f2',
@@ -557,8 +622,8 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   chipSelected: {
-    borderColor: '#5b21b6',
-    backgroundColor: '#ede9fe',
+    borderColor: '#FD6B22',
+    backgroundColor: '#FFE7D9',
   },
   chipText: {
     fontSize: 12,
@@ -566,7 +631,7 @@ export const partnerStyles = StyleSheet.create({
     color: '#334155',
   },
   chipTextSelected: {
-    color: '#5b21b6',
+    color: '#FD6B22',
   },
   stepperRow: {
     flexDirection: 'row',
@@ -588,8 +653,8 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#ecfdf5',
   },
   stepPillCurrent: {
-    borderColor: '#5b21b6',
-    backgroundColor: '#ede9fe',
+    borderColor: '#FD6B22',
+    backgroundColor: '#FFE7D9',
   },
   stepPillText: {
     fontSize: 10,
@@ -598,13 +663,13 @@ export const partnerStyles = StyleSheet.create({
     textAlign: 'center',
   },
   stepPillTextCurrent: {
-    color: '#5b21b6',
+    color: '#FD6B22',
   },
   languageSwitcherSection: {
     marginTop: 18,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#E8EBF0',
   },
   languageSwitcherHeader: {
     flexDirection: 'row',
@@ -626,8 +691,8 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   languagePillActive: {
-    borderColor: '#5b21b6',
-    backgroundColor: '#f5f3ff',
+    borderColor: '#FD6B22',
+    backgroundColor: '#FFF4ED',
   },
   languagePillText: {
     fontSize: 13,
@@ -635,7 +700,7 @@ export const partnerStyles = StyleSheet.create({
     color: '#334155',
   },
   languagePillTextActive: {
-    color: '#5b21b6',
+    color: '#FD6B22',
   },
   logoutButton: {
     marginTop: 18,
@@ -659,10 +724,10 @@ export const partnerStyles = StyleSheet.create({
   },
   statBox: {
     width: '48%',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F8F9FB',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
     padding: 12,
   },
   statLabel: {
@@ -673,23 +738,23 @@ export const partnerStyles = StyleSheet.create({
   },
   statValue: {
     fontSize: 16,
-    color: '#0f172a',
+    color: '#1B1D21',
     fontWeight: '700',
   },
   statValueHighlight: {
-    color: '#047857',
+    color: '#1E7E3E',
   },
   statValueDanger: {
     color: '#b91c1c',
   },
   headerLangGroup: {
     flexDirection: 'row',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderRadius: 999,
     padding: 3,
     gap: 2,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
   },
   headerLangPill: {
     paddingHorizontal: 9,
@@ -697,7 +762,7 @@ export const partnerStyles = StyleSheet.create({
     borderRadius: 999,
   },
   headerLangPillActive: {
-    backgroundColor: '#5b21b6',
+    backgroundColor: '#FD6B22',
   },
   headerLangPillText: {
     fontSize: 12,
@@ -711,7 +776,7 @@ export const partnerStyles = StyleSheet.create({
     marginTop: 20,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: '#F6F6F6',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -724,7 +789,7 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#94a3b8',
   },
   footerHealthDotOk: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#4FBF67',
   },
   footerHealthDotError: {
     backgroundColor: '#ef4444',
@@ -740,7 +805,7 @@ export const partnerStyles = StyleSheet.create({
   },
   otpInput: {
     borderWidth: 1.5,
-    borderColor: '#8b5cf6',
+    borderColor: '#FD6B22',
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -748,7 +813,7 @@ export const partnerStyles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 8,
     textAlign: 'center',
-    color: '#0f172a',
+    color: '#1B1D21',
     backgroundColor: '#ffffff',
     marginBottom: 14,
   },
@@ -759,7 +824,7 @@ export const partnerStyles = StyleSheet.create({
     gap: 8,
   },
   inlineLinkText: {
-    color: '#5b21b6',
+    color: '#FD6B22',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -775,7 +840,7 @@ export const partnerStyles = StyleSheet.create({
   wizardStepLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#5b21b6',
+    color: '#FD6B22',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -787,13 +852,13 @@ export const partnerStyles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 999,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#E8EBF0',
   },
   wizardProgressSegmentDone: {
-    backgroundColor: '#a78bfa',
+    backgroundColor: '#FFB188',
   },
   wizardProgressSegmentActive: {
-    backgroundColor: '#5b21b6',
+    backgroundColor: '#FD6B22',
   },
   selectableList: {
     gap: 8,
@@ -807,8 +872,8 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   selectableCardSelected: {
-    borderColor: '#5b21b6',
-    backgroundColor: '#f5f3ff',
+    borderColor: '#FD6B22',
+    backgroundColor: '#FFF4ED',
   },
   selectableCardHeader: {
     flexDirection: 'row',
@@ -819,11 +884,11 @@ export const partnerStyles = StyleSheet.create({
   selectableCardTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0f172a',
+    color: '#1B1D21',
     flex: 1,
   },
   selectableCardTitleSelected: {
-    color: '#5b21b6',
+    color: '#FD6B22',
   },
   selectableCardMeta: {
     fontSize: 12,
@@ -831,7 +896,7 @@ export const partnerStyles = StyleSheet.create({
     marginTop: 4,
   },
   areaTypePill: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -867,7 +932,7 @@ export const partnerStyles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#cbd5e1',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F8F9FB',
     marginBottom: 10,
   },
   locationStatusBannerActive: {
@@ -881,28 +946,32 @@ export const partnerStyles = StyleSheet.create({
     backgroundColor: '#94a3b8',
   },
   locationStatusDotActive: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#4FBF67',
   },
   bottomTabBar: {
     flexDirection: 'row',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#1B1D21',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#2A2D34',
     paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingTop: 10,
+    paddingBottom: 14,
     gap: 4,
   },
   bottomTabButton: {
     flex: 1,
-    paddingVertical: 7,
+    minHeight: 48,
+    paddingVertical: 6,
     paddingHorizontal: 4,
-    borderRadius: 10,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   bottomTabButtonActive: {
-    backgroundColor: '#ede9fe',
+    backgroundColor: '#2A2D34',
   },
   bottomTabLabelRow: {
     flexDirection: 'row',
@@ -916,20 +985,20 @@ export const partnerStyles = StyleSheet.create({
   bottomTabText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#475569',
+    color: '#A4ACB6',
   },
   bottomTabTextActive: {
-    color: '#5b21b6',
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   bottomTabBadgeDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#d97706',
+    backgroundColor: '#FD6B22',
   },
   bottomTabBadgeDotActive: {
-    backgroundColor: '#5b21b6',
+    backgroundColor: '#4FBF67',
   },
   bottomTabSubBadge: {
     fontSize: 9,
@@ -950,7 +1019,7 @@ export const partnerStyles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     zIndex: 50,
-    shadowColor: '#0f172a',
+    shadowColor: '#1B1D21',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.14,
     shadowRadius: 10,
@@ -1022,7 +1091,7 @@ export const partnerStyles = StyleSheet.create({
   locationStatusText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#0f172a',
+    color: '#1B1D21',
   },
   onlineLockNoticeBox: {
     marginTop: 10,
@@ -1046,21 +1115,21 @@ export const partnerStyles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   distanceBadge: {
-    backgroundColor: '#ede9fe',
+    backgroundColor: '#FFE7D9',
     borderWidth: 1,
-    borderColor: '#ddd6fe',
+    borderColor: '#FFD4BC',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
   },
   distanceBadgePending: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#F6F6F6',
     borderColor: '#cbd5e1',
   },
   distanceBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#5b21b6',
+    color: '#FD6B22',
   },
   distanceBadgeTextPending: {
     color: '#475569',
@@ -1068,13 +1137,13 @@ export const partnerStyles = StyleSheet.create({
   jobLocalityText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#1e293b',
+    color: '#2A2D34',
     marginTop: 6,
   },
   payoutBox: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#E8EBF0',
     borderRadius: 10,
     padding: 10,
     marginTop: 10,
@@ -1094,7 +1163,7 @@ export const partnerStyles = StyleSheet.create({
   },
   payoutValue: {
     fontSize: 12,
-    color: '#0f172a',
+    color: '#1B1D21',
     fontWeight: '600',
   },
   payoutFeeValue: {
@@ -1109,7 +1178,7 @@ export const partnerStyles = StyleSheet.create({
     gap: 8,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#E8EBF0',
   },
   payoutNetLabel: {
     fontSize: 13,
@@ -1118,7 +1187,242 @@ export const partnerStyles = StyleSheet.create({
   },
   payoutNetValue: {
     fontSize: 15,
-    color: '#047857',
+    color: '#1E7E3E',
     fontWeight: '700',
+  },
+
+  // Responsive Split-Pane & Grid Helpers
+  splitPaneContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 18,
+  },
+  splitPaneLeft: {
+    flex: 1,
+    minWidth: 0,
+  },
+  splitPaneRight: {
+    flex: 1.15,
+    minWidth: 0,
+  },
+  splitPaneSidebar: {
+    width: 280,
+    flexShrink: 0,
+  },
+  splitPaneMain: {
+    flex: 1,
+    minWidth: 0,
+  },
+  twoColGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  twoColItem: {
+    width: '48.8%',
+  },
+
+  // Bottom Navigation Compact Refinement
+  bottomTabBarCompact: {
+    paddingHorizontal: 4,
+    paddingVertical: 5,
+    gap: 2,
+  },
+  bottomTabTextCompact: {
+    fontSize: 10,
+  },
+
+  // Focal Job Offer Hero & Badges
+  jobOfferCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E8EBF0',
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#1B1D21',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  jobOfferHeroRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 10,
+  },
+  jobNetHeroBadge: {
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#6ee7b7',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    alignItems: 'flex-end',
+    flexShrink: 0,
+  },
+  jobNetHeroLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#065f46',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  jobNetHeroValue: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1E7E3E',
+  },
+  jobMetaChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  slotPill: {
+    backgroundColor: '#F6F6F6',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  slotPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#334155',
+  },
+
+  // Services Customizer Screen
+  categoryNavCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E8EBF0',
+    padding: 12,
+    marginBottom: 8,
+  },
+  categoryNavCardActive: {
+    borderColor: '#FD6B22',
+    backgroundColor: '#FFF4ED',
+  },
+  categoryNavTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1B1D21',
+  },
+  categoryNavTitleActive: {
+    color: '#FD6B22',
+  },
+  categoryNavMeta: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 3,
+  },
+  serviceCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E8EBF0',
+    padding: 16,
+    marginBottom: 12,
+  },
+  serviceCardActive: {
+    borderColor: '#FFB188',
+    backgroundColor: '#ffffff',
+    shadowColor: '#FD6B22',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  serviceCardInactive: {
+    backgroundColor: '#F8F9FB',
+    borderColor: '#E8EBF0',
+  },
+  serviceHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 6,
+  },
+  serviceTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1B1D21',
+  },
+  serviceDescription: {
+    fontSize: 13,
+    color: '#475569',
+    lineHeight: 18,
+    marginBottom: 10,
+  },
+  serviceTogglePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
+  serviceTogglePillOn: {
+    backgroundColor: '#ecfdf5',
+    borderColor: '#6ee7b7',
+  },
+  serviceTogglePillOff: {
+    backgroundColor: '#F6F6F6',
+    borderColor: '#cbd5e1',
+  },
+  serviceToggleTextOn: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1E7E3E',
+  },
+  serviceToggleTextOff: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  boundsHintPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFF4ED',
+    borderWidth: 1,
+    borderColor: '#FFD4BC',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginBottom: 8,
+  },
+  boundsHintText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#FD6B22',
+  },
+  stickySaveBar: {
+    marginTop: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E8EBF0',
+    gap: 8,
+  },
+  unsavedPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#fffbeb',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  unsavedPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#92400e',
   },
 });

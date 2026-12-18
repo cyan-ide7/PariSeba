@@ -40,9 +40,20 @@ const optionalCoord = z.preprocess(
   z.coerce.number().optional(),
 );
 
+const optionalUuidList = z.preprocess((val) => {
+  if (val === undefined || val === null || val === '') return undefined;
+  const rawList = Array.isArray(val) ? val : [val];
+  const items = rawList
+    .flatMap((v) => (typeof v === 'string' ? v.split(',') : []))
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  return items.length > 0 ? items : undefined;
+}, z.array(z.string().uuid()).optional());
+
 const AvailableProvidersQuerySchema = z.object({
   areaId: z.string().uuid(),
   categoryId: z.string().uuid(),
+  serviceIds: optionalUuidList,
   slotDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -188,6 +199,7 @@ export function createCatalogRouter(deps: CatalogRouterDeps): Router {
       const query = AvailableProvidersQuerySchema.parse({
         areaId: req.query.areaId,
         categoryId: req.query.categoryId,
+        serviceIds: req.query.serviceIds,
         slotDate:
           typeof req.query.slotDate === 'string' && req.query.slotDate.trim().length > 0
             ? req.query.slotDate

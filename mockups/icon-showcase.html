@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pariseva — Simple Modern Icon System</title>
+    <style>
+      :root {
+        --bg: #f6f7fa;
+        --surface: #ffffff;
+        --ink: #1b1d21;
+        --muted: #6c7080;
+        --border: #e6e8ec;
+        --orange: #fd6b22;
+        --blue: #3f8cff;
+        --green: #4fbf67;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          'Inter',
+          'DM Sans',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(27, 29, 33, 0.96);
+        backdrop-filter: blur(10px);
+        color: #ffffff;
+        padding: 16px 24px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .topbar-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--orange);
+        display: grid;
+        place-items: center;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: #a0a4b2;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .pill-group {
+        display: inline-flex;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 4px;
+        border-radius: 12px;
+        gap: 4px;
+      }
+
+      .pill-btn {
+        border: 0;
+        background: transparent;
+        color: #c7cad6;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .pill-btn.active {
+        background: var(--orange);
+        color: #ffffff;
+      }
+
+      .search-input {
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 12.5px;
+        outline: none;
+        width: 190px;
+      }
+
+      .search-input::placeholder {
+        color: #8f92a1;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      /* Live Mockup Strip */
+      .preview-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+
+      .preview-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(27, 29, 33, 0.04);
+      }
+
+      .preview-title {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+
+      .mock-bottom-nav {
+        background: #1b1d21;
+        border-radius: 20px;
+        padding: 10px 8px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        text-align: center;
+      }
+
+      .mock-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: #c7cad6;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .mock-nav-item.active {
+        color: #ffffff;
+      }
+
+      .mock-bubble {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        background: #ffffff;
+        display: grid;
+        place-items: center;
+        margin-top: -18px;
+        box-shadow:
+          0 6px 14px rgba(0, 0, 0, 0.28),
+          0 0 0 4px #1b1d21;
+      }
+
+      .cat-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      .cat-tile {
+        background: #f6f7fa;
+        border-radius: 16px;
+        padding: 12px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .cat-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        background: #ffffff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 2px 8px rgba(27, 29, 33, 0.06);
+      }
+
+      /* Section & Icon Cards */
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 26px 0 12px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .section-head span {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 12px;
+      }
+
+      .icon-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition:
+          transform 0.14s ease,
+          box-shadow 0.14s ease,
+          border-color 0.14s ease;
+      }
+
+      .icon-card:hover {
+        transform: translateY(-2px);
+        border-color: #d2d6e0;
+        box-shadow: 0 10px 24px rgba(27, 29, 33, 0.06);
+      }
+
+      .icon-stage {
+        height: 68px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: #f6f7fa;
+        position: relative;
+      }
+
+      .icon-stage.dark {
+        background: #1b1d21;
+      }
+
+      .icon-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .icon-file {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--muted);
+        word-break: break-all;
+      }
+
+      .icon-usage {
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.35;
+        flex: 1;
+      }
+
+      .copy-btn {
+        border: 1px solid var(--border);
+        background: #ffffff;
+        color: var(--ink);
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .copy-btn:hover {
+        background: #1b1d21;
+        color: #ffffff;
+        border-color: #1b1d21;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #1b1d21;
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(10px);
+        transition: all 0.2s ease;
+        pointer-events: none;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="title-wrap">
+          <div class="logo-badge" id="brand-icon"></div>
+          <div>
+            <h1>Pariseva — Simple Modern Icon System</h1>
+            <p class="subtitle">
+              Unified 24×24 rounded duotone + active vector icons for Customer, Partner &amp; Admin
+              mockups
+            </p>
+          </div>
+        </div>
+        <div class="controls">
+          <input
+            id="search"
+            class="search-input"
+            type="search"
+            placeholder="Filter icons (e.g. cart, ac, admin)..."
+          />
+          <div class="pill-group" role="group" aria-label="Icon size">
+            <button class="pill-btn" data-size="20">20px</button>
+            <button class="pill-btn active" data-size="24">24px</button>
+            <button class="pill-btn" data-size="32">32px</button>
+          </div>
+          <div class="pill-group" role="group" aria-label="Group filter">
+            <button class="pill-btn active" data-group="ALL">All</button>
+            <button class="pill-btn" data-group="Customer App">Customer</button>
+            <button class="pill-btn" data-group="Partner App">Partner</button>
+            <button class="pill-btn" data-group="Admin Console">Admin</button>
+            <button class="pill-btn" data-group="Unified Core">Core</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="preview-strip">
+        <div class="preview-card">
+          <p class="preview-title">Customer Bottom Nav (Mockup Preview)</p>
+          <div class="mock-bottom-nav" id="preview-cust-nav"></div>
+        </div>
+        <div class="preview-card">
+          <p class="preview-title">Customer Service Categories</p>
+          <div class="cat-grid" id="preview-cats"></div>
+        </div>
+        <div class="preview-card">
+          <p class="preview-title">Partner Bottom Nav (Mockup Preview)</p>
+          <div class="mock-bottom-nav" id="preview-part-nav"></div>
+        </div>
+        <div class="preview-card">
+          <p class="preview-title">Admin Console Sidebar (Website Preview)</p>
+          <div
+            style="
+              background: #1b1d21;
+              border-radius: 16px;
+              padding: 10px;
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 6px;
+            "
+            id="preview-admin-nav"
+          ></div>
+        </div>
+      </section>
+
+      <div id="catalog"></div>
+    </main>
+
+    <div class="toast" id="toast">Copied SVG to clipboard</div>
+
+    <script>
+      const ICONS = [
+        {
+          file: 'cust-cart-white.svg',
+          group: 'Customer App',
+          label: 'Cart (Nav Light)',
+          usage: 'Bottom nav inactive / dark header',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M5.5 8.5h13l-1.1 9.6a2.2 2.2 0 0 1-2.18 1.9H8.78a2.2 2.2 0 0 1-2.18-1.9L5.5 8.5Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9 8.5V6.8a3 3 0 0 1 6 0v1.7" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n  <path d="M10 12.2v1.1a2 2 0 0 0 4 0v-1.1" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'cust-cart-active.svg',
+          group: 'Customer App',
+          label: 'Cart (Active)',
+          usage: 'Bottom nav active bubble & floating bar',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M8.2 8.2V6.8a3.8 3.8 0 0 1 7.6 0v1.4h2.5a1.8 1.8 0 0 1 1.79 2.01l-1.05 9.2A2.6 2.6 0 0 1 16.46 21H7.54a2.6 2.6 0 0 1-2.58-2.29l-1.05-9.2A1.8 1.8 0 0 1 5.7 8.2h2.5Zm1.6 0h4.4V6.8a2.2 2.2 0 1 0-4.4 0v1.4Z" fill="#FD6B22"/>\n  <path d="M9.75 12.5v1a2.25 2.25 0 0 0 4.5 0v-1" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'cust-support-white.svg',
+          group: 'Customer App',
+          label: 'Support (Nav Light)',
+          usage: 'Customer Support tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.5c-4.97 0-9 3.58-9 8 0 2.08.89 3.97 2.35 5.4L4.2 20.3a.5.5 0 0 0 .64.63l3.63-1.29c1.09.38 2.28.59 3.53.59 4.97 0 9-3.58 9-8s-4.03-8.73-9-8.73Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="8.75" cy="11.75" r="1" fill="#FFFFFF"/>\n  <circle cx="12" cy="11.75" r="1" fill="#FFFFFF"/>\n  <circle cx="15.25" cy="11.75" r="1" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'cust-support-active.svg',
+          group: 'Customer App',
+          label: 'Support (Active)',
+          usage: 'Customer Support tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.5c-4.97 0-9 3.58-9 8 0 2.08.89 3.97 2.35 5.4L4.2 20.3a.5.5 0 0 0 .64.63l3.63-1.29c1.09.38 2.28.59 3.53.59 4.97 0 9-3.58 9-8s-4.03-8.73-9-8.73Z" fill="#FD6B22"/>\n  <circle cx="8.75" cy="11.75" r="1.15" fill="#FFFFFF"/>\n  <circle cx="12" cy="11.75" r="1.15" fill="#FFFFFF"/>\n  <circle cx="15.25" cy="11.75" r="1.15" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'cat-ac.svg',
+          group: 'Customer App',
+          label: 'AC & Cooling',
+          usage: 'AC & Appliances category tile',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="12" cy="12" r="3" fill="#3F8CFF" fill-opacity="0.18" stroke="#3F8CFF" stroke-width="1.8"/>\n  <path d="M12 3v6M12 15v6M4.21 7.5l5.2 3M14.59 13.5l5.2 3M19.79 7.5l-5.2 3M9.41 13.5l-5.2 3" stroke="#3F8CFF" stroke-width="1.8" stroke-linecap="round"/>\n  <path d="M9.75 4.75 12 6.75l2.25-2M9.75 19.25 12 17.25l2.25 2" stroke="#3F8CFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'cat-plumbing.svg',
+          group: 'Customer App',
+          label: 'Plumbing',
+          usage: 'Plumbing & Tap Repair category tile',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.2C8.6 7.45 6 10.95 6 14.3a6 6 0 0 0 12 0c0-3.35-2.6-6.85-6-11.1Z" fill="#3F8CFF" fill-opacity="0.16" stroke="#3F8CFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.5 14.5a2.6 2.6 0 0 0 2.6 2.6" stroke="#3F8CFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'cat-electrician.svg',
+          group: 'Customer App',
+          label: 'Electrician',
+          usage: 'Electrician & Wiring category tile',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M13.2 3 5.8 13.1a.65.65 0 0 0 .53 1.03H11.5l-1 6.87 7.7-10.1a.65.65 0 0 0-.52-1.03H12.5L13.2 3Z" fill="#FD6B22" fill-opacity="0.16" stroke="#FD6B22" stroke-width="1.8" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'ui-search.svg',
+          group: 'Customer App',
+          label: 'Search',
+          usage: 'Live catalog search bar',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="11" cy="11" r="6.75" fill="#1B1D21" fill-opacity="0.08" stroke="#1B1D21" stroke-width="1.8"/>\n  <path d="m16.2 16.2 4.05 4.05" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'ui-camera.svg',
+          group: 'Customer App',
+          label: 'Inspection Camera',
+          usage: 'Before / After photo thumbnails',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.5 8.5A2.5 2.5 0 0 1 7 6h1.6l1.15-1.6a1.5 1.5 0 0 1 1.22-.65h2.06c.49 0 .94.24 1.22.65L15.4 6H17a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 17 19H7a2.5 2.5 0 0 1-2.5-2.5v-8Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="12" cy="12.5" r="3" fill="#FFFFFF" stroke="#1B1D21" stroke-width="1.8"/>\n</svg>',
+        },
+        {
+          file: 'ui-shield-otp.svg',
+          group: 'Customer App',
+          label: 'OTP / KYC Shield',
+          usage: 'Start/End OTP & KYC verification',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.2 18.8 6v5.1c0 4.55-2.88 8.05-6.8 9.7-3.92-1.65-6.8-5.15-6.8-9.7V6L12 3.2Z" fill="#4FBF67" fill-opacity="0.16" stroke="#4FBF67" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="m9.2 12.1 2 2 3.8-4" stroke="#4FBF67" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'ui-sos.svg',
+          group: 'Customer App',
+          label: 'SOS Alert',
+          usage: '24x7 emergency safety trigger',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="12" cy="12" r="8.5" fill="#D93848" fill-opacity="0.14" stroke="#D93848" stroke-width="1.8"/>\n  <path d="M12 8.2v4.6" stroke="#D93848" stroke-width="1.9" stroke-linecap="round"/>\n  <circle cx="12" cy="15.8" r="1.05" fill="#D93848"/>\n</svg>',
+        },
+        {
+          file: 'ui-star.svg',
+          group: 'Customer App',
+          label: 'Star Rating',
+          usage: 'Provider ratings & review sheet',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="m12 3.4 2.52 5.1 5.63.82-4.07 3.97.96 5.61L12 16.25 6.96 18.9l.96-5.61-4.07-3.97 5.63-.82L12 3.4Z" fill="#FD6B22" fill-opacity="0.2" stroke="#FD6B22" stroke-width="1.8" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'ui-refresh.svg',
+          group: 'Customer App',
+          label: 'Refresh / Sync',
+          usage: 'Manual catalog & status sync',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n  <path d="M19.5 4.2v3.6h-3.6" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'part-jobs-white.svg',
+          group: 'Partner App',
+          label: 'Jobs (Nav Light)',
+          usage: 'Partner Jobs tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M14.7 6.3a4.5 4.5 0 0 0-5.85 5.85l-4.5 4.5a1.65 1.65 0 1 0 2.33 2.33l4.5-4.5a4.5 4.5 0 0 0 5.85-5.85l-2.3 2.3a1 1 0 0 1-1.41 0l-.92-.92a1 1 0 0 1 0-1.41l2.3-2.3Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'part-jobs-active.svg',
+          group: 'Partner App',
+          label: 'Jobs (Active)',
+          usage: 'Partner Jobs tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M15.1 4.2a5.1 5.1 0 0 0-6.5 6.5l-4.65 4.65a1.95 1.95 0 0 0 2.75 2.75l4.65-4.65a5.1 5.1 0 0 0 6.5-6.5l-2.55 2.55a1 1 0 0 1-1.42 0l-.98-.98a1 1 0 0 1 0-1.42L15.1 4.2Z" fill="#FD6B22"/>\n</svg>',
+        },
+        {
+          file: 'part-tag-white.svg',
+          group: 'Partner App',
+          label: 'My Services (Nav Light)',
+          usage: 'Partner Services & Price tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.5 11.4V6.5a2 2 0 0 1 2-2h4.9a2 2 0 0 1 1.41.59l6.3 6.3a2 2 0 0 1 0 2.82l-4.9 4.9a2 2 0 0 1-2.82 0l-6.3-6.3a2 2 0 0 1-.59-1.41Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="8.75" cy="8.75" r="1.25" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'part-tag-active.svg',
+          group: 'Partner App',
+          label: 'My Services (Active)',
+          usage: 'Partner Services & Price tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.2 11.4V6.4a2.2 2.2 0 0 1 2.2-2.2h5a2.2 2.2 0 0 1 1.56.64l6.4 6.4a2.2 2.2 0 0 1 0 3.12l-5 5a2.2 2.2 0 0 1-3.12 0l-6.4-6.4A2.2 2.2 0 0 1 4.2 11.4Z" fill="#FD6B22"/>\n  <circle cx="8.75" cy="8.75" r="1.4" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'part-schedule-white.svg',
+          group: 'Partner App',
+          label: 'Schedule (Nav Light)',
+          usage: 'Partner Schedule tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4" y="5.5" width="16" height="14.5" rx="3" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8"/>\n  <path d="M8 3.5v3M16 3.5v3M4 10h16" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n  <circle cx="9" cy="14.2" r="1" fill="#FFFFFF"/>\n  <circle cx="15" cy="14.2" r="1" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'part-schedule-active.svg',
+          group: 'Partner App',
+          label: 'Schedule (Active)',
+          usage: 'Partner Schedule tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M8 3.2v2.4M16 3.2v2.4" stroke="#FD6B22" stroke-width="2" stroke-linecap="round"/>\n  <rect x="3.8" y="5.2" width="16.4" height="15" rx="3.4" fill="#FD6B22"/>\n  <path d="M4.5 9.8h15" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>\n  <circle cx="9" cy="14.4" r="1.25" fill="#FFFFFF"/>\n  <circle cx="15" cy="14.4" r="1.25" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'part-earnings-white.svg',
+          group: 'Partner App',
+          label: 'Earnings (Nav Light)',
+          usage: 'Partner Earnings tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="3.8" y="5.5" width="16.4" height="13" rx="3" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8"/>\n  <path d="M9.5 9.2h5M9.5 11.8h3.2c1.25 0 1.25 2 0 2H10l3.2 2.4" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'part-earnings-active.svg',
+          group: 'Partner App',
+          label: 'Earnings (Active)',
+          usage: 'Partner Earnings tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="3.6" y="5.2" width="16.8" height="13.6" rx="3.4" fill="#FD6B22"/>\n  <path d="M9.4 9h5.2M9.4 11.8h3.4c1.3 0 1.3 2.1 0 2.1H9.9l3.4 2.5" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'part-radar.svg',
+          group: 'Partner App',
+          label: 'Dispatch Radar',
+          usage: 'Online scanning empty state',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="12" cy="12" r="9" fill="#FD6B22" fill-opacity="0.08" stroke="#FD6B22" stroke-opacity="0.35" stroke-width="1.6"/>\n  <circle cx="12" cy="12" r="5.5" stroke="#FD6B22" stroke-opacity="0.65" stroke-width="1.6"/>\n  <circle cx="12" cy="12" r="2.25" fill="#FD6B22"/>\n</svg>',
+        },
+        {
+          file: 'adm-reports.svg',
+          group: 'Admin Console',
+          label: 'Dashboard Reports',
+          usage: 'Analytics & Daily Summary',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4" y="12.5" width="3.8" height="7.5" rx="1.6" fill="#1B1D21" fill-opacity="0.16" stroke="#1B1D21" stroke-width="1.7"/>\n  <rect x="10.1" y="5" width="3.8" height="15" rx="1.6" fill="#1B1D21" fill-opacity="0.28" stroke="#1B1D21" stroke-width="1.7"/>\n  <rect x="16.2" y="8.5" width="3.8" height="11.5" rx="1.6" fill="#1B1D21" fill-opacity="0.16" stroke="#1B1D21" stroke-width="1.7"/>\n</svg>',
+        },
+        {
+          file: 'adm-catalog.svg',
+          group: 'Admin Console',
+          label: 'Service Catalog',
+          usage: 'Service Templates & Catalog Editor',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.4 19.5 7.6v8.8L12 20.6l-7.5-4.2V7.6L12 3.4Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="m4.8 7.8 7.2 4.1 7.2-4.1M12 11.9v8.5" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'adm-guardrails.svg',
+          group: 'Admin Console',
+          label: 'Price Guardrails',
+          usage: 'Min/Max partner price bounds',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.2 18.8 6v5.1c0 4.55-2.88 8.05-6.8 9.7-3.92-1.65-6.8-5.15-6.8-9.7V6L12 3.2Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.6 8.8h4.8M9.6 11.4h3.2c1.2 0 1.2 2 0 2H10l3.1 2.4" stroke="#1B1D21" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'adm-ratecard.svg',
+          group: 'Admin Console',
+          label: 'Rate Card',
+          usage: 'Category rate card items',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4" y="5" width="16" height="14" rx="3" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8"/>\n  <path d="M8 9.5h8M8 13.5h5" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n  <circle cx="15.75" cy="13.5" r="1.1" fill="#1B1D21"/>\n</svg>',
+        },
+        {
+          file: 'adm-banners.svg',
+          group: 'Admin Console',
+          label: 'Promo Banners',
+          usage: 'Promotional banner management',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4" y="4.8" width="16" height="14.4" rx="3" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8"/>\n  <circle cx="9" cy="9.5" r="1.4" fill="#1B1D21"/>\n  <path d="m5.2 16.5 4.2-4.1a1.2 1.2 0 0 1 1.7 0l2.1 2.1 1.6-1.5a1.2 1.2 0 0 1 1.68.04L19 15.8" stroke="#1B1D21" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'adm-dispatch.svg',
+          group: 'Admin Console',
+          label: 'Live Dispatch Map',
+          usage: 'Live Kolkata partner & job map',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4 6.5 9.2 4.4l5.6 2.1L20 4.4v13.1l-5.2 2.1-5.6-2.1L4 19.6V6.5Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.2 4.4v13.1M14.8 6.5v13.1" stroke="#1B1D21" stroke-width="1.6"/>\n</svg>',
+        },
+        {
+          file: 'adm-users.svg',
+          group: 'Admin Console',
+          label: 'Admin Users / RBAC',
+          usage: 'Admin directory & role matrix',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="9.5" cy="8.2" r="3.2" fill="#1B1D21" fill-opacity="0.14" stroke="#1B1D21" stroke-width="1.8"/>\n  <path d="M4 18.8c0-2.7 2.45-4.6 5.5-4.6s5.5 1.9 5.5 4.6" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n  <circle cx="16.4" cy="9.2" r="2.2" stroke="#1B1D21" stroke-width="1.6"/>\n  <path d="M16.8 14.5c1.85.3 3.2 1.65 3.2 3.8" stroke="#1B1D21" stroke-width="1.6" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'adm-audit.svg',
+          group: 'Admin Console',
+          label: 'Audit Logs',
+          usage: 'Immutable admin action trail',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M6.5 3.8h7.4L18.5 8.4v10.1a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M13.5 4v4.5H18M8.5 12h7M8.5 15.5h4.8" stroke="#1B1D21" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'adm-settings.svg',
+          group: 'Admin Console',
+          label: 'Platform Settings',
+          usage: 'Commission, cancellation & feature flags',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.8 14 5l2.3-.2 1 2.1 2.1 1-.2 2.3 1.2 2-1.2 2 .2 2.3-2.1 1-1 2.1-2.3-.2-2 1.2-2-1.2-2.3.2-1-2.1-2.1-1 .2-2.3L3.6 12l1.2-2-.2-2.3 2.1-1 1-2.1L10 5l2-1.2Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.7" stroke-linejoin="round"/>\n  <circle cx="12" cy="12" r="2.8" fill="#FFFFFF" stroke="#1B1D21" stroke-width="1.8"/>\n</svg>',
+        },
+        {
+          file: 'nav-home-white.svg',
+          group: 'Unified Core',
+          label: 'Home (Nav Light)',
+          usage: 'Shared Home tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.2 10.6 11.2 4.6a1.25 1.25 0 0 1 1.6 0l7 6c.45.38.7.94.7 1.53v6.37a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2v-6.37c0-.59.25-1.15.7-1.53Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.75 20.5v-4.75a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5v4.75" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'nav-home-active.svg',
+          group: 'Unified Core',
+          label: 'Home (Active)',
+          usage: 'Shared Home tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4 10.4 10.9 4.5a1.7 1.7 0 0 1 2.2 0l6.9 5.9c.52.44.82 1.09.82 1.77v6.63a2.4 2.4 0 0 1-2.4 2.4H5.58a2.4 2.4 0 0 1-2.4-2.4v-6.63c0-.68.3-1.33.82-1.77Z" fill="#FD6B22"/>\n  <path d="M9.6 21.2v-4.6a1.6 1.6 0 0 1 1.6-1.6h1.6a1.6 1.6 0 0 1 1.6 1.6v4.6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'nav-history-white.svg',
+          group: 'Unified Core',
+          label: 'Bookings / History (Light)',
+          usage: 'Shared Bookings tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="5" y="4" width="14" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8"/>\n  <path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'nav-history-active.svg',
+          group: 'Unified Core',
+          label: 'Bookings / History (Active)',
+          usage: 'Shared Bookings tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4.8" y="3.8" width="14.4" height="16.4" rx="3.2" fill="#FD6B22"/>\n  <path d="M8.5 8.8h7M8.5 12.3h7M8.5 15.8h4.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'nav-profile-white.svg',
+          group: 'Unified Core',
+          label: 'Profile (Nav Light)',
+          usage: 'Shared Profile tab (inactive)',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="12" cy="8.2" r="3.4" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8"/>\n  <path d="M5.2 19.2c0-3.05 3.04-5.1 6.8-5.1s6.8 2.05 6.8 5.1" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'nav-profile-active.svg',
+          group: 'Unified Core',
+          label: 'Profile (Active)',
+          usage: 'Shared Profile tab (active)',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="12" cy="8" r="3.6" fill="#FD6B22"/>\n  <path d="M4.8 19.6c0-3.3 3.22-5.4 7.2-5.4s7.2 2.1 7.2 5.4c0 .55-.45 1-1 1H5.8a1 1 0 0 1-1-1Z" fill="#FD6B22"/>\n</svg>',
+        },
+        {
+          file: 'hdr-category.svg',
+          group: 'Unified Core',
+          label: 'Menu Grid',
+          usage: 'Top-left category / drawer button',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4" y="4" width="6.8" height="6.8" rx="2" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="1.7"/>\n  <rect x="13.2" y="4" width="6.8" height="6.8" rx="2" stroke="#FFFFFF" stroke-width="1.7"/>\n  <rect x="4" y="13.2" width="6.8" height="6.8" rx="2" stroke="#FFFFFF" stroke-width="1.7"/>\n  <rect x="13.2" y="13.2" width="6.8" height="6.8" rx="2" fill="#FD6B22" stroke="#FD6B22" stroke-width="1.7"/>\n</svg>',
+        },
+        {
+          file: 'hdr-notification.svg',
+          group: 'Unified Core',
+          label: 'Notification Bell',
+          usage: 'Header alert bell',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M6.2 10.5a5.8 5.8 0 0 1 11.6 0v3.3l1.3 2.1a.8.8 0 0 1-.68 1.22H5.58a.8.8 0 0 1-.68-1.22l1.3-2.1v-3.3Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'hdr-back.svg',
+          group: 'Unified Core',
+          label: 'Back Arrow',
+          usage: 'Sub-screen header back button',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M19 12H5.5M11 6.5 5.5 12l5.5 5.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'svc-cleaning.svg',
+          group: 'Unified Core',
+          label: 'Cleaning Sparkles',
+          usage: 'Home cleaning & hygiene services',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="m11 4 1.45 4.05L16.5 9.5l-4.05 1.45L11 15l-1.45-4.05L5.5 9.5l4.05-1.45L11 4Z" fill="#4FBF67" fill-opacity="0.18" stroke="#4FBF67" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M17.8 14.2 18.6 16.4l2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#4FBF67"/>\n</svg>',
+        },
+        {
+          file: 'pay-wallet.svg',
+          group: 'Unified Core',
+          label: 'Wallet / Payouts',
+          usage: 'Cash, wallet & partner payouts',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="3.8" y="5.5" width="16.4" height="13" rx="3" fill="#4FBF67" fill-opacity="0.14" stroke="#4FBF67" stroke-width="1.8"/>\n  <path d="M15.2 10.2h5v3.6h-5a1.8 1.8 0 0 1 0-3.6Z" fill="#FFFFFF" stroke="#4FBF67" stroke-width="1.6"/>\n  <circle cx="15.5" cy="12" r="0.85" fill="#4FBF67"/>\n</svg>',
+        },
+        {
+          file: 'pay-card.svg',
+          group: 'Unified Core',
+          label: 'UPI / Card Payment',
+          usage: 'Online UPI & card checkout',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="3.8" y="5.5" width="16.4" height="13" rx="3" fill="#3F8CFF" fill-opacity="0.14" stroke="#3F8CFF" stroke-width="1.8"/>\n  <path d="M4.5 9.8h15" stroke="#3F8CFF" stroke-width="1.8"/>\n  <path d="M7.5 14.5h3.5" stroke="#3F8CFF" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'nav-offers-white.svg',
+          group: 'Unified Core',
+          label: 'Offers / Promo (Light)',
+          usage: 'Offers badge in dark nav',
+          bg: 'dark',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 3.5 14.4 5l2.8-.2 1 2.6 2.5 1.1-.3 2.8 1.4 2.4-1.4 2.4.3 2.8-2.5 1.1-1 2.6-2.8-.2L12 20.5 9.6 19l-2.8.2-1-2.6-2.5-1.1.3-2.8L2.2 12l1.4-2.4-.3-2.8 2.5-1.1 1-2.6 2.8.2L12 3.5Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>\n  <path d="m9.5 14.5 5-5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>\n  <circle cx="9.75" cy="9.75" r="1" fill="#FFFFFF"/>\n  <circle cx="14.25" cy="14.25" r="1" fill="#FFFFFF"/>\n</svg>',
+        },
+        {
+          file: 'cat-house.svg',
+          group: 'Unified Core',
+          label: 'Home Repair',
+          usage: 'Home category tile',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.2 10.6 11.2 4.6a1.25 1.25 0 0 1 1.6 0l7 6c.45.38.7.94.7 1.53v6.37a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2v-6.37c0-.59.25-1.15.7-1.53Z" fill="#FD6B22" fill-opacity="0.16" stroke="#FD6B22" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.75 20.5v-4.75a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5v4.75" stroke="#FD6B22" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'cat-office.svg',
+          group: 'Unified Core',
+          label: 'Office & Workspace',
+          usage: 'Office maintenance category tile',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="5" y="4" width="14" height="16" rx="2.5" fill="#3F8CFF" fill-opacity="0.15" stroke="#3F8CFF" stroke-width="1.8"/>\n  <path d="M9 8.5h1.5M13.5 8.5H15M9 12h1.5M13.5 12H15M10.5 20v-3.5a1.5 1.5 0 0 1 3 0V20" stroke="#3F8CFF" stroke-width="1.7" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'cat-commercial.svg',
+          group: 'Unified Core',
+          label: 'Commercial / Shop',
+          usage: 'Commercial service category tile',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.5 9.5 6 4.8h12l1.5 4.7a2.2 2.2 0 0 1-2.1 2.85 2.2 2.2 0 0 1-2.15-1.75 2.2 2.2 0 0 1-4.3 0 2.2 2.2 0 0 1-4.3 0A2.2 2.2 0 0 1 4.5 9.5Z" fill="#4FBF67" fill-opacity="0.16" stroke="#4FBF67" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M5.5 12.4V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-6.6" stroke="#4FBF67" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'svc-worker.svg',
+          group: 'Unified Core',
+          label: 'Verified Technician',
+          usage: 'Technician & handyman services',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M7.5 9.2a4.5 4.5 0 0 1 9 0v.6a4.5 4.5 0 0 1-9 0v-.6Z" fill="#FD6B22" fill-opacity="0.14" stroke="#FD6B22" stroke-width="1.8"/>\n  <path d="M6.5 9h11M5.5 19.2c0-2.85 2.9-4.7 6.5-4.7s6.5 1.85 6.5 4.7" stroke="#FD6B22" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'svc-vehicle.svg',
+          group: 'Unified Core',
+          label: 'Appliance / Vehicle',
+          usage: 'Mobile service & dispatch vehicle',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M4.5 13.5V8a2 2 0 0 1 2-2h7.5v9.5h-9.5v-2Zm9.5-4.5h3.2a2 2 0 0 1 1.7.95l1.1 1.85v3.7h-6V9Z" fill="#3F8CFF" fill-opacity="0.15" stroke="#3F8CFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="8" cy="17.2" r="1.8" fill="#FFFFFF" stroke="#3F8CFF" stroke-width="1.8"/>\n  <circle cx="17" cy="17.2" r="1.8" fill="#FFFFFF" stroke="#3F8CFF" stroke-width="1.8"/>\n</svg>',
+        },
+        {
+          file: 'pin-blue.svg',
+          group: 'Unified Core',
+          label: 'Location Pin (Blue)',
+          usage: 'Customer / destination map marker',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 20.5s6.5-5.3 6.5-10.3a6.5 6.5 0 1 0-13 0c0 5 6.5 10.3 6.5 10.3Z" fill="#3F8CFF" fill-opacity="0.18" stroke="#3F8CFF" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="12" cy="10.2" r="2.2" fill="#3F8CFF"/>\n</svg>',
+        },
+        {
+          file: 'pin-green.svg',
+          group: 'Unified Core',
+          label: 'Location Pin (Green)',
+          usage: 'Active partner map marker',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 20.5s6.5-5.3 6.5-10.3a6.5 6.5 0 1 0-13 0c0 5 6.5 10.3 6.5 10.3Z" fill="#4FBF67" fill-opacity="0.18" stroke="#4FBF67" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="12" cy="10.2" r="2.2" fill="#4FBF67"/>\n</svg>',
+        },
+        {
+          file: 'pin-yellow.svg',
+          group: 'Unified Core',
+          label: 'Location Pin (Amber)',
+          usage: 'Pending / route waypoint marker',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 20.5s6.5-5.3 6.5-10.3a6.5 6.5 0 1 0-13 0c0 5 6.5 10.3 6.5 10.3Z" fill="#FD6B22" fill-opacity="0.18" stroke="#FD6B22" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="12" cy="10.2" r="2.2" fill="#FD6B22"/>\n</svg>',
+        },
+        {
+          file: 'prof-bell.svg',
+          group: 'Unified Core',
+          label: 'Profile Alerts',
+          usage: 'Profile notification settings row',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M6.2 10.5a5.8 5.8 0 0 1 11.6 0v3.3l1.3 2.1a.8.8 0 0 1-.68 1.22H5.58a.8.8 0 0 1-.68-1.22l1.3-2.1v-3.3Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'prof-card.svg',
+          group: 'Unified Core',
+          label: 'Payment & GST',
+          usage: 'Profile payment & billing row',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect x="3.8" y="5.5" width="16.4" height="13" rx="3" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8"/>\n  <path d="M4.5 9.8h15M7.5 14.5h3.5" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'prof-marker.svg',
+          group: 'Unified Core',
+          label: 'Saved Addresses',
+          usage: 'Profile saved address row',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M12 20.5s6.5-5.3 6.5-10.3a6.5 6.5 0 1 0-13 0c0 5 6.5 10.3 6.5 10.3Z" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8" stroke-linejoin="round"/>\n  <circle cx="12" cy="10.2" r="2.2" fill="#1B1D21"/>\n</svg>',
+        },
+        {
+          file: 'prof-support.svg',
+          group: 'Unified Core',
+          label: 'Profile Support',
+          usage: 'Help & support row',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="12" cy="12" r="8.5" fill="#1B1D21" fill-opacity="0.12" stroke="#1B1D21" stroke-width="1.8"/>\n  <path d="M9.6 9.6a2.4 2.4 0 1 1 3.7 2.02c-.74.48-1.3.95-1.3 1.88" stroke="#1B1D21" stroke-width="1.8" stroke-linecap="round"/>\n  <circle cx="12" cy="16.4" r="1" fill="#1B1D21"/>\n</svg>',
+        },
+        {
+          file: 'prof-logout.svg',
+          group: 'Unified Core',
+          label: 'Log Out',
+          usage: 'Account sign-out action',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M10.5 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h3.5" stroke="#D93848" stroke-width="1.8" stroke-linecap="round"/>\n  <path d="M15.5 8.5 19.5 12l-4 3.5M19 12H9.5" stroke="#D93848" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'prof-forward.svg',
+          group: 'Unified Core',
+          label: 'Chevron Forward',
+          usage: 'List row navigation indicator',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="m9.5 6.5 5.5 5.5-5.5 5.5" stroke="#8F92A1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'wave-emoji.svg',
+          group: 'Unified Core',
+          label: 'Welcome Wave',
+          usage: 'Welcome greeting badge',
+          bg: 'light',
+          svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <path d="M18.2 12.6c.7-.7 1.8.3 1.1 1.2l-3.1 4.1a5.5 5.5 0 0 1-8.5.4L5.1 15.6a1.4 1.4 0 0 1 1.9-2l1.6 1.5V6.8a1.2 1.2 0 1 1 2.4 0v4.3V4.8a1.2 1.2 0 1 1 2.4 0v6.3V6a1.2 1.2 0 1 1 2.4 0v5.7l1.1-1.1a1.2 1.2 0 0 1 1.7 1.7l-.4.3Z" fill="#FD6B22" fill-opacity="0.18" stroke="#FD6B22" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>',
+        },
+        {
+          file: 'map-card.svg',
+          group: 'Unified Core',
+          label: 'Map Card Backdrop',
+          usage: 'Modern street-grid backdrop for route cards',
+          bg: 'light',
+          svg: '<svg preserveAspectRatio="none" width="322" height="132" viewBox="0 0 322 132" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <rect width="322" height="132" rx="18" fill="#EEF2F7"/>\n  <rect x="24" y="18" width="66" height="42" rx="8" fill="#E3EAF3"/>\n  <rect x="112" y="16" width="84" height="36" rx="8" fill="#DDE8F5"/>\n  <rect x="218" y="20" width="78" height="46" rx="8" fill="#E1EFE7"/>\n  <rect x="34" y="78" width="78" height="38" rx="8" fill="#E3EAF3"/>\n  <rect x="132" y="72" width="90" height="44" rx="8" fill="#E3EAF3"/>\n  <path d="M0 64H322M102 0V132M208 0V132M0 106L322 92" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>\n  <path d="M58 0L74 132M260 0L246 132" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>\n</svg>',
+        },
+        {
+          file: 'banner-woman.svg',
+          group: 'Unified Core',
+          label: 'Promo Illustration',
+          usage: 'Modern vector illustration for offer banners',
+          bg: 'dark',
+          svg: '<svg width="140" height="130" viewBox="0 0 140 130" fill="none" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="84" cy="74" r="50" fill="#FFFFFF" fill-opacity="0.14"/>\n  <circle cx="84" cy="74" r="34" fill="#FFFFFF" fill-opacity="0.16"/>\n  <path d="M84 42l22 9.5v16.8c0 15.2-9.4 26.8-22 32.2-12.6-5.4-22-17-22-32.2V51.5L84 42Z" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>\n  <path d="m74.5 72.5 6.8 6.8 12.8-13.2" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>\n  <path d="m42 36 2.2 5.8 5.8 2.2-5.8 2.2L42 52l-2.2-5.8L34 44l5.8-2.2L42 36Z" fill="#FFFFFF" fill-opacity="0.85"/>\n  <circle cx="118" cy="36" r="3.5" fill="#FFFFFF" fill-opacity="0.7"/>\n</svg>',
+        },
+      ];
+      let currentSize = 24;
+      let currentGroup = 'ALL';
+      let query = '';
+
+      const byFile = Object.fromEntries(ICONS.map((i) => [i.file, i]));
+
+      function sizedSvg(svgStr, size) {
+        return svgStr.replace(/width="[^"]+" height="[^"]+"/, `width="${size}" height="${size}"`);
+      }
+
+      function renderPreviews() {
+        document.getElementById('brand-icon').innerHTML = sizedSvg(
+          byFile['nav-home-white.svg'].svg,
+          20,
+        );
+
+        const custTabs = [
+          { label: 'Home', file: 'nav-home-white.svg', active: false },
+          { label: 'Bookings', file: 'nav-history-white.svg', active: false },
+          { label: 'Cart', file: 'cust-cart-active.svg', active: true },
+          { label: 'Support', file: 'cust-support-white.svg', active: false },
+          { label: 'Profile', file: 'nav-profile-white.svg', active: false },
+        ];
+        document.getElementById('preview-cust-nav').innerHTML = custTabs
+          .map(
+            (t) => `
+        <div class="mock-nav-item ${t.active ? 'active' : ''}">
+          ${t.active ? `<div class="mock-bubble">${sizedSvg(byFile[t.file].svg, 22)}</div>` : sizedSvg(byFile[t.file].svg, 20)}
+          <span>${t.label}</span>
+        </div>
+      `,
+          )
+          .join('');
+
+        const cats = [
+          { label: 'AC & Cool', file: 'cat-ac.svg' },
+          { label: 'Plumbing', file: 'cat-plumbing.svg' },
+          { label: 'Electrician', file: 'cat-electrician.svg' },
+          { label: 'Cleaning', file: 'svc-cleaning.svg' },
+        ];
+        document.getElementById('preview-cats').innerHTML = cats
+          .map(
+            (c) => `
+        <div class="cat-tile">
+          <div class="cat-icon-box">${sizedSvg(byFile[c.file].svg, 22)}</div>
+          <span>${c.label}</span>
+        </div>
+      `,
+          )
+          .join('');
+
+        const partTabs = [
+          { label: 'Jobs', file: 'part-jobs-active.svg', active: true },
+          { label: 'Services', file: 'part-tag-white.svg', active: false },
+          { label: 'Schedule', file: 'part-schedule-white.svg', active: false },
+          { label: 'Earnings', file: 'part-earnings-white.svg', active: false },
+          { label: 'Profile', file: 'nav-profile-white.svg', active: false },
+        ];
+        document.getElementById('preview-part-nav').innerHTML = partTabs
+          .map(
+            (t) => `
+        <div class="mock-nav-item ${t.active ? 'active' : ''}">
+          ${t.active ? `<div class="mock-bubble">${sizedSvg(byFile[t.file].svg, 22)}</div>` : sizedSvg(byFile[t.file].svg, 20)}
+          <span>${t.label}</span>
+        </div>
+      `,
+          )
+          .join('');
+
+        const adminItems = [
+          { label: 'Reports', file: 'adm-reports.svg', active: true },
+          { label: 'Catalog', file: 'adm-catalog.svg', active: false },
+          { label: 'Guardrails', file: 'adm-guardrails.svg', active: false },
+          { label: 'Dispatch Map', file: 'adm-dispatch.svg', active: false },
+          { label: 'Audit Logs', file: 'adm-audit.svg', active: false },
+          { label: 'Settings', file: 'adm-settings.svg', active: false },
+        ];
+        document.getElementById('preview-admin-nav').innerHTML = adminItems
+          .map(
+            (a) => `
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:600;color:#FFFFFF;background:${a.active ? '#FD6B22' : 'rgba(255,255,255,0.06)'};">
+          <span style="display:inline-flex;filter:brightness(0) invert(1);">${sizedSvg(byFile[a.file].svg, 18)}</span>
+          <span>${a.label}</span>
+        </div>
+      `,
+          )
+          .join('');
+      }
+
+      function renderCatalog() {
+        const groups = ['Customer App', 'Partner App', 'Admin Console', 'Unified Core'];
+        const filtered = ICONS.filter((i) => {
+          const matchGroup = currentGroup === 'ALL' || i.group === currentGroup;
+          const q = query.trim().toLowerCase();
+          const matchQ =
+            !q ||
+            i.label.toLowerCase().includes(q) ||
+            i.file.toLowerCase().includes(q) ||
+            i.usage.toLowerCase().includes(q);
+          return matchGroup && matchQ;
+        });
+
+        const html = groups
+          .map((g) => {
+            const items = filtered.filter((i) => i.group === g);
+            if (!items.length) return '';
+            return `
+          <section>
+            <div class="section-head">
+              <h2>${g}</h2>
+              <span>${items.length} icons</span>
+            </div>
+            <div class="grid">
+              ${items
+                .map(
+                  (item) => `
+                <article class="icon-card">
+                  <div class="icon-stage ${item.bg === 'dark' ? 'dark' : ''}">
+                    ${sizedSvg(item.svg, currentSize)}
+                  </div>
+                  <div class="icon-name">${item.label}</div>
+                  <div class="icon-file">${item.file}</div>
+                  <div class="icon-usage">${item.usage}</div>
+                  <button class="copy-btn" onclick="copySvg('${item.file}')">Copy SVG</button>
+                </article>
+              `,
+                )
+                .join('')}
+            </div>
+          </section>
+        `;
+          })
+          .join('');
+
+        document.getElementById('catalog').innerHTML =
+          html || '<p style="color:#6C7080">No icons matched your filter.</p>';
+      }
+
+      window.copySvg = async (file) => {
+        const item = byFile[file];
+        if (!item) return;
+        try {
+          await navigator.clipboard.writeText(item.svg);
+          const toast = document.getElementById('toast');
+          toast.textContent = `Copied ${file}`;
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 1800);
+        } catch (e) {
+          alert(item.svg);
+        }
+      };
+
+      document.querySelectorAll('[data-size]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-size]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentSize = Number(btn.dataset.size);
+          renderCatalog();
+        });
+      });
+
+      document.querySelectorAll('[data-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-group]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentGroup = btn.dataset.group;
+          renderCatalog();
+        });
+      });
+
+      document.getElementById('search').addEventListener('input', (e) => {
+        query = e.target.value;
+        renderCatalog();
+      });
+
+      renderPreviews();
+      renderCatalog();
+    </script>
+  </body>
+</html>
