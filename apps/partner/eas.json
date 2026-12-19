@@ -17,16 +17,19 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.ecodigindia.com"
+        "EXPO_PUBLIC_API_URL": "https://api.ecodigindia.com",
+        "EXPO_PUBLIC_OTP_PROVIDER": "firebase"
       }
     },
     "production-apk": {
       "distribution": "internal",
+      "environment": "production",
       "android": {
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.ecodigindia.com"
+        "EXPO_PUBLIC_API_URL": "https://api.ecodigindia.com",
+        "EXPO_PUBLIC_OTP_PROVIDER": "firebase"
       }
     },
     "production": {
@@ -35,7 +38,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.ecodigindia.com"
+        "EXPO_PUBLIC_API_URL": "https://api.ecodigindia.com",
+        "EXPO_PUBLIC_OTP_PROVIDER": "firebase"
       }
     }
   }
