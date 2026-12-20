@@ -9,7 +9,8 @@ export type PushNotificationsModule = Pick<
   | 'requestPermissionsAsync'
   | 'getExpoPushTokenAsync'
   | 'AndroidImportance'
->;
+> &
+  Partial<Pick<typeof ExpoNotifications, 'scheduleNotificationAsync'>>;
 
 export interface SyncPushTokenOptions {
   platformOs?: string;
@@ -98,5 +99,67 @@ export async function syncPushDeviceToken(
   } catch {
     // Push registration must never block app sign-in or bootstrap.
     return null;
+  }
+}
+
+/**
+ * Triggers a local heads-up notification popup for testing/in-app OTP mode.
+ */
+export async function showLocalOtpNotification(
+  phone: string,
+  otp: string,
+  options: SyncPushTokenOptions = {},
+): Promise<boolean> {
+  const os = options.platformOs ?? 'web';
+  const devicePlatform = toDevicePlatform(os);
+  if (!devicePlatform || devicePlatform === 'web') {
+    return false;
+  }
+
+  try {
+    const notifications = options.notificationsModule ?? (await import('expo-notifications'));
+    notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+
+    if (devicePlatform === 'android') {
+      await notifications.setNotificationChannelAsync('default', {
+        name: 'Pariseva Updates',
+        importance: notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    }
+
+    const existing = await notifications.getPermissionsAsync();
+    let finalStatus = existing.status;
+    if (finalStatus !== 'granted') {
+      const requested = await notifications.requestPermissionsAsync();
+      finalStatus = requested.status;
+    }
+
+    if (
+      finalStatus !== 'granted' ||
+      typeof notifications.scheduleNotificationAsync !== 'function'
+    ) {
+      return false;
+    }
+
+    await notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Pariseva Test OTP',
+        body: `Your OTP for ${phone} is ${otp}`,
+        data: { type: 'test_otp', phone, otp },
+        sound: 'default',
+      },
+      trigger: null,
+    });
+    return true;
+  } catch {
+    return false;
   }
 }

@@ -62,7 +62,7 @@ import {
   validateOtpCode,
 } from './src/helpers';
 import { getTranslations } from './src/i18n';
-import { syncPushDeviceToken } from './src/push';
+import { showLocalOtpNotification, syncPushDeviceToken } from './src/push';
 import { useResponsiveLayout } from './src/responsive';
 import { BookingsScreen } from './src/screens/BookingsScreen';
 import { CartScreen } from './src/screens/CartScreen';
@@ -83,6 +83,8 @@ import {
   BottomTabBar,
   FloatingCartBar,
   FooterHealthBar,
+  InAppOtpNotice,
+  InAppOtpPopup,
   OtpLoginView,
   ProfileHomeView,
   ToastBanner,
@@ -116,6 +118,7 @@ function CustomerAppContent() {
   const [firebasePhoneEnabled, setFirebasePhoneEnabled] = useState<boolean>(() =>
     isFirebaseOtpEnvEnabled(),
   );
+  const [inAppOtpNotice, setInAppOtpNotice] = useState<InAppOtpNotice | null>(null);
   const firebaseConfirmationRef = useRef<FirebaseConfirmationHandle | null>(null);
 
   const [welcomeName, setWelcomeName] = useState('');
@@ -401,6 +404,14 @@ function CustomerAppContent() {
         setOtpSent(true);
         setOtpInput('');
         setCooldownSeconds(response.resendCooldownSeconds);
+        if (response.testOtp) {
+          setInAppOtpNotice({ phone: phoneCheck.phone, otp: response.testOtp });
+          void showLocalOtpNotification(phoneCheck.phone, response.testOtp, {
+            platformOs: Platform.OS,
+          });
+        } else {
+          setInAppOtpNotice(null);
+        }
       }
     } catch (err) {
       setAuthError(
@@ -471,6 +482,7 @@ function CustomerAppContent() {
       applyMeToForm(nextMe);
       setOtpSent(false);
       setOtpInput('');
+      setInAppOtpNotice(null);
       setCooldownSeconds(0);
       setProfileError(null);
       setProfileSuccess(null);
@@ -889,7 +901,7 @@ function CustomerAppContent() {
                 cooldownSeconds={cooldownSeconds}
                 busy={authBusy}
                 error={authError}
-                hideDevOtpHint={firebasePhoneEnabled}
+                hideDevOtpHint={firebasePhoneEnabled || Boolean(inAppOtpNotice)}
                 onSelectLanguage={(nextLang) => void handleSelectLoginLanguage(nextLang)}
                 onChangePhoneInput={setPhoneInput}
                 onToggleTerms={() => setTermsAccepted((prev) => !prev)}
@@ -898,6 +910,7 @@ function CustomerAppContent() {
                 onVerifyOtp={() => void handleVerifyOtp()}
                 onEditPhone={() => {
                   firebaseConfirmationRef.current = null;
+                  setInAppOtpNotice(null);
                   setOtpSent(false);
                   setOtpInput('');
                   setAuthError(null);
@@ -939,6 +952,14 @@ function CustomerAppContent() {
               (isSignedInMain ? (showFloatingCartBar ? 156 : 92) : 20) +
               Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 12)
             }
+          />
+          <InAppOtpPopup
+            notice={inAppOtpNotice}
+            onFillOtp={(code) => {
+              setOtpInput(code);
+              setInAppOtpNotice(null);
+            }}
+            onDismiss={() => setInAppOtpNotice(null)}
           />
         </KeyboardAvoidingView>
       </View>

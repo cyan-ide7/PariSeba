@@ -247,6 +247,7 @@ export const sharedStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
   },
   rowWrap: {
@@ -259,11 +260,13 @@ export const sharedStyles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: COLORS.textSecondary,
+    flexShrink: 1,
   },
   mutedText: {
     fontSize: 12,
     lineHeight: 17,
     color: COLORS.textMuted,
+    flexShrink: 1,
   },
   divider: {
     height: 1,

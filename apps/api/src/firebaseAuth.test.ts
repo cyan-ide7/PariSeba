@@ -213,5 +213,55 @@ describe('Firebase Phone Auth configuration and routes', () => {
       .send({ idToken: 'some_token_without_firebase_config_123', role: 'customer' })
       .expect(503);
     expect(res.body.code).toBe('FIREBASE_AUTH_NOT_CONFIGURED');
+
+    // Non-in_app provider never exposes testOtp
+    const logOtp = await request(app)
+      .post('/v1/auth/otp/request')
+      .send({ phone: '9876543210', role: 'customer' })
+      .expect(200);
+    expect(logOtp.body.testOtp).toBeUndefined();
+  });
+
+  it('returns testOtp on /v1/auth/otp/request when OTP_PROVIDER=in_app and verifies any phone', async () => {
+    const authStore = new InMemoryAuthStore();
+    const config = loadConfig(createBaseEnv({ OTP_PROVIDER: 'in_app' }));
+    const domainStore = new InMemoryDomainStore({
+      authStore,
+      encryptionSecret: config.ENCRYPTION_KEY,
+    });
+    const app = createApp({
+      config,
+      authStore,
+      domainStore,
+      checkDatabase: async () => true,
+      rateLimit: false,
+    });
+
+    const configRes = await request(app).get('/v1/auth/config').expect(200);
+    expect(AuthConfigResponseSchema.parse(configRes.body)).toEqual({
+      otpProvider: 'server',
+      firebasePhoneAuthEnabled: false,
+      inAppOtpEnabled: true,
+    });
+
+    const otpReq = await request(app)
+      .post('/v1/auth/otp/request')
+      .send({ phone: '9606006563', role: 'provider' })
+      .expect(200);
+    const parsedReq = otpReq.body as { testOtp?: string; expiresInSeconds: number };
+    expect(parsedReq.testOtp).toMatch(/^\d{6}$/);
+
+    const verifyRes = await request(app)
+      .post('/v1/auth/otp/verify')
+      .send({
+        phone: '9606006563',
+        otp: parsedReq.testOtp,
+        role: 'provider',
+        preferredLanguage: 'en',
+      })
+      .expect(200);
+    const verified = OtpVerifyResponseSchema.parse(verifyRes.body);
+    expect(verified.user.phone).toBe('+919606006563');
+    expect(verified.user.primaryRole).toBe('provider');
   });
 });

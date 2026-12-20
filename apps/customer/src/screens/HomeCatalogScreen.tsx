@@ -1092,11 +1092,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   locationPillContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   searchIconAdornment: {
     width: 34,
@@ -1114,6 +1117,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.text,
+    flexShrink: 1,
   },
   locationPillTextActive: {
     color: COLORS.accentDark,
@@ -1124,10 +1128,12 @@ const styles = StyleSheet.create({
   inlineRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   flexInput: {
     flex: 1,
+    minWidth: 130,
   },
   compactInput: {
     marginBottom: 0,
@@ -1261,6 +1267,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
   },
   serviceTitle: {
@@ -1268,6 +1275,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.text,
     flex: 1,
+    minWidth: 150,
   },
   priceBadgePill: {
     backgroundColor: COLORS.accentSoft,
@@ -1276,6 +1284,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   priceBadge: {
     fontSize: 13,
@@ -1370,10 +1380,12 @@ const styles = StyleSheet.create({
   },
   modalActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   modalActionBtn: {
     flex: 1,
+    minWidth: 130,
   },
   mismatchTitle: {
     fontSize: 14,

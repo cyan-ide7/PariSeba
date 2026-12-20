@@ -425,7 +425,7 @@ export function ActiveJobPanel({
         <View style={[styles.metaCard, { marginBottom: 10 }]}>
           {job.items.map((item) => (
             <View key={item.id} style={styles.metaRow}>
-              <Text style={styles.metaLabel}>
+              <Text style={[styles.metaLabel, styles.flex1]}>
                 {item.titleSnapshot} × {item.quantity}
               </Text>
               <Text style={styles.metaValue}>{formatPaise(item.lineTotalPaise)}</Text>
@@ -518,6 +518,7 @@ export function ActiveJobPanel({
                   style={[
                     styles.secondaryButton,
                     styles.flex1,
+                    { minWidth: 130 },
                     uploadingPhoto === 'before' && styles.buttonDisabled,
                   ]}
                   onPress={() => void handleUploadPhoto('before', false)}
@@ -533,6 +534,7 @@ export function ActiveJobPanel({
                   style={[
                     styles.secondaryButton,
                     styles.flex1,
+                    { minWidth: 130 },
                     uploadingPhoto === 'after' && styles.buttonDisabled,
                   ]}
                   onPress={() => void handleUploadPhoto('after', false)}
@@ -693,7 +695,7 @@ export function ActiveJobPanel({
         <View style={{ marginTop: 8 }}>
           {job.extras.map((ex) => (
             <View key={ex.id} style={styles.metaRow}>
-              <Text style={styles.mutedText}>
+              <Text style={[styles.mutedText, styles.flex1]}>
                 {ex.title} × {ex.quantity} ({ex.status})
               </Text>
               <Text style={styles.metaValue}>{formatPaise(ex.unitPricePaise * ex.quantity)}</Text>

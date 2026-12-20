@@ -25,7 +25,7 @@ vi.mock('expo-location', () => ({
 }));
 
 import { getPartnerApiUrl } from './config';
-import { syncPushDeviceToken } from './push';
+import { showLocalOtpNotification, syncPushDeviceToken } from './push';
 import { getResponsiveLayout } from './responsive';
 import {
   buildJobStatusUpdateBody,
@@ -899,6 +899,33 @@ describe('Partner Push Notification Token Registration', () => {
       platform: 'android',
       fcmToken: 'ExponentPushToken[part-456]',
     });
+  });
+
+  it('schedules a local notification popup for partner test OTP on Android', async () => {
+    const scheduleNotificationAsync = vi.fn().mockResolvedValue('notif-2');
+    const mockNotifications = {
+      AndroidImportance: { MAX: 5 },
+      setNotificationHandler: vi.fn(),
+      setNotificationChannelAsync: vi.fn().mockResolvedValue(null),
+      getPermissionsAsync: vi.fn().mockResolvedValue({ status: 'granted' }),
+      requestPermissionsAsync: vi.fn().mockResolvedValue({ status: 'granted' }),
+      getExpoPushTokenAsync: vi.fn(),
+      scheduleNotificationAsync,
+    };
+
+    const shown = await showLocalOtpNotification('+919606006563', '654321', {
+      platformOs: 'android',
+      notificationsModule: mockNotifications as never,
+    });
+    expect(shown).toBe(true);
+    expect(scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          body: 'Your OTP for +919606006563 is 654321',
+        }),
+        trigger: null,
+      }),
+    );
   });
 });
 

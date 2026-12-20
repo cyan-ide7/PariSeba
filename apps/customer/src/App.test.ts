@@ -16,7 +16,7 @@ vi.mock('react-native', () => ({
   useWindowDimensions: () => ({ width: 390, height: 844 }),
 }));
 
-import { syncPushDeviceToken } from './push';
+import { showLocalOtpNotification, syncPushDeviceToken } from './push';
 import {
   addItemToCart,
   calculateCartCheckoutPricing,
@@ -1292,5 +1292,39 @@ describe('Push Notification Token Registration', () => {
       platform: 'android',
       fcmToken: 'ExponentPushToken[cust-123]',
     });
+  });
+
+  it('schedules a local notification popup for test OTP on Android', async () => {
+    const scheduleNotificationAsync = vi.fn().mockResolvedValue('notif-1');
+    const mockNotifications = {
+      AndroidImportance: { MAX: 5 },
+      setNotificationHandler: vi.fn(),
+      setNotificationChannelAsync: vi.fn().mockResolvedValue(null),
+      getPermissionsAsync: vi.fn().mockResolvedValue({ status: 'granted' }),
+      requestPermissionsAsync: vi.fn().mockResolvedValue({ status: 'granted' }),
+      getExpoPushTokenAsync: vi.fn(),
+      scheduleNotificationAsync,
+    };
+
+    const webShown = await showLocalOtpNotification('+919876543210', '123456', {
+      platformOs: 'web',
+      notificationsModule: mockNotifications as never,
+    });
+    expect(webShown).toBe(false);
+    expect(scheduleNotificationAsync).not.toHaveBeenCalled();
+
+    const androidShown = await showLocalOtpNotification('+919876543210', '123456', {
+      platformOs: 'android',
+      notificationsModule: mockNotifications as never,
+    });
+    expect(androidShown).toBe(true);
+    expect(scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          body: 'Your OTP for +919876543210 is 123456',
+        }),
+        trigger: null,
+      }),
+    );
   });
 });

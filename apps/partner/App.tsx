@@ -48,7 +48,7 @@ import {
   validatePhoneInput,
 } from './src/helpers';
 import { formatTemplate, getTranslations, LANGUAGE_OPTIONS } from './src/i18n';
-import { syncPushDeviceToken } from './src/push';
+import { showLocalOtpNotification, syncPushDeviceToken } from './src/push';
 import { useResponsiveLayout } from './src/responsive';
 import { EarningsTicketsScreen } from './src/screens/EarningsTicketsScreen';
 import { JobsFeedScreen } from './src/screens/JobsFeedScreen';
@@ -77,6 +77,11 @@ interface ToastState {
 interface InlineFeedbackState {
   type: 'success' | 'error';
   text: string;
+}
+
+interface InAppOtpNotice {
+  phone: string;
+  otp: string;
 }
 
 function createAuthedClient(accessToken?: string): ParisevaApiClient {
@@ -126,6 +131,7 @@ function PartnerAppContent() {
   const [firebasePhoneEnabled, setFirebasePhoneEnabled] = useState<boolean>(() =>
     isFirebaseOtpEnvEnabled(),
   );
+  const [inAppOtpNotice, setInAppOtpNotice] = useState<InAppOtpNotice | null>(null);
   const firebaseConfirmationRef = useRef<FirebaseConfirmationHandle | null>(null);
 
   // Profile state
@@ -466,6 +472,14 @@ function PartnerAppContent() {
         setOtpSent(true);
         setOtpInput('');
         setCooldownSeconds(response.resendCooldownSeconds);
+        if (response.testOtp) {
+          setInAppOtpNotice({ phone: phoneResult.value, otp: response.testOtp });
+          void showLocalOtpNotification(phoneResult.value, response.testOtp, {
+            platformOs: Platform.OS,
+          });
+        } else {
+          setInAppOtpNotice(null);
+        }
       }
     } catch (err) {
       showError(
@@ -498,6 +512,14 @@ function PartnerAppContent() {
           role: 'provider',
         });
         setCooldownSeconds(response.resendCooldownSeconds);
+        if (response.testOtp) {
+          setInAppOtpNotice({ phone: normalizedPhone, otp: response.testOtp });
+          void showLocalOtpNotification(normalizedPhone, response.testOtp, {
+            platformOs: Platform.OS,
+          });
+        } else {
+          setInAppOtpNotice(null);
+        }
       }
     } catch (err) {
       showError(
@@ -577,6 +599,7 @@ function PartnerAppContent() {
       syncProfileFields(loadedMe);
       setOtpSent(false);
       setOtpInput('');
+      setInAppOtpNotice(null);
       setCooldownSeconds(0);
       setActiveTab('jobs');
       setShowKycScreen(loadedMe.providerProfile?.onboardingStatus !== 'active');
@@ -762,7 +785,7 @@ function PartnerAppContent() {
                 </View>
               ) : null}
             </View>
-            <Text style={styles.headerSubtitleLight} numberOfLines={1} ellipsizeMode="tail">
+            <Text style={styles.headerSubtitleLight} numberOfLines={2}>
               {isSignedIn ? t.appTitle : t.appSubtitle}
             </Text>
           </View>
@@ -939,6 +962,7 @@ function PartnerAppContent() {
                           <Pressable
                             onPress={() => {
                               firebaseConfirmationRef.current = null;
+                              setInAppOtpNotice(null);
                               setOtpSent(false);
                               setOtpInput('');
                               setCooldownSeconds(0);
@@ -1295,6 +1319,43 @@ function PartnerAppContent() {
               </Pressable>
             </View>
           </ScrollView>
+
+          {inAppOtpNotice ? (
+            <View style={styles.otpPopupOverlay} pointerEvents="box-none">
+              <View style={styles.otpPopupCard} accessibilityRole="alert" testID="in-app-otp-popup">
+                <View style={styles.otpPopupMainRow}>
+                  <View style={styles.otpPopupIconBox}>
+                    <ParisevaIcon name="hdr-notification" size={18} color="#ffffff" />
+                  </View>
+                  <View style={styles.otpPopupTextCol}>
+                    <Text style={styles.otpPopupTitle}>Test OTP Notification</Text>
+                    <Text style={styles.otpPopupBody}>
+                      OTP for {inAppOtpNotice.phone}:{' '}
+                      <Text style={styles.otpPopupCode}>{inAppOtpNotice.otp}</Text>
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      setOtpInput(inAppOtpNotice.otp);
+                      setInAppOtpNotice(null);
+                    }}
+                    style={styles.otpPopupFillBtn}
+                    testID="in-app-otp-fill-button"
+                  >
+                    <Text style={styles.otpPopupFillText}>Fill OTP</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setInAppOtpNotice(null)}
+                    hitSlop={8}
+                    style={styles.otpPopupCloseBtn}
+                    testID="in-app-otp-dismiss-button"
+                  >
+                    <Text style={styles.otpPopupCloseText}>✕</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          ) : null}
         </KeyboardAvoidingView>
 
         {/* Floating ToastBanner pinned above sticky bottom bar */}
@@ -1387,8 +1448,7 @@ function PartnerAppContent() {
                       layout.compact && styles.bottomTabTextCompact,
                       active && styles.bottomTabTextActive,
                     ]}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
+                    numberOfLines={2}
                   >
                     {tab.label}
                   </Text>

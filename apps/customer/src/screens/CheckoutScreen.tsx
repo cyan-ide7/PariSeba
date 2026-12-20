@@ -626,6 +626,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
     flex: 1,
+    minWidth: 140,
   },
   optionPillsRow: {
     marginTop: 8,
@@ -666,10 +667,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 10,
   },
   providerIdentityCol: {
     flex: 1,
+    minWidth: 160,
   },
   providerBadgeRow: {
     gap: 6,
@@ -678,6 +681,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.text,
+    flexShrink: 1,
   },
   providerQuoteCol: {
     alignItems: 'flex-end',

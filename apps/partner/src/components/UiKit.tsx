@@ -113,7 +113,6 @@ export function ActionButton({
             palette.text,
             textStyle,
           ]}
-          numberOfLines={1}
         >
           {label}
         </Text>
@@ -191,7 +190,6 @@ export function StatusPill({
       {showDot ? <View style={[uiStyles.pillDot, { backgroundColor: colors.dot }]} /> : null}
       <Text
         style={[uiStyles.pillText, compact && uiStyles.pillTextCompact, { color: colors.text }]}
-        numberOfLines={1}
       >
         {label}
       </Text>
@@ -249,11 +247,16 @@ export function StatMetricCard({
       <Text style={uiStyles.statLabel} numberOfLines={2}>
         {label}
       </Text>
-      <Text style={[uiStyles.statValue, { color: valueColor }]} numberOfLines={1}>
+      <Text
+        style={[uiStyles.statValue, { color: valueColor }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+      >
         {value}
       </Text>
       {subtitle ? (
-        <Text style={uiStyles.statSubtitle} numberOfLines={1}>
+        <Text style={uiStyles.statSubtitle} numberOfLines={2}>
           {subtitle}
         </Text>
       ) : null}
@@ -364,6 +367,8 @@ const uiStyles = StyleSheet.create({
   buttonTextBase: {
     fontSize: 14,
     fontWeight: '700',
+    textAlign: 'center',
+    flexShrink: 1,
   },
   buttonTextSm: {
     fontSize: 12,
@@ -386,6 +391,8 @@ const uiStyles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   pillCompact: {
     paddingHorizontal: 8,
@@ -396,10 +403,12 @@ const uiStyles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
+    flexShrink: 0,
   },
   pillText: {
     fontSize: 11,
     fontWeight: '700',
+    flexShrink: 1,
   },
   pillTextCompact: {
     fontSize: 10,

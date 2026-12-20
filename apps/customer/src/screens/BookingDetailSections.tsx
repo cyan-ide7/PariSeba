@@ -247,7 +247,7 @@ export function LiveTrackingCard({
   return (
     <View style={[sharedStyles.card, { padding: layout.cardPadding }]}>
       <View style={[sharedStyles.rowBetween, styles.trackingHeader]}>
-        <Text style={sharedStyles.sectionTitle}>{t.liveTrackingTitle}</Text>
+        <Text style={[sharedStyles.sectionTitle, styles.trackingTitle]}>{t.liveTrackingTitle}</Text>
         <StatusPill
           label={statusLabel}
           tone={
@@ -802,6 +802,7 @@ const styles = StyleSheet.create({
   },
   flexOne: {
     flex: 1,
+    minWidth: 160,
   },
   providerHeaderRow: {
     flexDirection: 'row',
@@ -814,6 +815,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: COLORS.text,
+    flexShrink: 1,
   },
   tierBadge: {
     fontSize: 11,
@@ -857,6 +859,11 @@ const styles = StyleSheet.create({
   trackingHeader: {
     marginBottom: 8,
   },
+  trackingTitle: {
+    flex: 1,
+    minWidth: 140,
+    marginBottom: 0,
+  },
   mapWrapper: {
     marginBottom: 10,
   },
@@ -896,6 +903,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
     flex: 1,
+    minWidth: 140,
   },
   extraAmount: {
     fontSize: 14,

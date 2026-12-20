@@ -823,6 +823,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: COLORS.text,
+    flex: 1,
+    minWidth: 140,
   },
   deleteText: {
     color: COLORS.errorText,
@@ -860,6 +862,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: COLORS.textSecondary,
+    textAlign: 'center',
   },
   segmentButtonTextActive: {
     color: COLORS.white,
@@ -922,9 +925,11 @@ const styles = StyleSheet.create({
   inlineRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    flexWrap: 'wrap',
     gap: 8,
   },
   flexInput: {
     flex: 1,
+    minWidth: 150,
   },
 });

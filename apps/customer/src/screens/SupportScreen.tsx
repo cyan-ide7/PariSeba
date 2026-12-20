@@ -461,11 +461,13 @@ const styles = StyleSheet.create({
   segmentBtn: {
     flex: 1,
     paddingVertical: 10,
+    paddingHorizontal: 8,
     borderRadius: 10,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   segmentBtnActive: {
     backgroundColor: COLORS.primary,
@@ -475,6 +477,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.text,
+    textAlign: 'center',
   },
   segmentTextActive: {
     color: COLORS.white,
@@ -484,6 +487,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
     flex: 1,
+    minWidth: 140,
   },
   notifBody: {
     marginVertical: 6,
@@ -493,6 +497,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
     flex: 1,
+    minWidth: 140,
   },
   threadBox: {
     marginTop: 10,

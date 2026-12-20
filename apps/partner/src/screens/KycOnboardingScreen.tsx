@@ -423,7 +423,7 @@ export function KycOnboardingScreen({
     return (
       <View key={docType} style={styles.itemCard} testID={`kyc-doc-card-${docType}`}>
         <View style={styles.metaRow}>
-          <Text style={styles.metaValue}>{t[DOC_LABEL_KEYS[docType]]}</Text>
+          <Text style={[styles.metaValue, styles.flex1]}>{t[DOC_LABEL_KEYS[docType]]}</Text>
           <View
             style={[
               styles.onboardingBadge,

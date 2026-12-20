@@ -650,11 +650,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.text,
     flex: 1,
+    minWidth: 140,
   },
   itemPrice: {
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.accentDark,
+    flexShrink: 0,
   },
   optionPillsRow: {
     marginTop: 8,

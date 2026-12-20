@@ -38,7 +38,7 @@ export function TopBar({ t, topInset = 0 }: TopBarProps) {
             <Text style={[styles.brandTitle, layout.isCompact && styles.brandTitleCompact]}>
               {t.appName}
             </Text>
-            <Text style={styles.brandTagline} numberOfLines={1}>
+            <Text style={styles.brandTagline} numberOfLines={2}>
               {t.appTagline}
             </Text>
           </View>
@@ -190,7 +190,7 @@ export function BottomTabBar({
                   layout.isCompact && styles.tabLabelCompact,
                   active && styles.tabLabelActive,
                 ]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {tab.label}
               </Text>
@@ -252,6 +252,64 @@ export function ToastBanner({ toast, onDismiss, bottomOffset = 16 }: ToastBanner
   );
 }
 
+export interface InAppOtpNotice {
+  phone: string;
+  otp: string;
+}
+
+interface InAppOtpPopupProps {
+  notice: InAppOtpNotice | null;
+  onFillOtp: (otp: string) => void;
+  onDismiss: () => void;
+}
+
+/**
+ * Floating heads-up notification popup displaying the server's test OTP inside the app.
+ */
+export function InAppOtpPopup({ notice, onFillOtp, onDismiss }: InAppOtpPopupProps) {
+  const layout = useResponsiveLayout();
+  if (!notice) {
+    return null;
+  }
+
+  return (
+    <View style={styles.otpPopupOverlay} pointerEvents="box-none">
+      <View
+        style={[styles.otpPopupCard, { maxWidth: layout.contentMaxWidth }]}
+        accessibilityRole="alert"
+        testID="in-app-otp-popup"
+      >
+        <View style={styles.otpPopupMainRow}>
+          <View style={styles.otpPopupIconBox}>
+            <ParisevaIcon name="hdr-notification" size={18} color={COLORS.white} />
+          </View>
+          <View style={styles.otpPopupTextCol}>
+            <Text style={styles.otpPopupTitle}>Test OTP Notification</Text>
+            <Text style={styles.otpPopupBody}>
+              OTP for {notice.phone}: <Text style={styles.otpPopupCode}>{notice.otp}</Text>
+            </Text>
+          </View>
+          <Pressable
+            style={({ pressed }) => [styles.otpPopupFillBtn, pressed && styles.pressedFade]}
+            onPress={() => onFillOtp(notice.otp)}
+            testID="in-app-otp-fill-button"
+          >
+            <Text style={styles.otpPopupFillText}>Fill OTP</Text>
+          </Pressable>
+          <Pressable
+            onPress={onDismiss}
+            hitSlop={8}
+            style={styles.otpPopupCloseBtn}
+            testID="in-app-otp-dismiss-button"
+          >
+            <Text style={styles.otpPopupCloseText}>✕</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 interface FloatingCartBarProps {
   t: CustomerTranslations;
   itemCount: number;
@@ -278,7 +336,7 @@ export function FloatingCartBar({ t, itemCount, subtotalPaise, onOpenCart }: Flo
             <View style={styles.floatingCartIconBox}>
               <ParisevaIcon name="cust-cart-white" size={18} />
             </View>
-            <View>
+            <View style={styles.floatingCartTextCol}>
               <Text style={styles.floatingCartSummary}>
                 {itemCount} {itemLabel} · {formatPaise(subtotalPaise)}
               </Text>
@@ -408,7 +466,7 @@ export function OtpLoginView({
       ) : (
         <View style={styles.otpSection}>
           <View style={styles.otpHeaderRow}>
-            <Text style={sharedStyles.metaText}>
+            <Text style={[sharedStyles.metaText, styles.otpSentText]}>
               {t.otpSentTo} {normalizedPhone ?? phoneInput}
             </Text>
             <Pressable onPress={onEditPhone} disabled={busy} testID="edit-phone-button">
@@ -807,6 +865,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+    minWidth: 0,
   },
   brandMark: {
     width: 40,
@@ -815,9 +874,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   brandBlock: {
     flex: 1,
+    minWidth: 0,
     gap: 1,
   },
   brandTitle: {
@@ -889,9 +950,10 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     minHeight: 48,
     paddingVertical: 6,
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -914,11 +976,15 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 11,
+    lineHeight: 13,
     fontWeight: '600',
     color: '#A4ACB6',
+    textAlign: 'center',
+    maxWidth: '100%',
   },
   tabLabelCompact: {
     fontSize: 10,
+    lineHeight: 12,
   },
   tabLabelActive: {
     color: COLORS.white,
@@ -997,6 +1063,82 @@ const styles = StyleSheet.create({
   toastTextInfo: {
     color: COLORS.accentDark,
   },
+  otpPopupOverlay: {
+    position: 'absolute',
+    top: 12,
+    left: 14,
+    right: 14,
+    alignItems: 'center',
+    zIndex: 70,
+  },
+  otpPopupCard: {
+    width: '100%',
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: COLORS.accent,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    ...ELEVATED_SHADOW,
+  },
+  otpPopupMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  otpPopupIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: COLORS.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  otpPopupTextCol: {
+    flex: 1,
+    minWidth: 150,
+  },
+  otpPopupTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFB188',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  otpPopupBody: {
+    fontSize: 13,
+    color: COLORS.white,
+    marginTop: 2,
+  },
+  otpPopupCode: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.white,
+    letterSpacing: 2,
+  },
+  otpPopupFillBtn: {
+    backgroundColor: COLORS.accent,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexShrink: 0,
+  },
+  otpPopupFillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
+  otpPopupCloseBtn: {
+    padding: 4,
+    flexShrink: 0,
+  },
+  otpPopupCloseText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#A4ACB6',
+  },
   floatingCartWrapper: {
     width: '100%',
     backgroundColor: COLORS.bg,
@@ -1025,6 +1167,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
+    minWidth: 160,
+  },
+  floatingCartTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   floatingCartIconBox: {
     width: 34,
@@ -1033,6 +1181,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   floatingCartSummary: {
     color: COLORS.white,
@@ -1049,6 +1198,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: 11,
+    flexShrink: 0,
   },
   floatingCartAction: {
     color: COLORS.white,
@@ -1080,15 +1230,20 @@ const styles = StyleSheet.create({
   },
   loginTitleNoMargin: {
     marginBottom: 0,
+    flex: 1,
+    flexShrink: 1,
   },
   loginHeaderRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 10,
+    marginBottom: 4,
   },
   loginHeaderText: {
     flex: 1,
+    minWidth: 160,
   },
   langPillGroup: {
     flexDirection: 'row',
@@ -1097,6 +1252,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 2,
+    flexShrink: 0,
   },
   langPillItem: {
     paddingHorizontal: 8,
@@ -1170,8 +1326,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
     marginBottom: 10,
     gap: 8,
+  },
+  otpSentText: {
+    flex: 1,
+    minWidth: 160,
   },
   devNoteBox: {
     backgroundColor: COLORS.warnBg,

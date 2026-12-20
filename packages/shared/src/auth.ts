@@ -54,6 +54,7 @@ export type OtpRequestBody = z.infer<typeof OtpRequestBodySchema>;
 export const OtpRequestResponseSchema = z.object({
   expiresInSeconds: z.number().int().positive(),
   resendCooldownSeconds: z.number().int().positive(),
+  testOtp: OtpCodeSchema.optional(),
 });
 export type OtpRequestResponse = z.infer<typeof OtpRequestResponseSchema>;
 
@@ -91,6 +92,7 @@ export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>;
 export const AuthConfigResponseSchema = z.object({
   otpProvider: z.enum(['firebase', 'server']),
   firebasePhoneAuthEnabled: z.boolean(),
+  inAppOtpEnabled: z.boolean().optional(),
 });
 export type AuthConfigResponse = z.infer<typeof AuthConfigResponseSchema>;
 

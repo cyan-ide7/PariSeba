@@ -127,7 +127,7 @@ export function EarningsTicketsScreen({
     }
   };
 
-  const statWidth = layout.statColumns === 3 ? '31.5%' : '48%';
+  const statWidth = layout.statColumns === 3 ? '31%' : '47%';
 
   const renderEarningsCard = () =>
     earnings ? (
@@ -136,34 +136,34 @@ export function EarningsTicketsScreen({
           label={t.completedJobsLabel}
           value={earnings.completedJobs}
           tone="primary"
-          style={{ width: statWidth }}
+          style={{ width: statWidth, flexGrow: 1 }}
         />
         <StatMetricCard
           label={t.totalEarnedLabel}
           value={formatPaise(earnings.totalEarnedPaise)}
-          style={{ width: statWidth }}
+          style={{ width: statWidth, flexGrow: 1 }}
         />
         <StatMetricCard
           label={t.commissionDeductedLabel}
           value={formatPaise(earnings.commissionDeductedPaise)}
-          style={{ width: statWidth }}
+          style={{ width: statWidth, flexGrow: 1 }}
         />
         <StatMetricCard
           label={t.cashHeldLabel}
           value={formatPaise(earnings.cashHeldByProviderPaise)}
-          style={{ width: statWidth }}
+          style={{ width: statWidth, flexGrow: 1 }}
         />
         <StatMetricCard
           label={t.netPayableLabel}
           value={formatPaise(earnings.netPayableToProviderPaise)}
           tone="success"
-          style={{ width: statWidth }}
+          style={{ width: statWidth, flexGrow: 1 }}
         />
         <StatMetricCard
           label={t.owesPlatformLabel}
           value={formatPaise(earnings.providerOwesPlatformPaise)}
           tone={earnings.providerOwesPlatformPaise > 0 ? 'danger' : 'default'}
-          style={{ width: statWidth }}
+          style={{ width: statWidth, flexGrow: 1 }}
         />
       </View>
     ) : null;

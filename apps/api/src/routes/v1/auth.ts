@@ -40,6 +40,7 @@ export interface AuthRouterDeps {
   jwtSecret: string;
   firebaseVerifier?: FirebaseIdTokenVerifier;
   firebasePhoneAuthEnabled?: boolean;
+  inAppOtpEnabled?: boolean;
 }
 
 async function completeMobileSignIn(params: {
@@ -98,12 +99,14 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
     jwtSecret,
     firebaseVerifier,
     firebasePhoneAuthEnabled = false,
+    inAppOtpEnabled = false,
   } = deps;
 
   router.get('/config', (_req, res) => {
     const payload = AuthConfigResponseSchema.parse({
       otpProvider: firebasePhoneAuthEnabled ? 'firebase' : 'server',
       firebasePhoneAuthEnabled,
+      ...(inAppOtpEnabled ? { inAppOtpEnabled: true } : {}),
     });
     res.status(200).json(payload);
   });
@@ -119,16 +122,18 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
       }
 
       const { phone, role } = OtpRequestBodySchema.parse(req.body);
-      const now = Date.now();
+      const now = new Date().getTime();
       const windowStart = new Date(now - OTP_RATE_LIMIT_WINDOW_MS);
 
-      const recentCount = await authStore.countRecentOtpRequests(phone, windowStart);
-      if (recentCount >= OTP_RATE_LIMIT_MAX_REQUESTS) {
-        throw new HttpError(
-          429,
-          'OTP_RATE_LIMITED',
-          'Too many OTP requests. Please try again later.',
-        );
+      if (!inAppOtpEnabled) {
+        const recentCount = await authStore.countRecentOtpRequests(phone, windowStart);
+        if (recentCount >= OTP_RATE_LIMIT_MAX_REQUESTS) {
+          throw new HttpError(
+            429,
+            'OTP_RATE_LIMITED',
+            'Too many OTP requests. Please try again later.',
+          );
+        }
       }
 
       const otp = generateOtp();
@@ -147,6 +152,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
       const payload = OtpRequestResponseSchema.parse({
         expiresInSeconds: OTP_EXPIRY_SECONDS,
         resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+        ...(inAppOtpEnabled ? { testOtp: otp } : {}),
       });
       res.status(200).json(payload);
     } catch (error) {

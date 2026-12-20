@@ -198,7 +198,6 @@ export function ActionButton({
               labelVariantStyle,
               textStyle,
             ]}
-            numberOfLines={1}
           >
             {busyLabel ?? label}
           </Text>
@@ -211,7 +210,6 @@ export function ActionButton({
             labelVariantStyle,
             textStyle,
           ]}
-          numberOfLines={1}
         >
           {label}
         </Text>
@@ -246,17 +244,18 @@ export function SectionHeader({
         <Text style={styles.sectionHeaderTitle}>{title}</Text>
         {subtitle ? <Text style={styles.sectionHeaderSubtitle}>{subtitle}</Text> : null}
       </View>
-      {rightSlot ??
-        (actionLabel && onActionPress ? (
-          <Pressable
-            onPress={onActionPress}
-            hitSlop={6}
-            testID={actionTestID}
-            style={({ pressed }) => [pressed && styles.pressedFade]}
-          >
-            <Text style={styles.sectionHeaderAction}>{actionLabel}</Text>
-          </Pressable>
-        ) : null)}
+      {rightSlot ? (
+        <View style={styles.sectionHeaderRight}>{rightSlot}</View>
+      ) : actionLabel && onActionPress ? (
+        <Pressable
+          onPress={onActionPress}
+          hitSlop={6}
+          testID={actionTestID}
+          style={({ pressed }) => [styles.sectionHeaderRight, pressed && styles.pressedFade]}
+        >
+          <Text style={styles.sectionHeaderAction}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -306,7 +305,7 @@ export function StatusPill({ label, tone = 'neutral', testID, style }: StatusPil
 
   return (
     <View style={[styles.pillBase, pillTone, style]}>
-      <Text style={[styles.pillTextBase, textTone]} testID={testID} numberOfLines={1}>
+      <Text style={[styles.pillTextBase, textTone]} testID={testID}>
         {label}
       </Text>
     </View>
@@ -453,6 +452,8 @@ const styles = StyleSheet.create({
   btnTextBase: {
     fontSize: 14,
     fontWeight: '700',
+    textAlign: 'center',
+    flexShrink: 1,
   },
   btnTextCompact: {
     fontSize: 13,
@@ -476,12 +477,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 10,
     marginBottom: 12,
   },
   sectionHeaderText: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 140,
     gap: 2,
+  },
+  sectionHeaderRight: {
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   sectionHeaderTitle: {
     fontSize: 17,
@@ -503,6 +511,8 @@ const styles = StyleSheet.create({
   },
   pillBase: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexShrink: 1,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,

@@ -40,9 +40,9 @@ const EnvSchema = z
     SEED_ADMIN_EMAIL: z.string().trim().email().default('admin@pariseva.local'),
     SEED_ADMIN_PASSWORD: z.string().min(8).default('Admin@12345'),
 
-    // OTP delivery: log | telegram | 2factor | textbelt | webhook | firebase
+    // OTP delivery: log | in_app | telegram | 2factor | textbelt | webhook | firebase
     OTP_PROVIDER: z
-      .enum(['log', 'telegram', '2factor', 'textbelt', 'webhook', 'firebase'])
+      .enum(['log', 'in_app', 'telegram', '2factor', 'textbelt', 'webhook', 'firebase'])
       .default('log'),
     FIREBASE_PROJECT_ID: optionalNonEmpty,
     FIREBASE_CLIENT_EMAIL: optionalNonEmpty,

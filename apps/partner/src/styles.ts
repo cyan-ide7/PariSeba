@@ -232,6 +232,7 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 8,
   },
@@ -413,6 +414,7 @@ export const partnerStyles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   rowWrap: {
@@ -509,6 +511,7 @@ export const partnerStyles = StyleSheet.create({
     color: '#1B1D21',
     fontSize: 13,
     fontWeight: '600',
+    textAlign: 'center',
   },
   smallButton: {
     paddingVertical: 7,
@@ -565,6 +568,7 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 10,
   },
   metaDivider: {
@@ -576,11 +580,13 @@ export const partnerStyles = StyleSheet.create({
     fontSize: 13,
     color: '#64748b',
     fontWeight: '500',
+    flexShrink: 1,
   },
   metaValue: {
     fontSize: 14,
     color: '#1B1D21',
     fontWeight: '600',
+    flexShrink: 1,
   },
   mutedText: {
     fontSize: 12,
@@ -635,11 +641,14 @@ export const partnerStyles = StyleSheet.create({
   },
   stepperRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
     marginVertical: 10,
   },
   stepPill: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '18%',
+    minWidth: 58,
     paddingVertical: 6,
     paddingHorizontal: 4,
     borderRadius: 8,
@@ -647,6 +656,7 @@ export const partnerStyles = StyleSheet.create({
     borderColor: '#cbd5e1',
     backgroundColor: '#ffffff',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   stepPillDone: {
     borderColor: '#a7f3d0',
@@ -679,15 +689,19 @@ export const partnerStyles = StyleSheet.create({
   },
   languagePillRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   languagePill: {
     flex: 1,
+    minWidth: 86,
     paddingVertical: 9,
+    paddingHorizontal: 8,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#cbd5e1',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#ffffff',
   },
   languagePillActive: {
@@ -698,6 +712,7 @@ export const partnerStyles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#334155',
+    textAlign: 'center',
   },
   languagePillTextActive: {
     color: '#FD6B22',
@@ -755,6 +770,7 @@ export const partnerStyles = StyleSheet.create({
     gap: 2,
     borderWidth: 1,
     borderColor: '#E8EBF0',
+    flexShrink: 0,
   },
   headerLangPill: {
     paddingHorizontal: 9,
@@ -821,6 +837,7 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
   },
   inlineLinkText: {
@@ -962,9 +979,10 @@ export const partnerStyles = StyleSheet.create({
   },
   bottomTabButton: {
     flex: 1,
+    minWidth: 0,
     minHeight: 48,
     paddingVertical: 6,
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -984,8 +1002,11 @@ export const partnerStyles = StyleSheet.create({
   },
   bottomTabText: {
     fontSize: 11,
+    lineHeight: 13,
     fontWeight: '600',
     color: '#A4ACB6',
+    textAlign: 'center',
+    maxWidth: '100%',
   },
   bottomTabTextActive: {
     color: '#FFFFFF',
@@ -1092,6 +1113,7 @@ export const partnerStyles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#1B1D21',
+    flex: 1,
   },
   onlineLockNoticeBox: {
     marginTop: 10,
@@ -1154,12 +1176,15 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   payoutLabel: {
     fontSize: 12,
     color: '#475569',
     fontWeight: '500',
+    flex: 1,
+    minWidth: 120,
   },
   payoutValue: {
     fontSize: 12,
@@ -1175,6 +1200,7 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     paddingTop: 6,
     borderTopWidth: 1,
@@ -1184,6 +1210,8 @@ export const partnerStyles = StyleSheet.create({
     fontSize: 13,
     color: '#065f46',
     fontWeight: '700',
+    flex: 1,
+    minWidth: 120,
   },
   payoutNetValue: {
     fontSize: 15,
@@ -1225,11 +1253,12 @@ export const partnerStyles = StyleSheet.create({
   // Bottom Navigation Compact Refinement
   bottomTabBarCompact: {
     paddingHorizontal: 4,
-    paddingVertical: 5,
+    paddingTop: 8,
     gap: 2,
   },
   bottomTabTextCompact: {
     fontSize: 10,
+    lineHeight: 12,
   },
 
   // Focal Job Offer Hero & Badges
@@ -1250,6 +1279,7 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    flexWrap: 'wrap',
     gap: 10,
     marginBottom: 10,
   },
@@ -1347,6 +1377,7 @@ export const partnerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    flexWrap: 'wrap',
     gap: 10,
     marginBottom: 6,
   },
@@ -1424,5 +1455,85 @@ export const partnerStyles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#92400e',
+  },
+  otpPopupOverlay: {
+    position: 'absolute',
+    top: 12,
+    left: 14,
+    right: 14,
+    alignItems: 'center',
+    zIndex: 70,
+  },
+  otpPopupCard: {
+    width: '100%',
+    backgroundColor: '#1B1D21',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#FD6B22',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    shadowColor: '#1B1D21',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 7,
+  },
+  otpPopupMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  otpPopupIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#FD6B22',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  otpPopupTextCol: {
+    flex: 1,
+    minWidth: 150,
+  },
+  otpPopupTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFB188',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  otpPopupBody: {
+    fontSize: 13,
+    color: '#ffffff',
+    marginTop: 2,
+  },
+  otpPopupCode: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#ffffff',
+    letterSpacing: 2,
+  },
+  otpPopupFillBtn: {
+    backgroundColor: '#FD6B22',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexShrink: 0,
+  },
+  otpPopupFillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  otpPopupCloseBtn: {
+    padding: 4,
+    flexShrink: 0,
+  },
+  otpPopupCloseText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#94a3b8',
   },
 });

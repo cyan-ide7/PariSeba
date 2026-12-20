@@ -64,6 +64,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const smsSender = options.smsSender ?? new DevLogSmsSender(logger);
   const firebaseVerifier = options.firebaseVerifier ?? createFirebaseTokenVerifier(config, logger);
   const firebasePhoneAuthEnabled = config.OTP_PROVIDER === 'firebase';
+  const inAppOtpEnabled = config.OTP_PROVIDER === 'in_app';
   const pushSender = options.pushSender ?? new DevLogPushSender(logger);
   const fileStorage = options.fileStorage ?? new LocalFileStorage(config.UPLOAD_DIR);
   const jobQueue =
@@ -168,6 +169,7 @@ export function createApp(options: CreateAppOptions = {}) {
       jwtSecret: config.JWT_SECRET,
       firebaseVerifier,
       firebasePhoneAuthEnabled,
+      inAppOtpEnabled,
     }),
   );
   app.use('/v1/me', createMeRouter({ authStore, jwtSecret: config.JWT_SECRET }));

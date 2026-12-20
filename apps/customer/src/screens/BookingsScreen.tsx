@@ -651,11 +651,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.text,
+    flexShrink: 1,
   },
   bookingTotal: {
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.accentDark,
+    flexShrink: 0,
   },
   detailHeaderRow: {
     marginTop: 12,
@@ -664,6 +666,7 @@ const styles = StyleSheet.create({
   detailCodeTitle: {
     marginBottom: 0,
     flex: 1,
+    minWidth: 160,
   },
   notesText: {
     marginTop: 4,
@@ -673,6 +676,7 @@ const styles = StyleSheet.create({
   },
   lineItemTitle: {
     flex: 1,
+    minWidth: 140,
   },
   amountText: {
     fontSize: 13,
