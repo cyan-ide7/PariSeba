@@ -878,6 +878,42 @@ function PartnerAppContent() {
           style={styles.flex1}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
+          {inAppOtpNotice ? (
+            <View style={styles.otpPopupOverlay} pointerEvents="box-none">
+              <View style={styles.otpPopupCard} accessibilityRole="alert" testID="in-app-otp-popup">
+                <View style={styles.otpPopupMainRow}>
+                  <View style={styles.otpPopupIconBox}>
+                    <ParisevaIcon name="hdr-notification" size={18} color="#ffffff" />
+                  </View>
+                  <View style={styles.otpPopupTextCol}>
+                    <Text style={styles.otpPopupTitle}>Test OTP Notification</Text>
+                    <Text style={styles.otpPopupBody}>
+                      OTP for {inAppOtpNotice.phone}:{' '}
+                      <Text style={styles.otpPopupCode}>{inAppOtpNotice.otp}</Text>
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      setOtpInput(inAppOtpNotice.otp);
+                      setInAppOtpNotice(null);
+                    }}
+                    style={styles.otpPopupFillBtn}
+                    testID="in-app-otp-fill-button"
+                  >
+                    <Text style={styles.otpPopupFillText}>Fill OTP</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setInAppOtpNotice(null)}
+                    hitSlop={8}
+                    style={styles.otpPopupCloseBtn}
+                    testID="in-app-otp-dismiss-button"
+                  >
+                    <Text style={styles.otpPopupCloseText}>✕</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          ) : null}
           <ScrollView
             style={styles.scrollView}
             contentContainerStyle={[
@@ -1319,43 +1355,6 @@ function PartnerAppContent() {
               </Pressable>
             </View>
           </ScrollView>
-
-          {inAppOtpNotice ? (
-            <View style={styles.otpPopupOverlay} pointerEvents="box-none">
-              <View style={styles.otpPopupCard} accessibilityRole="alert" testID="in-app-otp-popup">
-                <View style={styles.otpPopupMainRow}>
-                  <View style={styles.otpPopupIconBox}>
-                    <ParisevaIcon name="hdr-notification" size={18} color="#ffffff" />
-                  </View>
-                  <View style={styles.otpPopupTextCol}>
-                    <Text style={styles.otpPopupTitle}>Test OTP Notification</Text>
-                    <Text style={styles.otpPopupBody}>
-                      OTP for {inAppOtpNotice.phone}:{' '}
-                      <Text style={styles.otpPopupCode}>{inAppOtpNotice.otp}</Text>
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => {
-                      setOtpInput(inAppOtpNotice.otp);
-                      setInAppOtpNotice(null);
-                    }}
-                    style={styles.otpPopupFillBtn}
-                    testID="in-app-otp-fill-button"
-                  >
-                    <Text style={styles.otpPopupFillText}>Fill OTP</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setInAppOtpNotice(null)}
-                    hitSlop={8}
-                    style={styles.otpPopupCloseBtn}
-                    testID="in-app-otp-dismiss-button"
-                  >
-                    <Text style={styles.otpPopupCloseText}>✕</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          ) : null}
         </KeyboardAvoidingView>
 
         {/* Floating ToastBanner pinned above sticky bottom bar */}

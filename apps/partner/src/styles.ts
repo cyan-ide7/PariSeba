@@ -1457,12 +1457,11 @@ export const partnerStyles = StyleSheet.create({
     color: '#92400e',
   },
   otpPopupOverlay: {
-    position: 'absolute',
-    top: 12,
-    left: 14,
-    right: 14,
+    width: '100%',
+    paddingTop: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 2,
     alignItems: 'center',
-    zIndex: 70,
   },
   otpPopupCard: {
     width: '100%',

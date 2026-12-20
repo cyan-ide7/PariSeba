@@ -785,6 +785,14 @@ function CustomerAppContent() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
+          <InAppOtpPopup
+            notice={inAppOtpNotice}
+            onFillOtp={(code) => {
+              setOtpInput(code);
+              setInAppOtpNotice(null);
+            }}
+            onDismiss={() => setInAppOtpNotice(null)}
+          />
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
@@ -952,14 +960,6 @@ function CustomerAppContent() {
               (isSignedInMain ? (showFloatingCartBar ? 156 : 92) : 20) +
               Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 12)
             }
-          />
-          <InAppOtpPopup
-            notice={inAppOtpNotice}
-            onFillOtp={(code) => {
-              setOtpInput(code);
-              setInAppOtpNotice(null);
-            }}
-            onDismiss={() => setInAppOtpNotice(null)}
           />
         </KeyboardAvoidingView>
       </View>
