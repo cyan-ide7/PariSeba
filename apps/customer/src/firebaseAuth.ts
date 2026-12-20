@@ -15,6 +15,15 @@ export interface RequestFirebaseOtpOptions {
   authFactory?: FirebaseAuthFactory;
 }
 
+export interface ModularFirebaseAuthModule {
+  default?: FirebaseAuthFactory;
+  getAuth?: () => unknown;
+  signInWithPhoneNumber?: (
+    auth: unknown,
+    phoneNumber: string,
+  ) => Promise<FirebaseConfirmationHandle>;
+}
+
 export function isFirebaseOtpEnvEnabled(env?: Record<string, string | undefined>): boolean {
   const raw = env ? env.EXPO_PUBLIC_OTP_PROVIDER : process.env.EXPO_PUBLIC_OTP_PROVIDER;
   return raw?.trim().toLowerCase() === 'firebase';
@@ -47,14 +56,25 @@ export function mapFirebaseAuthError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-async function resolveDefaultAuthFactory(): Promise<FirebaseAuthFactory> {
-  const mod = (await import('@react-native-firebase/auth')) as unknown as {
-    default: FirebaseAuthFactory;
-  };
-  if (typeof mod?.default !== 'function') {
-    throw new Error('Firebase native Auth module is unavailable in this build.');
+export function resolveFirebaseAuthFactory(
+  mod: ModularFirebaseAuthModule | null | undefined,
+): FirebaseAuthFactory {
+  if (typeof mod?.default === 'function') {
+    return mod.default;
   }
-  return mod.default;
+  if (typeof mod?.getAuth === 'function' && typeof mod?.signInWithPhoneNumber === 'function') {
+    const getAuthFn = mod.getAuth;
+    const signInFn = mod.signInWithPhoneNumber;
+    return () => ({
+      signInWithPhoneNumber: (phoneNumber: string) => signInFn(getAuthFn(), phoneNumber),
+    });
+  }
+  throw new Error('Firebase native Auth module is unavailable in this build.');
+}
+
+async function resolveDefaultAuthFactory(): Promise<FirebaseAuthFactory> {
+  const mod = (await import('@react-native-firebase/auth')) as unknown as ModularFirebaseAuthModule;
+  return resolveFirebaseAuthFactory(mod);
 }
 
 /** Sends an SMS OTP through Firebase Phone Auth on native Android/iOS builds. */

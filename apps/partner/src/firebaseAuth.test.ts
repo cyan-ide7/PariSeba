@@ -4,6 +4,7 @@ import {
   isFirebaseOtpEnvEnabled,
   mapFirebaseAuthError,
   requestFirebasePhoneOtp,
+  resolveFirebaseAuthFactory,
 } from './firebaseAuth';
 
 describe('Partner Firebase Phone Auth helper', () => {
@@ -35,5 +36,22 @@ describe('Partner Firebase Phone Auth helper', () => {
     expect(mapFirebaseAuthError({ code: 'auth/app-not-authorized' }, 'Fallback')).toContain(
       'SHA-1/SHA-256',
     );
+  });
+
+  it('supports React Native Firebase v26+ modular exports (getAuth + signInWithPhoneNumber)', async () => {
+    const fakeAuth = { app: '[DEFAULT]' };
+    const confirm = vi.fn();
+    const getAuth = vi.fn().mockReturnValue(fakeAuth);
+    const signInWithPhoneNumber = vi.fn().mockResolvedValue({ confirm });
+
+    const factory = resolveFirebaseAuthFactory({ getAuth, signInWithPhoneNumber });
+    const confirmation = await requestFirebasePhoneOtp('+919876500001', {
+      platformOs: 'android',
+      authFactory: factory,
+    });
+
+    expect(getAuth).toHaveBeenCalledTimes(1);
+    expect(signInWithPhoneNumber).toHaveBeenCalledWith(fakeAuth, '+919876500001');
+    expect(confirmation.confirm).toBe(confirm);
   });
 });
