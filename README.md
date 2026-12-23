@@ -2,6 +2,12 @@
 
 Home and hyperlocal services platform built as a TypeScript monorepo.
 
+## Platform Demo
+
+[![Pariseva Platform Demo](./mockups/pariseva-demo-preview.gif)](./pariseva-platform-demo.mp4)
+
+> **▶ [Watch / Download Full 1080p Demo Video with Audio (`pariseva-platform-demo.mp4`)](https://github.com/cyan-ide7/PariSeba/raw/main/pariseva-platform-demo.mp4)** · 45s showcase covering the **Customer App**, **Partner App**, and **Admin Operations Console**.
+
 ## Workspace layout
 
 - `apps/api` — Node.js + Express + Prisma + PostgreSQL backend
